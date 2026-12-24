@@ -1,0 +1,8 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // Format files after write/edit/patch. Built-ins only run when their
+  // requirement is met — here that means the project's Prettier dependency.
+  // Model/provider settings stay in the global config (~/.config/opencode/)
+  // because they are machine-specific; this file is shared via the repo.
+  "formatter": true,
+}
