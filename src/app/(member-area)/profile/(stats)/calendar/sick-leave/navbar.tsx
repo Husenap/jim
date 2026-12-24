@@ -25,8 +25,12 @@ export default function Navbar() {
   const create = useMutation(api.sickLeaves.create);
   const { dates } = useCalendarContext();
 
-  const firstDate = Math.min(...dates, Date.now());
-  const lastDate = Date.now();
+  // Capture "now" once on mount; the picker bounds are only used when the
+  // modal is opened, and a per-render Date.now() is impure during render.
+  const [now] = useState(() => Date.now());
+
+  const firstDate = Math.min(...dates, now);
+  const lastDate = now;
 
   return (
     <div className="-mx-2 flex flex-col">

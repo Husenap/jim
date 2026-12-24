@@ -43,6 +43,38 @@ const setTypeButtons: {
   },
 ];
 
+function SetIndicator({
+  item,
+  rows,
+  isOwner,
+  onPress,
+}: {
+  item: SetRowType;
+  rows: SetRowType[];
+  isOwner: boolean;
+  onPress?: () => void;
+}) {
+  return (
+    <div
+      onClick={onPress}
+      className={cn("-m-3 min-w-6 p-3 text-center text-lg font-bold", {
+        [colorWarmup]: item.set.type === "warmup",
+        [colorDrop]: item.set.type === "drop",
+        [colorFailure]: item.set.type === "failure",
+        "cursor-pointer": isOwner,
+      })}
+    >
+      {item.set.type === "normal"
+        ? rows.reduce(
+            (acc, cur, ind) =>
+              acc + Number(ind <= item.index && cur.set.type !== "warmup"),
+            0,
+          )
+        : item.set.type[0].toUpperCase()}
+    </div>
+  );
+}
+
 export default function ActiveWorkoutSetMenu({
   item,
   rows,
@@ -55,37 +87,15 @@ export default function ActiveWorkoutSetMenu({
   const { activeWorkout, isOwner, updateSet, removeSet } =
     useActiveWorkoutContext();
 
-  const SetIndicator = ({ onPress }: { onPress?: () => void }) => {
-    return (
-      <div
-        onClick={onPress}
-        className={cn("-m-3 min-w-6 p-3 text-center text-lg font-bold", {
-          [colorWarmup]: item.set.type === "warmup",
-          [colorDrop]: item.set.type === "drop",
-          [colorFailure]: item.set.type === "failure",
-          "cursor-pointer": isOwner,
-        })}
-      >
-        {item.set.type === "normal"
-          ? rows.reduce(
-              (acc, cur, ind) =>
-                acc + Number(ind <= item.index && cur.set.type !== "warmup"),
-              0,
-            )
-          : item.set.type[0].toUpperCase()}
-      </div>
-    );
-  };
-
   if (!isOwner) {
-    return <SetIndicator />;
+    return <SetIndicator item={item} rows={rows} isOwner={isOwner} />;
   }
 
   return (
     <>
       <DrawerMenu>
         <DrawerMenuTrigger>
-          <SetIndicator />
+          <SetIndicator item={item} rows={rows} isOwner={isOwner} />
         </DrawerMenuTrigger>
         <DrawerMenuContent ariaLabel="Set Menu">
           <>

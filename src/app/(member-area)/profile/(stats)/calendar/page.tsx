@@ -15,41 +15,41 @@ import { useState } from "react";
 export default function Page() {
   const [category, setCategory] = useState<Selection>(new Set(["month"]));
 
-  const Content = () => {
-    const { calendarData, isPending, isSuccess } = useCalendarContext();
-    return (
-      <>
-        {isPending && <FullscreenSpinner />}
-        {isSuccess && (
-          <>
-            {calendarData.length === 0 && (
-              <>
-                <div className="flex flex-col items-center gap-2 py-8">
-                  <CalendarIcon size={32} />
-                  <span className="text-center">
-                    You haven't finished any workouts yet.
-                  </span>
-                </div>
-              </>
-            )}
-            {category instanceof Set && category.has("month") && <Month />}
-            {category instanceof Set && category.has("year") && <Year />}
-            {category instanceof Set && category.has("multi-year") && (
-              <MultiYear />
-            )}
-          </>
-        )}
-      </>
-    );
-  };
-
   return (
     <Calendar>
       <PageContainer
         topNavbar={<Navbar category={category} setCategory={setCategory} />}
       >
-        <Content />
+        <Content category={category} />
       </PageContainer>
     </Calendar>
+  );
+}
+
+function Content({ category }: { category: Selection }) {
+  const { calendarData, isPending, isSuccess } = useCalendarContext();
+  return (
+    <>
+      {isPending && <FullscreenSpinner />}
+      {isSuccess && (
+        <>
+          {calendarData.length === 0 && (
+            <>
+              <div className="flex flex-col items-center gap-2 py-8">
+                <CalendarIcon size={32} />
+                <span className="text-center">
+                  You haven't finished any workouts yet.
+                </span>
+              </div>
+            </>
+          )}
+          {category instanceof Set && category.has("month") && <Month />}
+          {category instanceof Set && category.has("year") && <Year />}
+          {category instanceof Set && category.has("multi-year") && (
+            <MultiYear />
+          )}
+        </>
+      )}
+    </>
   );
 }
