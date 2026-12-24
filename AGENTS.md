@@ -29,13 +29,19 @@ pnpm dev      # NODE_OPTIONS='--trace-deprecation' next dev --turbopack
 pnpm build    # next build --turbopack
 pnpm start
 pnpm exec convex dev   # separate process: syncs schema, regenerates _generated
-pnpm exec tsc --noEmit
-pnpm exec prettier --check .   # --write when editing; Tailwind plugin included
+pnpm typecheck         # tsc --noEmit
+pnpm lint              # eslint . (flat config: eslint.config.mjs)
+pnpm format            # prettier --write .
+pnpm format:check      # prettier --check .
+pnpm verify            # typecheck + lint + format:check
 ```
 
-- Only three scripts exist (`dev`/`build`/`start`). There is no `convex`, `tsc`,
-  `prettier`, `lint`, or `test` script — use `pnpm exec`. No ESLint config/package
-  despite `.vscode/extensions.json` recommending it; check Rules of Hooks by hand.
+- Scripts: `dev`/`build`/`start` plus `typecheck`/`lint`/`format`/`format:check`/`verify`
+  (no `test` script yet). There is no `convex` script — use `pnpm exec convex dev`.
+  ESLint is flat config (`eslint.config.mjs`: `eslint-config-next/core-web-vitals`
+  - `typescript` + `eslint-config-prettier`, ESLint 9 pinned; ESLint 10 trips
+    peer warnings in the bundled plugins). Ignores mirror `tsconfig.json` plus
+    `venv/`/`sandbox/`/`pnpm-lock.yaml` in `.prettierignore`.
 - pnpm only — `npm`/`yarn` break the lockfile and `.npmrc` (HeroUI packages are
   hoisted via `public-hoist-pattern`). Don't hand-edit `pnpm-lock.yaml` (lockfile v9).
   `pnpm-workspace.yaml` has no `packages:` field — single package, not a workspace.
@@ -58,7 +64,10 @@ pnpm exec prettier --check .   # --write when editing; Tailwind plugin included
   `noUncheckedIndexedAccess`. It _includes_ `next-env.d.ts` (gitignored, not excluded)
   and excludes only `node_modules`, `public/sw.js`, and `src/convex/_generated/**`.
 - `.prettierrc` has only the Tailwind plugin, no options. Verification order:
-  `convex dev` (if backend changed) → `tsc --noEmit` → `prettier --check` → `pnpm build`.
+  `convex dev` (if backend changed) → `pnpm verify` (typecheck + lint +
+  format:check) → `pnpm build`. In non-TTY shells `pnpm` aborts on a
+  modules-dir purge prompt, so run the local binaries directly
+  (`./node_modules/.bin/tsc`, `eslint`, `prettier`) instead of `pnpm …`.
 - Don't remove dependencies based on a plain import grep: HeroUI/Nivo pull in
   `@radix-ui/*`, `@react-types/*`, `@nivo/core`, `clsx`, `tailwind-merge` etc. as
   peers/transitives, and `convex-helpers` is used via subpaths
