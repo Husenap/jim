@@ -3,7 +3,5 @@ node_modules/
 out/
 build/
 coverage/
-venv/
-sandbox/
 pnpm-lock.yaml
 src/convex/_generated/**

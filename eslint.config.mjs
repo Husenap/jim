@@ -14,8 +14,6 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "src/convex/_generated/**",
     "public/sw.js",
-    "sandbox/**",
-    "venv/**",
   ]),
 ]);
 

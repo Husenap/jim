@@ -17,9 +17,8 @@ workouts appear in the home feed (followed people, or discovery mode: everyone).
 - `src/convex/` — Convex backend: `schema.ts`, one file per domain, `http.ts`,
   `migrations.ts`, `functions.ts` (custom function builders), `types.ts`.
 - `src/utils/` — shared helpers; `src/utils/workout/` is shared by both frontend and Convex.
-- `public/sw.js` — hand-written, push-only service worker. `design/` (PSD sources),
-  `sandbox/` (ignored one-off import scripts/notebooks), `venv/` (Python 3.13 for the
-  sandbox notebook) are not app code. `README.md` has no setup docs.
+- `public/sw.js` — hand-written, push-only service worker. `design/` (PSD sources)
+  is not app code. `README.md` has no setup docs.
 
 ## Commands & toolchain
 
@@ -41,7 +40,7 @@ pnpm verify            # typecheck + lint + format:check
   ESLint is flat config (`eslint.config.mjs`: `eslint-config-next/core-web-vitals`
   - `typescript` + `eslint-config-prettier`, ESLint 9 pinned; ESLint 10 trips
     peer warnings in the bundled plugins). Ignores mirror `tsconfig.json` plus
-    `venv/`/`sandbox/`/`pnpm-lock.yaml` in `.prettierignore`.
+    `pnpm-lock.yaml` in `.prettierignore`.
 - pnpm only, pinned via `"packageManager": "pnpm@11.3.0"` in `package.json` —
   `npm`/`yarn` break the lockfile. No `engines` pin; the only Node pin is Convex's
   `"nodeVersion": "22"` in `convex.json`. Don't hand-edit `pnpm-lock.yaml`
@@ -575,8 +574,7 @@ no comma-splitting). Backend-only names (`CLERK_JWT_ISSUER_DOMAIN`,
 / `actions.ts`, which run in Convex — set those in the Convex deployment's env,
 not only `.env.local`. `NEXT_PUBLIC_*` are inlined at build time; `CI` affects Sentry
 verbosity in `next.config.ts`. `.env.local` and `.env.sentry-build-plugin` are
-gitignored (`venv/` is ignored only via its own `venv/.gitignore`, `design/` is
-tracked, `sandbox/` is ignored).
+gitignored (`design/` is tracked).
 Deployments: there are production and non-production deployments, with separate
 dev/prod auth instances; deployment identities and hostnames are kept outside
 this repo. Local development targets the shared non-production Convex deployment
