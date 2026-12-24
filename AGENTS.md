@@ -86,15 +86,45 @@ pnpm verify            # typecheck + lint + format:check
   above). Do not develop directly on `dev` or `main`.
 - Agents may create and push `feature/<feature>` branches only. **Never merge
   into `dev` or `main` locally, and never push directly to `dev` or `main`.**
-  Merges to `dev` and `main` happen only as pull requests merged in the
-  hosting interface, by a human — local `git merge` into `dev`/`main` is
-  forbidden, even when locally verified.
-- Flow: `feature/<feature>` → PR (interface) → `dev` → tested in the staging
-  (non-production) environment → PR (interface) → `main` → deployed to prod.
+  Local `git merge` into `dev`/`main` is forbidden, even when locally
+  verified — merges go through pull requests only. An agent may create and
+  merge PRs via the Forgejo API only when the user explicitly instructs it
+  to (see "Forgejo API" below); otherwise the user merges in the hosting
+  interface.
+- **Never merge `dev` into `main` — failsafe, no exceptions.** Not locally,
+  and not via the Forgejo API (`POST .../pulls/{index}/merge`), even when
+  explicitly asked and even when staging has passed. The `dev` → `main`
+  promotion PR may be opened by an agent, but merging it is human-only:
+  if asked to do it, stop and tell the user to merge it in the hosting
+  interface themselves.
+- Flow: `feature/<feature>` → PR → `dev` → tested in the staging
+  (non-production) environment → PR → `main` → deployed to prod.
   There is no CI, so testing is manual — local checks plus staging, no
   automated gate on merge.
 - Local `dev`/`main` checkouts may be fetched and fast-forwarded
   (`git pull --ff-only`), but never merged into, rebased onto, or force-pushed.
+
+## Forgejo API
+
+- API paths are relative to the instance's `/api/v1` (e.g.
+  `repos/{owner}/{repo}/pulls`, `.../pulls/{index}/merge`,
+  `.../issues`, `.../issues/{index}`). The user supplies a fresh API token
+  per task; keep it in memory only (environment variable for the command,
+  unset afterwards) — never commit, log, print, or store it in the repo.
+  Least privilege: `write:repository` for PR create/merge, `write:issue`
+  for issues. A token pasted in chat should be revoked afterwards.
+- Creating PRs via the API is fine when tasked: feature PRs use `base: dev`;
+  the `dev` → `main` promotion PR is opened only after staging passes.
+  Put `Closes #<issue>` in the PR body only when the PR actually resolves
+  that issue (Forgejo closes it on merge); never invent issue links.
+- Merging via the API (`POST .../pulls/{index}/merge`) is allowed only on
+  explicit user instruction, never autonomously — and **never** for a PR
+  with `base: main` (the `dev` → `main` promotion; see the failsafe rule
+  above). Merge one PR at a time in the agreed order, verify each PR's
+  state/mergeability before merging it, and stop on any error or conflict
+  instead of forcing it.
+- Issues may be created/closed via the API when tasked; close only issues
+  that are actually resolved.
 
 ## External documentation (llms.txt)
 
