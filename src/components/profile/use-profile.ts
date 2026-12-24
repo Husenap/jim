@@ -5,9 +5,11 @@ import { useMemo } from "react";
 
 export function useProfile({ username }: { username?: Id<"users"> }) {
   const currentUser = useQuery(api.users.current);
-  const profileUser = username
-    ? useQuery(api.users.byUsername, { username: username })
-    : currentUser;
+  const queriedProfileUser = useQuery(
+    api.users.byUsername,
+    username ? { username: username } : "skip",
+  );
+  const profileUser = username ? queriedProfileUser : currentUser;
   const workouts = useQuery(api.workouts.get, { userId: profileUser?._id });
 
   const isFollowee =

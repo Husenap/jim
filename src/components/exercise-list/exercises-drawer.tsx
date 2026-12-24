@@ -19,7 +19,8 @@ export default function ExercisesDrawer({
   onSelect?: ExerciseDrawerSelectCallback;
   disclosure?: UseDisclosureReturn;
 }) {
-  const { isOpen, onOpen, onOpenChange } = disclosure ?? useDisclosure();
+  const internalDisclosure = useDisclosure();
+  const { isOpen, onOpen, onOpenChange } = disclosure ?? internalDisclosure;
 
   return (
     <>

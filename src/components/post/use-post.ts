@@ -16,9 +16,10 @@ export function usePost({
   const commentsDisclosure = useDisclosure();
 
   // Fetch workout details if workoutId is provided
-  const queriedWorkoutDetails = workoutId
-    ? useQuery(api.workouts.details, { workoutId })
-    : undefined;
+  const queriedWorkoutDetails = useQuery(
+    api.workouts.details,
+    workoutId ? { workoutId } : "skip",
+  );
 
   // Use either fetched details or provided details
   const workoutData = workoutId ? queriedWorkoutDetails : initialWorkoutDetails;
