@@ -66,6 +66,16 @@ pnpm exec prettier --check .   # --write when editing; Tailwind plugin included
   with a dependency checker before touching: `immer`, `use-immer`, `autoprefixer`,
   `class-variance-authority`, `tailwindcss-animate`, the direct `@radix-ui/*` packages.
 
+## Branching & deployment flow
+
+- Work on a `feature/<feature>` branch and test it locally (verification order
+  above). Do not develop directly on `dev` or `main`.
+- Merge `feature/<feature>` → `dev` once locally verified; `dev` is then tested
+  in the staging (non-production) environment.
+- Only when staging passes, merge `dev` → `main`; `main` is what gets deployed
+  to the prod environment. There is no CI, so testing is manual — local checks
+  plus staging, no automated gate on merge.
+
 ## Convex gotchas
 
 ### Schema & ents
