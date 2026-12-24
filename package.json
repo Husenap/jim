@@ -9,7 +9,11 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "verify": "tsc --noEmit && eslint . && prettier --check ."
+    "test": "vitest",
+    "test:once": "vitest run",
+    "test:debug": "vitest --inspect-brk --no-file-parallelism",
+    "test:coverage": "vitest run --coverage",
+    "verify": "tsc --noEmit && eslint . && prettier --check . && vitest run"
   },
   "type": "module",
   "dependencies": {
@@ -60,6 +64,7 @@
     "web-push": "^3.6.7"
   },
   "devDependencies": {
+    "@edge-runtime/vm": "3.2.0",
     "@tailwindcss/postcss": "^4.1.14",
     "@tailwindcss/typography": "^0.5.19",
     "@types/luxon": "^3.7.1",
@@ -68,6 +73,8 @@
     "@types/react-dom": "19.2.3",
     "@types/underscore": "^1.13.0",
     "@types/web-push": "^3.6.4",
+    "@vitest/coverage-v8": "1.6.1",
+    "convex-test": "0.0.41",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
     "eslint-config-prettier": "^10.2.0",
@@ -77,6 +84,8 @@
     "tailwind-merge": "^3.3.1",
     "tailwindcss": "^4.1.14",
     "tailwindcss-animate": "^1.0.7",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vite": "5.4.21",
+    "vitest": "1.6.1"
   }
 }
