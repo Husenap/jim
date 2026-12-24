@@ -8,11 +8,9 @@ import { useMemo } from "react";
 export default function WorkoutStats() {
   const { workout } = usePostContext();
 
-  if (!workout) return <></>;
-
   const time = useMemo(
     () =>
-      workout.startTime
+      workout?.startTime
         ? humanReadableDuration({
             startTime: workout.startTime,
             endTime: workout.endTime,
@@ -22,10 +20,12 @@ export default function WorkoutStats() {
     [workout],
   );
   const volume = useMemo(
-    () => calculateVolume(workout.exercises, workout.bodyweight),
+    () => calculateVolume(workout?.exercises, workout?.bodyweight),
     [workout],
   );
-  const sets = useMemo(() => countSets(workout.exercises), [workout]);
+  const sets = useMemo(() => countSets(workout?.exercises), [workout]);
+
+  if (!workout) return <></>;
 
   return (
     <>
