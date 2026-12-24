@@ -1,6 +1,9 @@
-onlyBuiltDependencies:
-  - '@clerk/shared'
-  - '@heroui/shared-utils'
-  - '@sentry/cli'
-  - esbuild
-  - sharp
+allowBuilds:
+  "@clerk/shared": true
+  "@heroui/shared-utils": true
+  "@sentry/cli": true
+  "@tailwindcss/oxide": true
+  esbuild: true
+  sharp: true
+publicHoistPattern:
+  - "*@heroui/*"
