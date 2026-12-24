@@ -117,14 +117,6 @@ pnpm verify            # typecheck + lint + format:check
   and stop on any error or conflict instead of forcing it.
 - Issues may be created/closed via the API when tasked; close only issues
   that are actually resolved.
-- There is **no token-based Projects/kanban API** (no project paths in
-  the OpenAPI spec; `GET .../projects` returns 404). The board's move
-  endpoint (`POST .../projects/{id}/{columnID}/move`) is a web route
-  authenticated by browser session cookie only — an API token cannot
-  populate the user context there, so agents must not move cards by
-  replaying a user's session cookie. Board moves are UI-only; report which
-  card should move instead. The board can also go stale — trust issue/PR
-  state over board columns.
 
 ## External documentation (llms.txt)
 
