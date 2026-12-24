@@ -44,7 +44,7 @@ export default function Year() {
           .value(),
       )
       .value();
-  }, [calendarData]);
+  }, [calendarData, daysWorkedOut, sickData]);
 
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {

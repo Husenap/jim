@@ -15,9 +15,6 @@ export default function ChartWrapper({
 }) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
-  const theme = useMemo(
-    () => (isDark ? darkTheme : lightTheme),
-    [resolvedTheme],
-  );
+  const theme = useMemo(() => (isDark ? darkTheme : lightTheme), [isDark]);
   return <>{children(theme, theme.nivo, theme.colors)}</>;
 }

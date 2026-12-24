@@ -91,7 +91,7 @@ function WorkoutDetails({
     return () => {
       clearInterval(interval);
     };
-  }, [activeWorkout, startTime, endTime]);
+  }, [activeWorkout, startTime, endTime, disableAnimation]);
 
   return (
     <div className="flex flex-row items-center py-3">
@@ -215,7 +215,15 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
       });
       replace("/profile");
     }
-  }, [activeWorkout, title, description, finalStartTime, finalEndTime]);
+  }, [
+    activeWorkout,
+    title,
+    description,
+    finalStartTime,
+    finalEndTime,
+    createWorkout,
+    replace,
+  ]);
 
   const removeDisclosure = useDisclosure();
   const removeActiveWorkout = useMutation(api.activeWorkouts.remove);

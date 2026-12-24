@@ -56,7 +56,7 @@ export default function Live() {
         isOpen={true}
       >
         <ModalContent>
-          {(onClose) => (
+          {() => (
             <>
               <ModalHeader>Workout is finished!</ModalHeader>
               <ModalBody>
@@ -318,7 +318,7 @@ function ExerciseSet({
           return item[columnKey];
       }
     },
-    [isMutable, rows],
+    [isMutable, rows, activeWorkout, exerciseIndex, previousSets, updateSet],
   );
 
   return (

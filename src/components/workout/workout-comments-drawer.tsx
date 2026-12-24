@@ -41,7 +41,9 @@ function CommentsBottomNavbar() {
         variant="light"
         onPress={() => {
           const trimmedText = text.trim();
-          trimmedText.length > 0 && addComment && addComment(trimmedText);
+          if (trimmedText.length > 0 && addComment) {
+            addComment(trimmedText);
+          }
           setText("");
         }}
       >
@@ -63,7 +65,7 @@ export default function WorkoutCommentsDrawer() {
       onOpenChange={commentsDisclosure.onOpenChange}
     >
       <DrawerContent>
-        {(onClose) => (
+        {() => (
           <DrawerPageContainer
             topNavbar={<CommentsTopNavbar />}
             bottomNavbar={<CommentsBottomNavbar />}

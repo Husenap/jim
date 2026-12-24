@@ -52,7 +52,7 @@ export function useServiceWorker() {
       subscription: sub.toJSON() as PushSubscriptionType,
     });
     setSubscription(sub);
-  }, [setSubscription]);
+  }, [setSubscription, subscribeUser]);
 
   const unsubscribe = useCallback(async () => {
     if (subscription) {
@@ -62,7 +62,7 @@ export function useServiceWorker() {
       await subscription?.unsubscribe();
       setSubscription(null);
     }
-  }, [subscription, setSubscription]);
+  }, [subscription, setSubscription, unsubscribeUser]);
 
   const context = useMemo(
     () => ({
