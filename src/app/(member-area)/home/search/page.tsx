@@ -7,20 +7,14 @@ import { api } from "@/convex/_generated/api";
 import { Button, User } from "@heroui/react";
 import { useQuery } from "convex/react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 export default function Page() {
   const [search, setSearch] = useState("");
 
-  const rawUsers = useQuery(api.users.search, {
+  const users = useQuery(api.users.search, {
     search,
   });
-  const [users, setUsers] = useState<typeof rawUsers>(undefined);
-  useEffect(() => {
-    if (rawUsers) {
-      setUsers(rawUsers);
-    }
-  }, [rawUsers]);
 
   return (
     <PageContainer topNavbar={<Navbar onSearch={setSearch} />}>

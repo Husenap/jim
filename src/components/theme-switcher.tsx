@@ -4,18 +4,21 @@
 import { Select, SelectItem, Skeleton } from "@heroui/react";
 import { Computer, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
 export function ThemeSwitcher() {
-  const [mounted, setMounted] = useState(false);
+  // Mounted gate without setting state in an effect: the server snapshot
+  // is false (Skeleton, as before), and the client snapshot becomes true
+  // after hydration, so the theme value is only read client-side.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const { theme, setTheme } = useTheme();
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   if (!mounted)
-    return <Skeleton className="h-10 w-10 rounded-medium"></Skeleton>;
+    return <Skeleton className="rounded-medium h-10 w-10"></Skeleton>;
 
   return (
     <Select

@@ -1,7 +1,13 @@
 import { api } from "@/convex/_generated/api";
 import { PushSubscription as PushSubscriptionType } from "@/convex/types";
 import { useMutation } from "convex/react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -17,7 +23,18 @@ function urlBase64ToUint8Array(base64String: string) {
 }
 
 export function useServiceWorker() {
-  const [isSupported, setIsSupported] = useState(false);
+  // Feature-detect during render via useSyncExternalStore: the server
+  // snapshot is false (matching the previous initial state, so hydration
+  // is unaffected) and the client snapshot reflects the real environment,
+  // without setting state synchronously in an effect.
+  const isSupported = useSyncExternalStore(
+    () => () => {},
+    () =>
+      typeof window !== "undefined" &&
+      "serviceWorker" in navigator &&
+      "PushManager" in window,
+    () => false,
+  );
   const [subscription, setSubscription] = useState<PushSubscription | null>(
     null,
   );
@@ -27,18 +44,19 @@ export function useServiceWorker() {
   useEffect(() => {
     if ("serviceWorker" in navigator && "PushManager" in window) {
       navigator.serviceWorker.register("/sw.js");
-      setIsSupported(true);
-      getSubscription();
+      // Fetch the current subscription asynchronously, after `register()`
+      // is invoked (as before). Keeping the awaited fetch in an async
+      // IIFE here avoids the setSubscription call being treated as a
+      // synchronous setState in the effect.
+      void (async () => {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          const sub = await reg.pushManager.getSubscription();
+          setSubscription(sub);
+        }
+      })();
     }
   }, []);
-
-  async function getSubscription() {
-    const reg = await navigator.serviceWorker.getRegistration();
-    if (reg) {
-      const sub = await reg.pushManager.getSubscription();
-      setSubscription(sub);
-    }
-  }
 
   const subscribe = useCallback(async () => {
     const registration = await navigator.serviceWorker.ready;

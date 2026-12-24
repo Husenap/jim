@@ -9,7 +9,7 @@ import { api } from "@/convex/_generated/api";
 import { Doc, Id } from "@/convex/_generated/dataModel";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
 import { useMutation } from "convex/react";
-import { use, useEffect, useState } from "react";
+import { use, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 
 export default function Page({
@@ -29,7 +29,12 @@ export default function Page({
     [] as { exercise: Doc<"exercises">; id: string; superset?: number }[],
   );
 
-  useEffect(() => {
+  // Adjust local editor state during render when the query result changes,
+  // instead of syncing it in an effect. This keeps the same behaviour (a
+  // refetch overwrites local edits) without a cascading render.
+  const [prevData, setPrevData] = useState(data);
+  if (data !== prevData) {
+    setPrevData(data);
     if (data) {
       setTitle(data.name);
       setExercises(
@@ -40,7 +45,7 @@ export default function Page({
         })),
       );
     }
-  }, [data]);
+  }
 
   const onUpdate = async (routineData: RoutineData) => {
     await updateRoutine({

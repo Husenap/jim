@@ -12,7 +12,7 @@ import {
   User,
 } from "@heroui/react";
 import { AnimatePresence } from "framer-motion";
-import { RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { RefObject, useMemo, useRef, useState } from "react";
 
 const reMentionAtEnd = /@([a-zA-Z0-9_-]*)$/;
 
@@ -28,12 +28,10 @@ export default function TextareaWithMentions(props: TextAreaProps) {
   const { data: rawUsers } = useQueryWithStatus(api.users.search, {
     search: currentMatch?.[1] ?? "",
   });
-  const [users, setUsers] = useState<NonNullable<typeof rawUsers>>([]);
-  useEffect(() => {
-    if (rawUsers) {
-      setUsers(rawUsers);
-    }
-  }, [rawUsers]);
+  // Derive from the query directly instead of mirroring it into state in an
+  // effect. While loading, `rawUsers` is undefined, so the popover shows an
+  // empty list rather than the previous search's results.
+  const users = rawUsers ?? [];
 
   const inputWrapperRef = useRef<HTMLDivElement>(null);
   const listBoxRef = useRef<HTMLUListElement>(null);
@@ -49,16 +47,12 @@ export default function TextareaWithMentions(props: TextAreaProps) {
           <>
             <FreeSoloPopover
               ref={popoverRef}
-              triggerRef={
-                inputWrapperRef.current
-                  ? (inputWrapperRef as RefObject<HTMLElement>)
-                  : undefined
-              }
-              scrollRef={
-                listBoxRef.current
-                  ? (listBoxRef as RefObject<HTMLElement>)
-                  : undefined
-              }
+              // Pass the ref objects themselves and let the popover read
+              // `.current`; reading `.current` during render is not allowed
+              // and the popover only opens after the textarea is focused,
+              // so the refs are populated by then.
+              triggerRef={inputWrapperRef as RefObject<HTMLElement>}
+              scrollRef={listBoxRef as RefObject<HTMLElement>}
               triggerType="listbox"
               placement="bottom-start"
               disableDialogFocus
@@ -67,9 +61,6 @@ export default function TextareaWithMentions(props: TextAreaProps) {
               shouldCloseOnScroll={false}
               classNames={{
                 content: "p-1",
-              }}
-              style={{
-                width: `${inputWrapperRef.current?.getBoundingClientRect()} px`,
               }}
             >
               <ScrollShadow className="max-h-64" orientation="vertical">

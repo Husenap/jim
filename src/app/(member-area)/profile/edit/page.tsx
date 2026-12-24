@@ -8,7 +8,7 @@ import { api } from "@/convex/_generated/api";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
 import { Button, Form, Input, Textarea } from "@heroui/react";
 import { useMutation } from "convex/react";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 
 export default function Page() {
   const {
@@ -22,11 +22,16 @@ export default function Page() {
   const [bodyweight, setBodyweight] = useState(user?.bodyweight ?? "");
   const updateProfile = useMutation(api.users.updateProfile);
 
-  useEffect(() => {
+  // Adjust local form state during render when the query result changes,
+  // instead of syncing it in an effect (which renders one stale frame and
+  // triggers a cascading render).
+  const [prevUser, setPrevUser] = useState(user);
+  if (user !== prevUser) {
+    setPrevUser(user);
     setBio(user?.bio ?? "");
     setLink(user?.link ?? "");
     setBodyweight(user?.bodyweight ?? "");
-  }, [user]);
+  }
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

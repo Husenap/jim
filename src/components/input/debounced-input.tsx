@@ -1,5 +1,5 @@
 import InputField, { InputFieldProps } from "@/components/input/input-field";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 interface DebouncedInputProps extends InputFieldProps {
   autoSelect?: boolean;
@@ -15,9 +15,14 @@ export default function DebouncedInput(props: DebouncedInputProps) {
   const [inputValue, setInputValue] = useState(value ?? defaultValue);
   const ref = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
 
-  useEffect(() => {
+  // Adjust local state during render when the `value` prop changes, instead
+  // of syncing it in an effect. Preserves the overwrite-on-prop-change
+  // behaviour, without a cascading render.
+  const [prevValue, setPrevValue] = useState(value);
+  if (value !== prevValue) {
+    setPrevValue(value);
     setInputValue(value);
-  }, [value]);
+  }
 
   return (
     <InputField

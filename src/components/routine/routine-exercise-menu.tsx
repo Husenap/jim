@@ -27,36 +27,50 @@ export default function RoutineExerciseMenu({
     );
   };
 
-  const removeSupersetIfSingle = (superset?: number) => {
-    const count = exercises.reduce(
+  // Pure variant: returns a new array with the sole member of `superset`
+  // (if there is exactly one) cleared, instead of mutating `exercises`.
+  const removeSupersetIfSingle = (
+    list: typeof exercises,
+    superset?: number,
+  ) => {
+    const count = list.reduce(
       (acc, e) => acc + (e.superset === superset ? 1 : 0),
       0,
     );
-    if (count === 1) {
-      for (let i = 0; i < exercises.length; i++) {
-        if (exercises[i].superset === superset) {
-          exercises[i].superset = undefined;
-        }
-      }
+    if (count !== 1) {
+      return list;
     }
+    return list.map((e) =>
+      e.superset === superset ? { ...e, superset: undefined } : e,
+    );
   };
 
   const updateSuperset = (exerciseIndex: number, withIndex?: number) => {
+    let next = exercises.map((e) => ({ ...e }));
     if (withIndex !== undefined) {
-      if (exercises[withIndex].superset === undefined) {
+      if (next[withIndex].superset === undefined) {
         const newSupersetIndex =
-          Math.max(...exercises.map((e) => e.superset ?? -1)) + 1;
-        exercises[exerciseIndex].superset = newSupersetIndex;
-        exercises[withIndex].superset = newSupersetIndex;
+          Math.max(...next.map((e) => e.superset ?? -1)) + 1;
+        next[exerciseIndex] = {
+          ...next[exerciseIndex],
+          superset: newSupersetIndex,
+        };
+        next[withIndex] = {
+          ...next[withIndex],
+          superset: newSupersetIndex,
+        };
       } else {
-        exercises[exerciseIndex].superset = exercises[withIndex].superset;
+        next[exerciseIndex] = {
+          ...next[exerciseIndex],
+          superset: next[withIndex].superset,
+        };
       }
     } else {
-      const superset = exercises[exerciseIndex].superset;
-      exercises[exerciseIndex].superset = undefined;
-      removeSupersetIfSingle(superset);
+      const superset = next[exerciseIndex].superset;
+      next[exerciseIndex] = { ...next[exerciseIndex], superset: undefined };
+      next = removeSupersetIfSingle(next, superset);
     }
-    setExercises([...exercises]);
+    setExercises(next);
   };
 
   return (
@@ -100,11 +114,18 @@ export default function RoutineExerciseMenu({
             className="text-danger"
             title="Remove Exercise"
             onPress={() => {
-              const [removedExercise] = exercises.splice(exerciseIndex, 1);
-              if (removedExercise.superset !== undefined) {
-                removeSupersetIfSingle(removedExercise.superset);
+              const removedExercise = exercises[exerciseIndex];
+              if (!removedExercise) {
+                return;
               }
-              setExercises([...exercises]);
+              const next = exercises.filter(
+                (_, index) => index !== exerciseIndex,
+              );
+              setExercises(
+                removedExercise.superset !== undefined
+                  ? removeSupersetIfSingle(next, removedExercise.superset)
+                  : next,
+              );
             }}
           />
         </DrawerMenuContent>
