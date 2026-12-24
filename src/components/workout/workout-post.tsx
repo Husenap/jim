@@ -32,8 +32,6 @@ import { useRouter } from "next/navigation";
 export default function WorkoutPost() {
   const { workout, user, currentUser } = usePostContext();
 
-  if (!workout || !user) return <FullscreenSpinner></FullscreenSpinner>;
-
   const removeWorkout = useMutation(api.workouts.remove).withOptimisticUpdate(
     (localStore, { workoutId }) => {
       if (!currentUser) return;
@@ -56,6 +54,8 @@ export default function WorkoutPost() {
 
   const { push } = useRouter();
   const removeDisclosure = useDisclosure();
+
+  if (!workout || !user) return <FullscreenSpinner></FullscreenSpinner>;
 
   return (
     <Card radius="none">

@@ -21,30 +21,50 @@ import { DateTime } from "luxon";
 import Image, { StaticImageData } from "next/image";
 import { useMemo } from "react";
 import _ from "underscore";
+import AbdominalsImage from "./muscles/muscles_abdominals.png";
+import AbductorsImage from "./muscles/muscles_abductors.png";
+import AdductorsImage from "./muscles/muscles_adductors.png";
+import BicepsImage from "./muscles/muscles_biceps.png";
 import BodyImage from "./muscles/muscles_background.png";
+import CalvesImage from "./muscles/muscles_calves.png";
+import ForearmsImage from "./muscles/muscles_forearms.png";
+import FrontDeltsImage from "./muscles/muscles_front_delts.png";
+import GlutesImage from "./muscles/muscles_glutes.png";
+import HamstringsImage from "./muscles/muscles_hamstrings.png";
+import LatsImage from "./muscles/muscles_lats.png";
+import LowerBackImage from "./muscles/muscles_lower_back.png";
+import LowerChestImage from "./muscles/muscles_lower_chest.png";
+import NeckImage from "./muscles/muscles_neck.png";
+import QuadricepsImage from "./muscles/muscles_quadriceps.png";
+import RearDeltsImage from "./muscles/muscles_rear_delts.png";
+import SideDeltsImage from "./muscles/muscles_side_delts.png";
+import TrapsImage from "./muscles/muscles_traps.png";
+import TricepsImage from "./muscles/muscles_triceps.png";
+import UpperBackImage from "./muscles/muscles_upper_back.png";
+import UpperChestImage from "./muscles/muscles_upper_chest.png";
 
 export default function Page() {
   const muscles: Partial<Record<MuscleGroup, StaticImageData>> = {
-    abdominals: require("./muscles/muscles_abdominals.png"),
-    abductors: require("./muscles/muscles_abductors.png"),
-    adductors: require("./muscles/muscles_adductors.png"),
-    biceps: require("./muscles/muscles_biceps.png"),
-    calves: require("./muscles/muscles_calves.png"),
-    "lower chest": require("./muscles/muscles_lower_chest.png"),
-    "upper chest": require("./muscles/muscles_upper_chest.png"),
-    forearms: require("./muscles/muscles_forearms.png"),
-    glutes: require("./muscles/muscles_glutes.png"),
-    hamstrings: require("./muscles/muscles_hamstrings.png"),
-    lats: require("./muscles/muscles_lats.png"),
-    "lower back": require("./muscles/muscles_lower_back.png"),
-    "upper back": require("./muscles/muscles_upper_back.png"),
-    neck: require("./muscles/muscles_neck.png"),
-    quadriceps: require("./muscles/muscles_quadriceps.png"),
-    "front delts": require("./muscles/muscles_front_delts.png"),
-    "side delts": require("./muscles/muscles_side_delts.png"),
-    "rear delts": require("./muscles/muscles_rear_delts.png"),
-    traps: require("./muscles/muscles_traps.png"),
-    triceps: require("./muscles/muscles_triceps.png"),
+    abdominals: AbdominalsImage,
+    abductors: AbductorsImage,
+    adductors: AdductorsImage,
+    biceps: BicepsImage,
+    calves: CalvesImage,
+    "lower chest": LowerChestImage,
+    "upper chest": UpperChestImage,
+    forearms: ForearmsImage,
+    glutes: GlutesImage,
+    hamstrings: HamstringsImage,
+    lats: LatsImage,
+    "lower back": LowerBackImage,
+    "upper back": UpperBackImage,
+    neck: NeckImage,
+    quadriceps: QuadricepsImage,
+    "front delts": FrontDeltsImage,
+    "side delts": SideDeltsImage,
+    "rear delts": RearDeltsImage,
+    traps: TrapsImage,
+    triceps: TricepsImage,
   };
 
   const tableRows: MuscleGroup[] = [

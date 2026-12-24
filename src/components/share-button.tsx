@@ -24,7 +24,7 @@ export default function ShareButton({
   const share = async () => {
     try {
       await navigator.share(data);
-    } catch (error) {}
+    } catch {}
   };
 
   return (

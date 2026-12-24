@@ -45,7 +45,7 @@ export default function Page() {
           <>
             <div className="flex flex-col items-center gap-2 py-8">
               <span className="text-center">
-                You don't have any bodyweight measurements yet.
+                You don&apos;t have any bodyweight measurements yet.
               </span>
               <PersonStanding size={32} />
               <span className="text-center text-balance">

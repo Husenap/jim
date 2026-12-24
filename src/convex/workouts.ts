@@ -191,7 +191,7 @@ export const paginatedWorkouts = query({
           })),
         ),
       };
-    } catch (error) {
+    } catch {
       return {
         page: [],
         isDone: false,

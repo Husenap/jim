@@ -208,7 +208,15 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
       });
       replace("/profile");
     }
-  }, [activeWorkout, title, description, finalStartTime, finalEndTime]);
+  }, [
+    activeWorkout,
+    title,
+    description,
+    finalStartTime,
+    finalEndTime,
+    createWorkout,
+    replace,
+  ]);
 
   const removeDisclosure = useDisclosure();
   const removeActiveWorkout = useMutation(api.activeWorkouts.remove);

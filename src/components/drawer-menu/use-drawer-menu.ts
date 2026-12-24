@@ -2,7 +2,8 @@ import { useDisclosure } from "@heroui/react";
 import type { UseDisclosureReturn } from "@heroui/use-disclosure";
 
 export function useDrawerMenu(customDisclosure?: UseDisclosureReturn) {
-  const disclosure = customDisclosure ?? useDisclosure();
+  const internalDisclosure = useDisclosure();
+  const disclosure = customDisclosure ?? internalDisclosure;
 
   return {
     onPress: disclosure.onOpen,

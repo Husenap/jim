@@ -12,7 +12,7 @@ export default function Year() {
   const monthCalendarData = useMemo(() => {
     if (calendarData.length === 0) return [];
 
-    let startMonth = _.chain(calendarData)
+    const startMonth = _.chain(calendarData)
       .map((date) => date.startOf("month"))
       .min()
       .value() as DateTime;
@@ -44,7 +44,7 @@ export default function Year() {
           .value(),
       )
       .value();
-  }, [calendarData]);
+  }, [calendarData, daysWorkedOut, sickData]);
 
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {

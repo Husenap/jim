@@ -10,12 +10,10 @@ export default function WorkoutMuscleSplit() {
 
   const { workout } = usePostContext();
 
-  if (!workout) return <></>;
-
   const sums = useMemo(() => {
     const muscleGroupSum = new Map<string, number>();
 
-    for (const exercise of workout.exercises) {
+    for (const exercise of workout?.exercises ?? []) {
       if (exercise.sets.length <= 0) continue;
 
       for (const muscleGroup of exercise.exercise.muscleGroups) {
@@ -32,15 +30,17 @@ export default function WorkoutMuscleSplit() {
 
     const split = Array.from(muscleGroupSum.entries())
       .map(([k, v]) => [k, v / totalSum] as [string, number])
-      .toSorted(([_1, v1], [_2, v2]) => v2 - v1);
+      .toSorted(([, v1], [, v2]) => v2 - v1);
 
-    const factors = Array.from(split.map(([_, v]) => v));
+    const factors = Array.from(split.map(([, v]) => v));
 
     return {
       split,
       maxFactor: Math.max(...[...factors]),
     };
   }, [workout]);
+
+  if (!workout) return <></>;
 
   return (
     <>
