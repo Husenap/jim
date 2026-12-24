@@ -1,5 +1,6 @@
 {
   "private": true,
+  "packageManager": "pnpm@11.3.0",
   "scripts": {
     "dev": "NODE_OPTIONS='--trace-deprecation' next dev --turbopack",
     "build": "next build --turbopack",

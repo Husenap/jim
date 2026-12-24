@@ -42,13 +42,18 @@ pnpm verify            # typecheck + lint + format:check
   - `typescript` + `eslint-config-prettier`, ESLint 9 pinned; ESLint 10 trips
     peer warnings in the bundled plugins). Ignores mirror `tsconfig.json` plus
     `venv/`/`sandbox/`/`pnpm-lock.yaml` in `.prettierignore`.
-- pnpm only — `npm`/`yarn` break the lockfile and `.npmrc` (HeroUI packages are
-  hoisted via `public-hoist-pattern`). Don't hand-edit `pnpm-lock.yaml` (lockfile v9).
-  `pnpm-workspace.yaml` has no `packages:` field — single package, not a workspace.
-  No `packageManager`/`engines` pin; the only Node pin is Convex's `"nodeVersion": "22"`
-  in `convex.json`.
-- `pnpm-workspace.yaml` `onlyBuiltDependencies` (`@clerk/shared`, `@heroui/shared-utils`,
-  `@sentry/cli`, `esbuild`, `sharp`) is deliberate — don't drop entries.
+- pnpm only, pinned via `"packageManager": "pnpm@11.3.0"` in `package.json` —
+  `npm`/`yarn` break the lockfile. No `engines` pin; the only Node pin is Convex's
+  `"nodeVersion": "22"` in `convex.json`. Don't hand-edit `pnpm-lock.yaml`
+  (lockfile v9). `pnpm-workspace.yaml` has no `packages:` field — single package,
+  not a workspace. pnpm 11 reads only auth/registry/TLS/proxy settings from
+  `.npmrc` (there is none); hoisting/build approvals live in
+  `pnpm-workspace.yaml`.
+- `pnpm-workspace.yaml` `allowBuilds` (`@clerk/shared`, `@heroui/shared-utils`,
+  `@sentry/cli`, `@tailwindcss/oxide`, `esbuild`, `sharp`) and
+  `publicHoistPattern` (`*@heroui/*`, needed for `tsc` to resolve
+  `@heroui/react-utils`/`@heroui/use-disclosure`) are deliberate — don't drop
+  entries.
 - Dual TypeScript compilers: Convex uses `tsgo` (`convex.json`
   `"typescriptCompiler": "tsgo"`, supplied by `@typescript/native-preview`, which lives
   in `dependencies`, not `devDependencies`) while Next/`tsc` use classic
@@ -65,9 +70,10 @@ pnpm verify            # typecheck + lint + format:check
   and excludes only `node_modules`, `public/sw.js`, and `src/convex/_generated/**`.
 - `.prettierrc` has only the Tailwind plugin, no options. Verification order:
   `convex dev` (if backend changed) → `pnpm verify` (typecheck + lint +
-  format:check) → `pnpm build`. In non-TTY shells `pnpm` aborts on a
-  modules-dir purge prompt, so run the local binaries directly
-  (`./node_modules/.bin/tsc`, `eslint`, `prettier`) instead of `pnpm …`.
+  format:check) → `pnpm build`. If `pnpm` aborts on a modules-dir purge prompt
+  in a non-TTY shell (only when `node_modules` settings changed), use
+  `CI=true pnpm …` or run the local binaries directly
+  (`./node_modules/.bin/tsc`, `eslint`, `prettier`).
 - Don't remove dependencies based on a plain import grep: HeroUI/Nivo pull in
   `@radix-ui/*`, `@react-types/*`, `@nivo/core`, `clsx`, `tailwind-merge` etc. as
   peers/transitives, and `convex-helpers` is used via subpaths
