@@ -93,7 +93,10 @@ its `architecture.md` link list.)
   `https://heroui.com/llms.txt` and `https://heroui.com/react/llms.txt` (plus
   `llms-full.txt` variants) are **v3 only** — a breaking rewrite. Do not use them
   for current code; use the v2 docs site directly. Use the v3 `llms.txt` (its
-  `/migration` index) only when upgrading.
+  `/migration` index) only when upgrading. Upgrade resources (v3):
+  `https://heroui.com/en/docs/react/getting-started/llms-txt` and
+  `https://heroui.com/en/docs/react/getting-started/agent-skills` (agent skill
+  install, incl. `.opencode/skills/`).
 - Convex Ents `^0.16.0`: **no `llms.txt`** (`labs.convex.dev/convex-ents/llms.txt`
   and the labs root both 404; no repo-root copy either). Use
   `https://labs.convex.dev/convex-ents` directly; its pages are the MDX sources in
