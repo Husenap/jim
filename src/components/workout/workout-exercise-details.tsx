@@ -127,7 +127,7 @@ function ExerciseSet({
           return <div className="w-96"></div>;
       }
     },
-    [rows],
+    [sets],
   );
 
   const classNames = {

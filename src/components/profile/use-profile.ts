@@ -17,10 +17,14 @@ export function useProfile({ username }: { username?: Id<"users"> }) {
   const isFollower =
     useQuery(api.users.isFollower, { userId: profileUser?._id }) ?? false;
 
-  const followers =
-    useQuery(api.users.followers, { userId: profileUser?._id }) ?? [];
-  const followees =
-    useQuery(api.users.followees, { userId: profileUser?._id }) ?? [];
+  const followersQuery = useQuery(api.users.followers, {
+    userId: profileUser?._id,
+  });
+  const followers = useMemo(() => followersQuery ?? [], [followersQuery]);
+  const followeesQuery = useQuery(api.users.followees, {
+    userId: profileUser?._id,
+  });
+  const followees = useMemo(() => followeesQuery ?? [], [followeesQuery]);
 
   const isOwner = !!(
     currentUser &&
@@ -45,6 +49,7 @@ export function useProfile({ username }: { username?: Id<"users"> }) {
     [
       currentUser,
       profileUser,
+      isOwner,
       isFollowee,
       isFollower,
       workouts,

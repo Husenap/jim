@@ -30,9 +30,9 @@ export default function WorkoutMuscleSplit() {
 
     const split = Array.from(muscleGroupSum.entries())
       .map(([k, v]) => [k, v / totalSum] as [string, number])
-      .toSorted(([_1, v1], [_2, v2]) => v2 - v1);
+      .toSorted(([, v1], [, v2]) => v2 - v1);
 
-    const factors = Array.from(split.map(([_, v]) => v));
+    const factors = Array.from(split.map(([, v]) => v));
 
     return {
       split,
