@@ -2,15 +2,18 @@
 
 Gym tracker. Single pnpm package — no monorepo, no CI, no tests, no lint script.
 Stack: Next.js 16 (App Router, Turbopack), React 19, TypeScript, Convex backend,
-Clerk auth, HeroUI v2, Tailwind CSS v4, Sentry.
+Clerk auth, HeroUI v2, Tailwind CSS v4, Sentry. Core idea: when a user starts an
+active workout, their followers can watch it live, read-only, in realtime; finished
+workouts appear in the home feed (followed people, or discovery mode: everyone).
 
 ## Layout
 
 - `src/app/` — App Router. Route groups are URL-invisible: `(welcome-area)/` is only
   `/`; `(member-area)/` is everything else; `(routine)`, `(stats)`, `(categories)` are
   organizational only. `@/*` maps to `./src/*`.
-- `src/components/` — feature folders; see "Frontend patterns" below. Providers are
-  mounted per-page, never globally.
+- `src/components/` — feature folders; see "Frontend patterns" below. Feature-context
+  providers are mounted per-page, never globally (the auth/theme `<Providers>` shell
+  itself is in the root `layout.tsx`).
 - `src/convex/` — Convex backend: `schema.ts`, one file per domain, `http.ts`,
   `migrations.ts`, `functions.ts` (custom function builders), `types.ts`.
 - `src/utils/` — shared helpers; `src/utils/workout/` is shared by both frontend and Convex.
@@ -43,10 +46,13 @@ pnpm exec prettier --check .   # --write when editing; Tailwind plugin included
 - Dual TypeScript compilers: Convex uses `tsgo` (`convex.json`
   `"typescriptCompiler": "tsgo"`, supplied by `@typescript/native-preview`, which lives
   in `dependencies`, not `devDependencies`) while Next/`tsc` use classic
-  `typescript@^5.7.2`. Don't remove or swap either. Exact (non-caret) pins are likely
-  intentional: `react`/`react-dom`/`@types/react-dom` 19.2.3, `@sentry/nextjs` 10.20.0,
-  `@typescript/native-preview` 7.0.0-dev.20251230.1, `import-in-the-middle` 1.15.0,
-  `require-in-the-middle` 7.5.2, `postcss` 8.4.49.
+  `typescript@^5.7.2`. This split is Convex codegen/tooling, not a deliberate
+  choice — before removing or swapping either, check what the current Convex still
+  requires. Same for the exact (non-caret) pins, which are ~1 year old and queued
+  for an upgrade to latest: `react`/`react-dom`/`@types/react-dom` 19.2.3,
+  `@sentry/nextjs` 10.20.0, `@typescript/native-preview`
+  7.0.0-dev.20251230.1, `import-in-the-middle` 1.15.0, `require-in-the-middle` 7.5.2,
+  `postcss` 8.4.49.
 - `tsconfig.json` is strict, `noEmit`, `moduleResolution: "node"` (not `bundler`),
   with Convex-required `target: ESNext` and `webworker` in `lib`, and no
   `noUncheckedIndexedAccess`. It _includes_ `next-env.d.ts` (gitignored, not excluded)
@@ -74,13 +80,14 @@ pnpm exec prettier --check .   # --write when editing; Tailwind plugin included
 - Edge fields are invisible in field lists — `ownerId`, `userId`, `authorId`,
   `workoutId`, `likersId`, `likedWorkoutsId` exist only inside edge definitions, and
   bare `.edge("user")` / `{ ref: true }` shorthands imply the field name by library
-  inference. `users.followers` declares `inverse: "followees"` but no `followees` edge
-  exists anywhere. Only `exercises.user` is `optional: true`; singular vs plural
+  inference. `users.followers` declares `inverse: "followees"` — there is no explicit
+  `followees` edge declaration (the reverse edge is inferred from `inverse` and used
+  as `.edge("followees")` in code). Only `exercises.user` is `optional: true`; singular vs plural
   `.edge`/`.edges` tracks cardinality except `users.activeWorkout` (singular) vs
   `users.sickLeaves` (plural).
 - Indexes are sparse and non-unique: `users.externalId`/`username`,
   `immutableExercises.exercise`, `workouts.by_start_time`,
-  `pastExerciseSets.by_user_exercise`. Nothing is indexed on owner edges, `routines`,
+  `pastExerciseSets.by_user_exercise`. No _declared_ indexes on owner edges, `routines`,
   `exercises`, `activeWorkouts`, `comments`, or `sickLeaves`; duplicate usernames are
   schema-legal. Search indexes exist only on `users` (`search_username`, `search_name`).
   The only field default is `pushSubscriptions: []`.
@@ -124,33 +131,38 @@ pnpm exec prettier --check .   # --write when editing; Tailwind plugin included
   return `undefined`/`false`/`null`/`[]`.
 - Ownership-guard style varies: many mutations `throw new Error("You're not the owner!")`,
   others silently return, and several queries do no auth check at all. `proxy.ts`
-  protects only Next routes — Convex functions are directly callable. Known gaps:
+  protects only Next routes — Convex functions are directly callable. Live
+  spectating is intentional: `activeWorkouts.get`/`exercises` have no auth check
+  by design so followers can watch a live workout read-only in realtime — but the
+  handlers don't distinguish follower vs anonymous/non-follower callers, and
+  `exercises` also returns the owner's previous sets via `pastExerciseSets`.
+  Other no-auth-check reads: `workouts.get`/`details`, `users.byUsername`/`followers`/
+  `followees`, `exercises.builtin`. Write-side gaps (not the live reads):
   `activeWorkouts.create` doesn't verify `routine.ownerId`; `addExercise` /
-  `replaceExercise` accept any `exerciseId` (including other users' private exercises);
-  `routines.create`/`update` accept arbitrary exercise ids with no existence or
-  length checks; `activeWorkouts.get`/`exercises`, `workouts.get`/`details`,
-  `users.byUsername`/`followers`/`followees`, and `exercises.builtin` return data
-  with no auth check — and `activeWorkouts.exercises` also exposes the owner's
-  previous sets via `pastExerciseSets`.
+  `replaceExercise` accept any `exerciseId` (including other users' private
+  exercises); `routines.create`/`update` accept arbitrary exercise ids with no
+  existence or length checks.
   `workouts.create` uses non-throwing `getCurrentUser` and relies on the ownership
   comparison throwing before it dereferences `user._id` — fragile, don't reorder.
-  The leak chain runs end-to-end: `routines.create`/`update` (no existence or
+  The write-side chain runs end-to-end: `routines.create`/`update` (no existence or
   ownership checks) → `activeWorkouts.create` (any routine id) →
-  `addExercise`/`replaceExercise` → `createOrTake` (existence-only) →
-  unauthenticated `activeWorkouts.exercises`, so any user's custom exercise can
-  be snapshotted into another user's workout.
+  `addExercise`/`replaceExercise` → `createOrTake` (existence-only), so any
+  user's custom exercise can be snapshotted into another user's workout.
 - Only `workouts.paginatedWorkouts` is paginated and only `users.search` is bounded
-  (`.take(15)` ×2). Every other query loads all rows (e.g. `measurements.*` iterates
-  every workout and does a `getX` per exercise; `setsPerMuscle` counts undone sets and
-  throws the whole query if one `immutableExercises` doc is gone). Don't add another
-  unbounded `.docs()`/`edge()` query without a limit or pagination.
+  (`.take(15)` ×2 for a non-empty query; an empty query returns all followees).
+  Every other query loads all rows (e.g. `measurements.*` iterates
+  every workout and does a `getX` per exercise; `setsPerMuscle` counts
+  `sets.length` with no `done` filter in the query and throws the whole query if
+  one `immutableExercises` doc is gone). Don't add another unbounded `.docs()`/
+  `edge()` query without a limit or pagination.
   `paginatedWorkouts`'s handler swallows all errors and returns
   `{ page: [], isDone: false, continueCursor: "" }` (cursor never advances, so
   `status` stays `CanLoadMore`). The feed's `isLoading` toggle remounts `InView`,
   which re-fires `onChange` and calls `loadMore(5)` against the same empty page
   forever. Check it first when a feed renders empty or stuck. An explicit `userId`
-  wins over `discovery`; `discovery` includes _all_ users' workouts, including the
-  requester's.
+  wins over `discovery`; the default feed is followees _plus the requester_
+  (`followees.push(user._id)`), while `discovery` is unfiltered — _all_ users'
+  workouts, not followees-plus-discovery.
 - `workouts.extractWorkoutData` is all-or-nothing: any missing `immutableExercises`
   doc or comment author makes `getX` throw and fails the whole `details` query or
   `paginatedWorkouts` page (which then hits the silent empty-page catch).
@@ -186,6 +198,14 @@ pnpm exec prettier --check .   # --write when editing; Tailwind plugin included
   unsupersetted exercise creates a self-group. The optimistic `removeExercise`
   only splices, so a sole survivor keeps its superset until the server refetch.
 
+- `measurements` has no table: three queries in `measurements.ts`, all
+  `getCurrentUserOrThrow` on the caller's own finished workouts via
+  `edgeX("workouts")` only. `dates` → `startTime`s for the calendar; `bodyweight`
+  → `{ date, bodyweight }` for the Measures chart (`undefined` filtered
+  client-side); `setsPerMuscle` → per exercise, `muscleGroups` via a `getX` on
+  `immutableExercises` plus `numSets = sets.length` (no `done` filter in the
+  query) for Statistics. All three are unbounded and unordered (see above).
+
 ### Push notifications & webhook
 
 - Mutations call the `sendNotification` helper (`notifications.ts`) →
@@ -197,12 +217,13 @@ pnpm exec prettier --check .   # --write when editing; Tailwind plugin included
   passed to `web-push`. Only HTTP 410 cleans up subscriptions (via an un-awaited
   `ctx.runMutation`); other send errors are swallowed. `pushNotifications.subscribe`
   has no dedup and growth is unbounded; subscription data is `v.any() as
-Validator<PushSubscription>` everywhere (schema, `users.upsertFromClerk`,
-  `pushNotifications.ts`, `actions.ts` — 7 sites), so malformed entries crash
+Validator<PushSubscription>` everywhere (schema, `pushNotifications.ts` ×3,
+  `actions.ts` — 5 sites), so malformed entries crash
   `unsubscribe`/`removeInvalidSubscription`.
   `sendNotification`'s `runAfter` handle is awaited and discarded by every caller,
   so scheduled jobs can't be recalled. `toggleFollow` has no self-follow guard
-  (unlike `addComment`/`toggleLike`) and is the only producer that silently
+  (it can follow itself and notify itself; `addComment`/`toggleLike` only notify
+  when acting on another user's workout) and is the only producer that silently
   returns when unauthenticated. SW registration only happens on the settings
   page, so the `no-cache` header only helps clients that visit Settings after a
   deploy. Client order is asymmetric: subscribe is browser-first then server
@@ -223,8 +244,9 @@ Validator<PushSubscription>` everywhere (schema, `users.upsertFromClerk`,
   mismatched backend key fails silently (the action catches only 410, no logging).
 - Clerk webhook: `POST /clerk-users-webhook` in `http.ts` (svix-verified); handles
   only `user.created`/`user.updated`/`user.deleted` (others are `console.log`-ignored).
-  `new Webhook(...)` is constructed _outside_ the `try`, so a missing secret or header
-  (`!` assertions) throws a 500, not a 400; there is no idempotency/dedup and a
+  `new Webhook(...)` is constructed _outside_ the `try`, so a missing secret throws
+  a 500 (a missing header goes through `verify`, is caught, and returns 400);
+  there is no idempotency/dedup and a
   `runMutation` throw propagates for Clerk to retry. `upsertFromClerk` trusts Clerk
   (`v.any() as Validator<UserJSON>`), resets `pushSubscriptions: []` on **every**
   upsert, and its catch-all falls back to `insert` on _any_ error, not just a missing
@@ -461,9 +483,9 @@ Validator<PushSubscription>` everywhere (schema, `users.upsertFromClerk`,
   the light palette until `resolvedTheme` resolves. `attribute="class"` is
   load-bearing for the `.dark` custom variant and HeroUI tokens.
 - Mobile-first PWA: root `viewport` is locked (`userScalable: false`,
-  `maximumScale: 1.0`, `viewportFit: "cover"`), `metadataBase` is
-  `jim.husseintaher.com` when `process.env.VERCEL` is truthy (not a production check)
-  else `localhost:3000`, and `manifest.ts` is `display: "standalone"` with no
+  `maximumScale: 1.0`, `viewportFit: "cover"`), `metadataBase` switches on
+  `process.env.VERCEL` (not a production check) else `localhost:3000`, and
+  `manifest.ts` is `display: "standalone"` with no
   `theme_color`/`scope`. Icons are duplicated: `src/app/icon3.png` ≡
   `public/icon-192x192.png`, `src/app/icon4.png` ≡ `public/icon-512x512.png`,
   `opengraph-image.png` ≡ `twitter-image.png` (regenerate both copies);
@@ -471,8 +493,8 @@ Validator<PushSubscription>` everywhere (schema, `users.upsertFromClerk`,
   caching/offline, no `install`/`activate`/`skipWaiting`), registered only on the
   settings page (`use-service-worker.ts`), with `/sw.js` served `no-cache` in
   `next.config.ts` — don't regenerate it. Its push handler calls `event.data.json()`
-  unguarded and its click handler dereferences `event.notification.data.path`
-  unconditionally. `global-error.tsx` reports via `Sentry.captureException` only
+  unguarded and its click handler dereferences `event.notification.data`
+  unconditionally (`data.path ?? "/"`). `global-error.tsx` reports via `Sentry.captureException` only
   inside a `useEffect`, and renders a bare `<html><body>` with no providers or theme.
 - Sentry: `instrumentation.ts` registers server/edge configs + `onRequestError`;
   client config is `instrumentation-client.ts` (Replay with `maskAllText: false` /
@@ -496,8 +518,13 @@ Names referenced in code: `NEXT_PUBLIC_CONVEX_URL`, `CONVEX_DEPLOYMENT`,
 no comma-splitting). Backend-only names (`CLERK_JWT_ISSUER_DOMAIN`,
 `CLERK_WEBHOOK_SECRET`, `VAPID_PUBLIC_KEY`) are read in `auth.config.ts` / `http.ts`
 / `actions.ts`, which run in Convex — set those in the Convex deployment's env,
-not only `.env.local`. `CONVEX_ISSUER_URL` is present in `.env.local` but has no
-code reference. `NEXT_PUBLIC_*` are inlined at build time; `CI` affects Sentry
+not only `.env.local`. `NEXT_PUBLIC_*` are inlined at build time; `CI` affects Sentry
 verbosity in `next.config.ts`. `.env.local` and `.env.sentry-build-plugin` are
 gitignored (`venv/` is ignored only via its own `venv/.gitignore`, `design/` is
 tracked, `sandbox/` is ignored).
+Deployments: there are production and non-production deployments, with separate
+dev/prod auth instances; deployment identities and hostnames are kept outside
+this repo. Local development targets the shared non-production Convex deployment
+(via `NEXT_PUBLIC_CONVEX_URL`/`CONVEX_DEPLOYMENT`), so `convex dev` is not
+isolated — schema and data changes are visible to anyone else using that
+deployment, and a local DB is not fresh.
