@@ -19,7 +19,7 @@ export const sendNotification = internalAction({
       try {
         await webpush.sendNotification(subscription, payload, {
           vapidDetails: {
-            subject: "mailto:jim@husseintaher.com",
+            subject: "mailto:jim@husseintaher.eu",
             privateKey: process.env.VAPID_PRIVATE_KEY!,
             publicKey: process.env.VAPID_PUBLIC_KEY!,
           },
