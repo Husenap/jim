@@ -84,11 +84,17 @@ pnpm verify            # typecheck + lint + format:check
 
 - Work on a `feature/<feature>` branch and test it locally (verification order
   above). Do not develop directly on `dev` or `main`.
-- Merge `feature/<feature>` → `dev` once locally verified; `dev` is then tested
-  in the staging (non-production) environment.
-- Only when staging passes, merge `dev` → `main`; `main` is what gets deployed
-  to the prod environment. There is no CI, so testing is manual — local checks
-  plus staging, no automated gate on merge.
+- Agents may create and push `feature/<feature>` branches only. **Never merge
+  into `dev` or `main` locally, and never push directly to `dev` or `main`.**
+  Merges to `dev` and `main` happen only as pull requests merged in the
+  hosting interface, by a human — local `git merge` into `dev`/`main` is
+  forbidden, even when locally verified.
+- Flow: `feature/<feature>` → PR (interface) → `dev` → tested in the staging
+  (non-production) environment → PR (interface) → `main` → deployed to prod.
+  There is no CI, so testing is manual — local checks plus staging, no
+  automated gate on merge.
+- Local `dev`/`main` checkouts may be fetched and fast-forwarded
+  (`git pull --ff-only`), but never merged into, rebased onto, or force-pushed.
 
 ## External documentation (llms.txt)
 
