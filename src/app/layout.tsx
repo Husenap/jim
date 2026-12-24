@@ -5,7 +5,7 @@ import { Geist } from "next/font/google";
 import "./globals.css";
 
 const defaultUrl = process.env.VERCEL
-  ? "https://jim.husseintaher.com"
+  ? "https://jim.husseintaher.eu"
   : "http://localhost:3000";
 
 export const metadata = {
