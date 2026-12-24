@@ -27,7 +27,7 @@ export default function Page() {
                 <div className="flex flex-col items-center gap-2 py-8">
                   <CalendarIcon size={32} />
                   <span className="text-center">
-                    You haven't finished any workouts yet.
+                    You haven&apos;t finished any workouts yet.
                   </span>
                 </div>
               </>

@@ -6,11 +6,11 @@ export default function DrawerMenuTrigger({
 }: {
   children: React.ReactNode;
 }) {
-  const child = useMemo<any>(() => {
+  const child = useMemo<React.ReactElement<{ onPress?: () => void }>>(() => {
     if (typeof children === "string") return <p>{children}</p>;
-    return Children.only(children) as React.ReactElement & {
-      ref?: React.Ref<any>;
-    };
+    return Children.only(children) as React.ReactElement<{
+      onPress?: () => void;
+    }>;
   }, [children]);
 
   const { onPress } = useDrawerMenuContext();
