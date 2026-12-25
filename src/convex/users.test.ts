@@ -8,6 +8,8 @@ import {
   convexTest,
   getDoc,
   modules,
+  seedExercise,
+  seedRoutine,
   seedUser,
 } from "./setup.testing";
 
@@ -251,4 +253,156 @@ test("users.search throws when unauthenticated", async () => {
   await expect(t.query(api.users.search, { search: "alice" })).rejects.toThrow(
     "Can't get current user",
   );
+});
+
+async function finishTestWorkout(
+  t: ReturnType<typeof convexTest>,
+  externalId: string,
+  exerciseId: Awaited<ReturnType<typeof seedExercise>>,
+) {
+  const user = asUser(t, externalId);
+  const activeWorkoutId = await user.mutation(api.activeWorkouts.create, {});
+  await user.mutation(api.activeWorkouts.addExercise, {
+    workoutId: activeWorkoutId,
+    exerciseId,
+  });
+  await user.mutation(api.activeWorkouts.updateSet, {
+    id: activeWorkoutId,
+    exerciseIndex: 0,
+    setIndex: 0,
+    setData: { reps: 10, weight: 60, done: true },
+  });
+  await user.mutation(api.workouts.create, {
+    activeWorkoutId,
+    title: "Workout",
+    startTime: 1_000,
+    endTime: 2_000,
+  });
+  const workouts = await collect(t, "workouts");
+  return workouts[workouts.length - 1]!._id;
+}
+
+test("resetTestUserData wipes an E2E user's data but keeps the user", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, {
+    externalId: "clerk-alice",
+    username: "e2e-owner-test",
+    name: "Alice",
+  });
+  const bobId = await seedUser(t, {
+    externalId: "clerk-bob",
+    username: "bob",
+    name: "Bob",
+  });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const aliceWorkoutId = await finishTestWorkout(t, "clerk-alice", bench);
+  const bobWorkoutId = await finishTestWorkout(t, "clerk-bob", bench);
+  const aliceActiveId = await asUser(t, "clerk-alice").mutation(
+    api.activeWorkouts.create,
+    {},
+  );
+  await asUser(t, "clerk-alice").mutation(api.activeWorkouts.addExercise, {
+    workoutId: aliceActiveId,
+    exerciseId: bench,
+  });
+  await seedRoutine(t, {
+    ownerId: aliceId,
+    name: "Push Day",
+    exercises: [bench],
+  });
+  await asUser(t, "clerk-alice").mutation(api.users.toggleFollow, {
+    userId: bobId,
+  });
+  await asUser(t, "clerk-bob").mutation(api.users.toggleFollow, {
+    userId: aliceId,
+  });
+  await asUser(t, "clerk-bob").mutation(api.workouts.toggleLike, {
+    workoutId: aliceWorkoutId,
+  });
+  await asUser(t, "clerk-alice").mutation(api.workouts.toggleLike, {
+    workoutId: bobWorkoutId,
+  });
+  await asUser(t, "clerk-alice").mutation(api.comments.addComment, {
+    text: "Alice on Bob's",
+    workoutId: bobWorkoutId,
+  });
+  await asUser(t, "clerk-bob").mutation(api.comments.addComment, {
+    text: "Bob on Alice's",
+    workoutId: aliceWorkoutId,
+  });
+
+  // Sanity: three holds on the shared immutable exercise.
+  expect((await collect(t, "immutableExercises"))[0]?.refCount).toBe(3);
+
+  await expect(
+    t.mutation(internal.users.resetTestUserData, {
+      username: "e2e-owner-test",
+    }),
+  ).resolves.toBe(true);
+
+  // User record kept; everything else of Alice's is gone, Bob's stays.
+  expect(await getDoc(t, "users", aliceId)).not.toBeNull();
+  expect(await collect(t, "workouts")).toHaveLength(1);
+  expect(await collect(t, "activeWorkouts")).toHaveLength(0);
+  expect(await collect(t, "comments")).toHaveLength(0);
+  expect(await collect(t, "routines")).toHaveLength(0);
+  expect((await collect(t, "immutableExercises"))[0]?.refCount).toBe(1);
+  // Both follow directions and Alice's like on Bob's workout are cleared.
+  expect(
+    await asUser(t, "clerk-alice").query(api.users.isFollowee, {
+      userId: bobId,
+    }),
+  ).toBe(false);
+  expect(
+    await asUser(t, "clerk-bob").query(api.users.isFollowee, {
+      userId: aliceId,
+    }),
+  ).toBe(false);
+  const bobDetails = await t.query(api.workouts.details, {
+    workoutId: bobWorkoutId,
+  });
+  expect(bobDetails?.workout.likers).toEqual([]);
+});
+
+test("purgeTestUserData deletes the user and its data, decrementing refcounts", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, {
+    externalId: "clerk-alice",
+    username: "e2e-owner-test",
+    name: "Alice",
+  });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  await finishTestWorkout(t, "clerk-alice", bench);
+
+  await expect(
+    t.mutation(internal.users.purgeTestUserData, {
+      username: "e2e-owner-test",
+    }),
+  ).resolves.toBe(true);
+
+  expect(await collect(t, "users")).toHaveLength(0);
+  expect(await collect(t, "workouts")).toHaveLength(0);
+  expect(await collect(t, "immutableExercises")).toHaveLength(0);
+});
+
+test("purge/reset refuse unknown and non-E2E usernames", async () => {
+  const t = convexTest(schema, modules);
+  const carolId = await seedUser(t, {
+    externalId: "clerk-carol",
+    username: "carol",
+    name: "Carol",
+  });
+
+  await expect(
+    t.mutation(internal.users.purgeTestUserData, {
+      username: "e2e-owner-missing",
+    }),
+  ).resolves.toBe(false);
+  await expect(
+    t.mutation(internal.users.purgeTestUserData, { username: "carol" }),
+  ).resolves.toBe(false);
+  await expect(
+    t.mutation(internal.users.resetTestUserData, { username: "carol" }),
+  ).resolves.toBe(false);
+  expect(await getDoc(t, "users", carolId)).not.toBeNull();
 });

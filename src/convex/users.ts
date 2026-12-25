@@ -173,28 +173,24 @@ export const deleteFromClerk = internalMutation({
   },
 });
 
-/**
- * E2E-only: fully purge a throwaway test user's data, then the user
- * record itself. `deleteFromClerk` only deletes the `users` doc, which
- * orphans workouts/routines/activeWorkouts and breaks queries that
- * `getX` the user. Invoke via `convex run internal.users.purgeTestUserData`
- * from the Playwright setup/teardown (internal functions are not
- * callable from the HTTP API). No-op when the user does not exist.
- */
 /** Delete every row owned by `user`, decrementing immutable-exercise refcounts. */
 async function purgeUserData(
   ctx: MutationCtx,
   user: Ent<"users">,
 ): Promise<void> {
   // Active workout first, decrementing immutable-exercise refcounts.
-  try {
-    const activeWorkout = await user.edgeX("activeWorkout");
-    await Promise.all(
-      activeWorkout.exercises.map(async (e) => removeOrReturn(ctx, e.exercise)),
-    );
+  // Singular edge: resolves to null when there is no active workout
+  // (the common case), and errors from the cascade itself propagate
+  // instead of being swallowed by a catch-all.
+  const activeWorkout = await user.edge("activeWorkout");
+  if (activeWorkout) {
+    // Sequential: removeOrReturn reads then patches refCount, so
+    // concurrent calls for a duplicated exercise would both patch
+    // the same N-1 and leak one count.
+    for (const e of activeWorkout.exercises) {
+      await removeOrReturn(ctx, e.exercise);
+    }
     await ctx.table("activeWorkouts").getX(activeWorkout._id).delete();
-  } catch {
-    // No active workout.
   }
 
   // Finished workouts: remove their comments (any author), decrement
@@ -207,15 +203,26 @@ async function purgeUserData(
     for (const comment of await workout.edge("comments").docs()) {
       await ctx.table("comments").getX(comment._id).delete();
     }
-    await Promise.all(
-      workout.exercises.map(async (e) => removeOrReturn(ctx, e.exercise)),
-    );
+    // Sequential, for the same refcount reason as above.
+    for (const e of workout.exercises) {
+      await removeOrReturn(ctx, e.exercise);
+    }
     await workout.delete();
   }
 
   // Comments the user authored on other people's workouts.
   for (const comment of await user.edge("comments").docs()) {
     await ctx.table("comments").getX(comment._id).delete();
+  }
+
+  // Likes the user left on other people's workouts (stored on the
+  // workout side as `likers`), so a reset/purge leaves no dangling
+  // liker ids behind.
+  for (const liked of await user.edge("likedWorkouts").docs()) {
+    await ctx
+      .table("workouts")
+      .getX(liked._id)
+      .patch({ likers: { remove: [user._id] } });
   }
 
   for (const routine of await user.edge("routines").docs()) {
@@ -232,12 +239,55 @@ async function purgeUserData(
   }
 }
 
+/** Remove both directions of `user`'s follow edges. */
+async function clearFollowEdges(
+  ctx: MutationCtx,
+  user: Ent<"users">,
+): Promise<void> {
+  const followers = (await user.edge("followers").docs()).map((u) => u._id);
+  const followees = (await user.edge("followees").docs()).map((u) => u._id);
+  if (followers.length > 0) {
+    await ctx
+      .table("users")
+      .getX(user._id)
+      .patch({ followers: { remove: followers } });
+  }
+  if (followees.length > 0) {
+    await ctx
+      .table("users")
+      .getX(user._id)
+      .patch({ followees: { remove: followees } });
+  }
+}
+
+/**
+ * Safety allowlist for the E2E-only mutations below: they accept an
+ * arbitrary `username` and destroy data, so only usernames in the
+ * throwaway per-machine scheme (`e2e-owner-*` / `e2e-spectator-*`,
+ * see `e2e/helpers/env.ts`) may be targeted. Email overrides must
+ * keep one of these prefixes for the same reason.
+ */
+const TEST_USERNAME = /^e2e-(owner|spectator)-/;
+
+/**
+ * E2E-only: fully purge a throwaway test user's data, then the user
+ * record itself. Unlike `deleteFromClerk`, this decrements
+ * `immutableExercises` refcounts as it goes (a bare user-doc delete
+ * cascades the edge rows but leaves refcounts inflated). Invoke via
+ * `convex run internal.users.purgeTestUserData` from the Playwright
+ * sweep (internal functions are not callable from the HTTP API).
+ * No-op (returns false) for non-E2E usernames and unknown users.
+ */
 export const purgeTestUserData = internalMutation({
   args: { username: v.string() },
   async handler(ctx, { username }) {
+    if (!TEST_USERNAME.test(username)) return false;
     const user = await userByUsername(ctx, username);
     if (!user) return false;
     await purgeUserData(ctx, user);
+    // Clear follow edges first so other users are not left with
+    // dangling `followees` entries pointing at the deleted doc.
+    await clearFollowEdges(ctx, user);
     await ctx.table("users").getX(user._id).delete();
     return true;
   },
@@ -248,29 +298,18 @@ export const purgeTestUserData = internalMutation({
  * exercises, sick leaves, comments, follow edges) but keep the user
  * record itself, so a fresh `signInAs` starts from a clean slate
  * without waiting for a Clerk webhook to recreate the user. No-op
- * when the user does not exist. Invoke via `convex run` from
+ * (returns false) for non-E2E usernames and unknown users. Invoke
+ * via `convex run` from
  * `e2e/helpers/auth.ts`.
  */
 export const resetTestUserData = internalMutation({
   args: { username: v.string() },
   async handler(ctx, { username }) {
+    if (!TEST_USERNAME.test(username)) return false;
     const user = await userByUsername(ctx, username);
     if (!user) return false;
     await purgeUserData(ctx, user);
-    const followers = (await user.edge("followers").docs()).map((u) => u._id);
-    const followees = (await user.edge("followees").docs()).map((u) => u._id);
-    if (followers.length > 0) {
-      await ctx
-        .table("users")
-        .getX(user._id)
-        .patch({ followers: { remove: followers } });
-    }
-    if (followees.length > 0) {
-      await ctx
-        .table("users")
-        .getX(user._id)
-        .patch({ followees: { remove: followees } });
-    }
+    await clearFollowEdges(ctx, user);
     return true;
   },
 });
