@@ -1,6 +1,7 @@
 # Jim — agent notes
 
-Gym tracker. Single pnpm package — no monorepo, no CI, no tests yet.
+Gym tracker. Single pnpm package — no monorepo, no CI, unit tests via
+`convex-test` + Vitest (backend and shared utils; no frontend/E2E tests yet).
 Stack: Next.js 16 (App Router, Turbopack), React 19, TypeScript, Convex backend,
 Clerk auth, HeroUI v2, Tailwind CSS v4, Sentry. Core idea: when a user starts an
 active workout, their followers can watch it live, read-only, in realtime; finished
@@ -34,11 +35,12 @@ pnpm typecheck         # tsc --noEmit
 pnpm lint              # eslint . (flat config: eslint.config.mjs)
 pnpm format            # prettier --write .
 pnpm format:check      # prettier --check .
-pnpm verify            # typecheck + lint + format:check
+pnpm verify            # typecheck + lint + format:check + vitest run
 ```
 
 - Scripts: `dev`/`build`/`start` plus `typecheck`/`lint`/`format`/`format:check`/`verify`
-  (no `test` script yet). There is no `convex` script — use `pnpm exec convex dev`.
+  and `test`/`test:once`/`test:debug`/`test:coverage` (Vitest). There is no
+  `convex` script — use `pnpm exec convex dev`.
   ESLint is flat config (`eslint.config.mjs`: `eslint-config-next/core-web-vitals`
   - `typescript` + `eslint-config-prettier`, ESLint 9 pinned; ESLint 10 trips
     peer warnings in the bundled plugins). Ignores mirror `tsconfig.json` plus
