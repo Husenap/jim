@@ -1,6 +1,7 @@
 import { internalMutation, mutation, query } from "@/convex/functions";
+import { removeOrReturn } from "@/convex/immutableExercises";
 import { sendNotification } from "@/convex/notifications";
-import { QueryCtx } from "@/convex/types";
+import { Ent, MutationCtx, QueryCtx } from "@/convex/types";
 import { UserJSON } from "@clerk/backend";
 import { v, Validator } from "convex/values";
 
@@ -169,6 +170,108 @@ export const deleteFromClerk = internalMutation({
         `Can't delete user, there is none for Clerk user ID: ${clerkUserId}`,
       );
     }
+  },
+});
+
+/**
+ * E2E-only: fully purge a throwaway test user's data, then the user
+ * record itself. `deleteFromClerk` only deletes the `users` doc, which
+ * orphans workouts/routines/activeWorkouts and breaks queries that
+ * `getX` the user. Invoke via `convex run internal.users.purgeTestUserData`
+ * from the Playwright setup/teardown (internal functions are not
+ * callable from the HTTP API). No-op when the user does not exist.
+ */
+/** Delete every row owned by `user`, decrementing immutable-exercise refcounts. */
+async function purgeUserData(
+  ctx: MutationCtx,
+  user: Ent<"users">,
+): Promise<void> {
+  // Active workout first, decrementing immutable-exercise refcounts.
+  try {
+    const activeWorkout = await user.edgeX("activeWorkout");
+    await Promise.all(
+      activeWorkout.exercises.map(async (e) => removeOrReturn(ctx, e.exercise)),
+    );
+    await ctx.table("activeWorkouts").getX(activeWorkout._id).delete();
+  } catch {
+    // No active workout.
+  }
+
+  // Finished workouts: remove their comments (any author), decrement
+  // refcounts, then delete the workout. `.docs()` yields plain docs,
+  // so re-fetch as Ents when edge access is needed.
+  for (const workoutDoc of await ctx
+    .table("workouts", "userId", (q) => q.eq("userId", user._id))
+    .docs()) {
+    const workout = await ctx.table("workouts").getX(workoutDoc._id);
+    for (const comment of await workout.edge("comments").docs()) {
+      await ctx.table("comments").getX(comment._id).delete();
+    }
+    await Promise.all(
+      workout.exercises.map(async (e) => removeOrReturn(ctx, e.exercise)),
+    );
+    await workout.delete();
+  }
+
+  // Comments the user authored on other people's workouts.
+  for (const comment of await user.edge("comments").docs()) {
+    await ctx.table("comments").getX(comment._id).delete();
+  }
+
+  for (const routine of await user.edge("routines").docs()) {
+    await ctx.table("routines").getX(routine._id).delete();
+  }
+  for (const exercise of await user.edge("exercises").docs()) {
+    await ctx.table("exercises").getX(exercise._id).delete();
+  }
+  for (const sickLeave of await user.edge("sickLeaves").docs()) {
+    await ctx.table("sickLeaves").getX(sickLeave._id).delete();
+  }
+  for (const past of await user.edge("pastExerciseSets").docs()) {
+    await ctx.table("pastExerciseSets").getX(past._id).delete();
+  }
+}
+
+export const purgeTestUserData = internalMutation({
+  args: { username: v.string() },
+  async handler(ctx, { username }) {
+    const user = await userByUsername(ctx, username);
+    if (!user) return false;
+    await purgeUserData(ctx, user);
+    await ctx.table("users").getX(user._id).delete();
+    return true;
+  },
+});
+
+/**
+ * E2E-only: wipe a test user's data (workouts, routines, custom
+ * exercises, sick leaves, comments, follow edges) but keep the user
+ * record itself, so a fresh `signInAs` starts from a clean slate
+ * without waiting for a Clerk webhook to recreate the user. No-op
+ * when the user does not exist. Invoke via `convex run` from
+ * `e2e/helpers/auth.ts`.
+ */
+export const resetTestUserData = internalMutation({
+  args: { username: v.string() },
+  async handler(ctx, { username }) {
+    const user = await userByUsername(ctx, username);
+    if (!user) return false;
+    await purgeUserData(ctx, user);
+    const followers = (await user.edge("followers").docs()).map((u) => u._id);
+    const followees = (await user.edge("followees").docs()).map((u) => u._id);
+    if (followers.length > 0) {
+      await ctx
+        .table("users")
+        .getX(user._id)
+        .patch({ followers: { remove: followers } });
+    }
+    if (followees.length > 0) {
+      await ctx
+        .table("users")
+        .getX(user._id)
+        .patch({ followees: { remove: followees } });
+    }
+    return true;
   },
 });
 
