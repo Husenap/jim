@@ -79,13 +79,133 @@ if (process.env.CLERK_SECRET_KEY && !process.env.CLERK_TESTING_TOKEN) {
 /**
  * Playwright E2E suite.
  *
- * Runs against a real `next dev` server using the repo's `.env.local`
- * (shared non-production Convex + Clerk dev instance). Authenticated
+ * Local projects run against a real `next dev` server using the
+ * repo's `.env.local` (shared non-production Convex + Clerk dev
+ * instance). The `staging-*` projects run the same specs against the
+ * deployed non-production app instead (with `E2E_STAGING=1`, no
+ * local server is started); they assume staging uses that same
+ * Clerk/Convex instance, so the
+ * per-test resets still wipe the data the tests create. Authenticated
  * projects sign in with throwaway `+clerk_test` users created via the
  * Clerk Backend API; the teardown project wipes their Convex data but
  * keeps the accounts for the next run. A dedicated E2E Convex
  * deployment remains the longer-term isolation goal.
  */
+
+const STAGING_BASE_URL =
+  process.env.E2E_STAGING_BASE_URL ?? "https://jim-dev.husseintaher.eu";
+
+// `E2E_STAGING=1` (as in `test:e2e:staging`) selects the staging
+// variants: no local dev server is started, and the shared `setup`
+// project signs in against staging too. This must be env-only —
+// workers re-evaluate the config without the CLI's `--project`
+// argv, so argv-based detection makes staging projects vanish in
+// workers ("Project not found in the worker process"). All projects
+// are therefore always defined; `--project=staging-*` alone still
+// selects them (it just also starts an unused local dev server).
+const isStagingRun = process.env.E2E_STAGING === "1";
+
+// Spec lists shared by each local project and its staging mirror.
+const ownerTestMatch = [
+  /authenticated\.spec\.ts/,
+  /authenticated-routing\.spec\.ts/,
+  /owner\.spec\.ts/,
+  /owner-live\.spec\.ts/,
+  /routine-start\.spec\.ts/,
+  /feed\.spec\.ts/,
+  /post-detail\.spec\.ts/,
+  /exercise-library\.spec\.ts/,
+  /finish\.spec\.ts/,
+];
+const spectatorTestMatch = [
+  /authenticated\.spec\.ts/,
+  /spectator\.spec\.ts/,
+  /profile-extras\.spec\.ts/,
+  /settings-theme\.spec\.ts/,
+  /signout\.spec\.ts/,
+];
+const commonProjects = [
+  {
+    name: "setup",
+    testMatch: /global\.setup\.ts/,
+    teardown: "teardown",
+    use: {
+      ...devices["Desktop Chrome"],
+      ...(isStagingRun ? { baseURL: STAGING_BASE_URL } : {}),
+    },
+  },
+  {
+    name: "teardown",
+    testMatch: /global\.teardown\.ts/,
+  },
+];
+
+const localProjects = [
+  {
+    name: "unauthenticated",
+    testMatch: /unauthenticated\.spec\.ts/,
+    use: { ...devices["Desktop Chrome"] },
+  },
+  {
+    name: "authenticated-owner",
+    // testIgnore matters: "unauthenticated.spec.ts" contains the
+    // substring "authenticated".
+    testMatch: ownerTestMatch,
+    testIgnore: /unauthenticated/,
+    // No storageState: each test signs in fresh via `signInAs`
+    // (saved sessions expire mid-run).
+    use: { ...devices["Desktop Chrome"] },
+    dependencies: ["setup"],
+  },
+  {
+    name: "authenticated-spectator",
+    testMatch: spectatorTestMatch,
+    testIgnore: /unauthenticated/,
+    use: { ...devices["Desktop Chrome"] },
+    dependencies: ["setup"],
+  },
+  {
+    name: "live",
+    // Two-context realtime tests sign in their own contexts, so this
+    // project uses no default state.
+    testMatch: /live\.spec\.ts/,
+    use: { ...devices["Desktop Chrome"] },
+    dependencies: ["setup"],
+  },
+];
+
+// Staging mirrors of the local projects: same specs, deployed
+// non-production app. No `webServer` is started for these (see
+// `isStagingRun`); run via `pnpm test:e2e:staging` or
+// `--project=staging-*`. `E2E_STAGING_BASE_URL` overrides the URL.
+const stagingProjects = [
+  {
+    name: "staging-unauthenticated",
+    testMatch: /unauthenticated\.spec\.ts/,
+    use: { ...devices["Desktop Chrome"], baseURL: STAGING_BASE_URL },
+  },
+  {
+    name: "staging-authenticated-owner",
+    testMatch: ownerTestMatch,
+    testIgnore: /unauthenticated/,
+    use: { ...devices["Desktop Chrome"], baseURL: STAGING_BASE_URL },
+    dependencies: ["setup"],
+  },
+  {
+    name: "staging-authenticated-spectator",
+    testMatch: spectatorTestMatch,
+    testIgnore: /unauthenticated/,
+    use: { ...devices["Desktop Chrome"], baseURL: STAGING_BASE_URL },
+    dependencies: ["setup"],
+  },
+  {
+    name: "staging-live",
+    testMatch: /live\.spec\.ts/,
+    use: { ...devices["Desktop Chrome"], baseURL: STAGING_BASE_URL },
+    dependencies: ["setup"],
+  },
+];
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
@@ -102,80 +222,25 @@ export default defineConfig({
     channel: "chrome",
     trace: "on-first-retry",
   },
-  projects: [
-    {
-      name: "setup",
-      testMatch: /global\.setup\.ts/,
-      teardown: "teardown",
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      name: "teardown",
-      testMatch: /global\.teardown\.ts/,
-    },
-    {
-      name: "unauthenticated",
-      testMatch: /unauthenticated\.spec\.ts/,
-      use: { ...devices["Desktop Chrome"] },
-    },
-    {
-      name: "authenticated-owner",
-      // testIgnore matters: "unauthenticated.spec.ts" contains the
-      // substring "authenticated".
-      testMatch: [
-        /authenticated\.spec\.ts/,
-        /authenticated-routing\.spec\.ts/,
-        /owner\.spec\.ts/,
-        /owner-live\.spec\.ts/,
-        /routine-start\.spec\.ts/,
-        /feed\.spec\.ts/,
-        /post-detail\.spec\.ts/,
-        /exercise-library\.spec\.ts/,
-        /finish\.spec\.ts/,
-      ],
-      testIgnore: /unauthenticated/,
-      // No storageState: each test signs in fresh via `signInAs`
-      // (saved sessions expire mid-run).
-      use: { ...devices["Desktop Chrome"] },
-      dependencies: ["setup"],
-    },
-    {
-      name: "authenticated-spectator",
-      testMatch: [
-        /authenticated\.spec\.ts/,
-        /spectator\.spec\.ts/,
-        /profile-extras\.spec\.ts/,
-        /settings-theme\.spec\.ts/,
-        /signout\.spec\.ts/,
-      ],
-      testIgnore: /unauthenticated/,
-      use: { ...devices["Desktop Chrome"] },
-      dependencies: ["setup"],
-    },
-    {
-      name: "live",
-      // Two-context realtime tests sign in their own contexts, so this
-      // project uses no default state.
-      testMatch: /live\.spec\.ts/,
-      use: { ...devices["Desktop Chrome"] },
-      dependencies: ["setup"],
-    },
-  ],
-  webServer: {
-    command: "pnpm dev",
-    url: "http://localhost:3000",
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-    // The shell sets FORCE_COLOR while Playwright sets NO_COLOR for the
-    // webServer; Node warns about the conflict in every Turbopack child.
-    // Force one consistent choice: colours off.
-    env: (() => {
-      const env: Record<string, string> = {};
-      for (const [key, value] of Object.entries(process.env)) {
-        if (key !== "NO_COLOR" && value !== undefined) env[key] = value;
-      }
-      env.FORCE_COLOR = "0";
-      return env;
-    })(),
-  },
+  projects: [...commonProjects, ...localProjects, ...stagingProjects],
+  // Staging runs target the deployed app, so no local dev server.
+  webServer: isStagingRun
+    ? undefined
+    : {
+        command: "pnpm dev",
+        url: "http://localhost:3000",
+        reuseExistingServer: !process.env.CI,
+        timeout: 180_000,
+        // The shell sets FORCE_COLOR while Playwright sets NO_COLOR for the
+        // webServer; Node warns about the conflict in every Turbopack child.
+        // Force one consistent choice: colours off.
+        env: (() => {
+          const env: Record<string, string> = {};
+          for (const [key, value] of Object.entries(process.env)) {
+            if (key !== "NO_COLOR" && value !== undefined) env[key] = value;
+          }
+          env.FORCE_COLOR = "0";
+          return env;
+        })(),
+      },
 });

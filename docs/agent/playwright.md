@@ -12,6 +12,8 @@ pnpm exec playwright test --project=authenticated-owner e2e/owner.spec.ts
 pnpm exec playwright test --project=live e2e/live.spec.ts
 pnpm test:e2e:headed                  # watch it run in Chrome
 pnpm test:e2e:ui                      # Playwright UI mode
+pnpm test:e2e:staging                  # full suite against staging
+pnpm exec playwright test --project=staging-authenticated-owner e2e/owner.spec.ts
 ```
 
 `playwright.config.ts` starts `pnpm dev` itself (`webServer`, reuses a
@@ -19,6 +21,18 @@ running server locally) and uses the system Google Chrome
 (`channel: "chrome"`), not a downloaded Chromium. Tests run against the
 **real** app on the shared non-production Clerk/Convex dev instance
 (`.env.local`). There is no CI yet; a full run takes several minutes.
+
+Staging runs use the `staging-*` project mirrors, which run the same
+specs against the deployed non-production app at
+`https://jim-dev.husseintaher.eu` (override with
+`E2E_STAGING_BASE_URL`). Set `E2E_STAGING=1` (as `test:e2e:staging`
+does) to skip starting a local dev server and point the shared
+`setup` project at staging; `--project=staging-*` alone also selects
+the mirrors but leaves an unused local dev server running. This
+assumes staging shares the same Clerk/Convex instance as local dev,
+so the per-test Convex resets still wipe the data the tests create;
+if staging ever gets its own backend, the purge/reset helpers and
+the Clerk keys need staging-specific values.
 
 Projects (all `workers: 1`, serial — they share one Clerk/Convex
 instance):
@@ -30,6 +44,7 @@ instance):
 | `authenticated-owner`     | `authenticated.spec.ts`, `authenticated-routing.spec.ts`, `owner.spec.ts`, `owner-live.spec.ts`, `routine-start.spec.ts`, `feed.spec.ts`, `post-detail.spec.ts`, `exercise-library.spec.ts`, `finish.spec.ts`. |
 | `authenticated-spectator` | `authenticated.spec.ts`, `spectator.spec.ts`, `profile-extras.spec.ts`, `settings-theme.spec.ts`, `signout.spec.ts`.                                                                                           |
 | `live`                    | `live.spec.ts` — two browser contexts, realtime spectating.                                                                                                                                                    |
+| `staging-*`               | Mirrors of the four projects above (`staging-unauthenticated`, `staging-authenticated-owner`, `staging-authenticated-spectator`, `staging-live`) against the staging URL.                                      |
 
 Run one project at a time; do not run two Playwright invocations
 concurrently against the shared deployment — they will purge each
