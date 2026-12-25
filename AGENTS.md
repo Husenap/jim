@@ -85,6 +85,8 @@ pnpm verify            # typecheck + lint + format:check
   automated gate on merge.
 - Local `dev`/`main` checkouts may be fetched and fast-forwarded
   (`git pull --ff-only`), but never merged into, rebased onto, or force-pushed.
+- After a PR is merged, delete its `feature/<feature>` branch — both the
+  remote and local copies.
 
 ## Forgejo API
 
