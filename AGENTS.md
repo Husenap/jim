@@ -108,11 +108,15 @@ pnpm verify            # typecheck + lint + format:check
 
 - API paths are relative to the instance's `/api/v1` (e.g.
   `repos/{owner}/{repo}/pulls`, `.../pulls/{index}/merge`,
-  `.../issues`, `.../issues/{index}`). The user supplies a fresh API token
-  per task; keep it in memory only (environment variable for the command,
-  unset afterwards) — never commit, log, print, or store it in the repo.
-  Least privilege: `write:repository` for PR create/merge, `write:issue`
-  for issues. A token pasted in chat should be revoked afterwards.
+  `.../issues`, `.../issues/{index}`). Instance, repo, and credentials
+  live in a machine-local, untracked store at
+  `~/.config/opencode/forgejo-jim/` (`forgejo.env` mode `0600`, plus a
+  local-only `forgejo.md` reference — read that first for Forgejo work).
+  Source `forgejo.env` in-process only and unset the variables
+  afterwards; never commit, log, print, or store the token in the repo
+  or in scratch files. Least privilege: `write:repository` for PR
+  create/merge, `write:issue` for issues. If the store is missing or an
+  API call returns 401/403, stop and ask the user to refresh the token.
 - Creating PRs via the API is fine when tasked: feature PRs use `base: dev`;
   the `dev` → `main` promotion PR is opened only after staging passes.
   Put `Closes #<issue>` in the PR body only when the PR actually resolves

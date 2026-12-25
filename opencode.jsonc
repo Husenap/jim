@@ -19,5 +19,10 @@
       "resource": "/tmp/opencode/*",
       "effect": "allow",
     },
+    {
+      "action": "external_directory",
+      "resource": "~/.config/opencode/forgejo-jim/*",
+      "effect": "allow",
+    },
   ],
 }
