@@ -17,3 +17,23 @@ issue. The credential-store pointer and least-privilege scopes live in the root
   instead of forcing it.
 - Issues may be created/closed via the API when tasked; close only issues
   that are actually resolved.
+- Every issue must carry at least one label — never file an unlabelled
+  issue. Pass `labels` (by name) in the create request; to fix one
+  afterwards, `POST .../issues/{index}/labels` with `{"labels": [...]}`.
+  The full set (repo labels page: `GET .../labels`):
+
+  | Label              | Use for                                                                   |
+  | ------------------ | ------------------------------------------------------------------------- |
+  | `bug`              | Something isn't working (incl. pinned behaviours in the E2E suite).       |
+  | `enhancement`      | New feature or request.                                                   |
+  | `documentation`    | Improvements or additions to documentation (not code behaviour).          |
+  | `duplicate`        | Already covered by another issue — link it in the body and close.         |
+  | `wontfix`          | Decided not to be worked on.                                              |
+  | `invalid`          | Not a bug / not actionable as filed.                                      |
+  | `question`         | Needs further information before it can be acted on.                      |
+  | `help wanted`      | Extra attention needed (e.g. blocked on the user or an external service). |
+  | `good first issue` | Suitable for a newcomer.                                                  |
+
+  Combine when they fit (e.g. `bug` + `documentation` for a wrong doc
+  describing broken behaviour); don't default everything to `bug` or
+  `enhancement`.
