@@ -288,6 +288,11 @@ test("resetTestUserData wipes an E2E user's data but keeps the user", async () =
     externalId: "clerk-alice",
     username: "e2e-owner-test",
     name: "Alice",
+    bodyweight: 80,
+  });
+  await asUser(t, "clerk-alice").mutation(api.users.updateProfile, {
+    bio: "Previous test bio",
+    link: "example.com",
   });
   const bobId = await seedUser(t, {
     externalId: "clerk-bob",
@@ -341,7 +346,12 @@ test("resetTestUserData wipes an E2E user's data but keeps the user", async () =
   ).resolves.toBe(true);
 
   // User record kept; everything else of Alice's is gone, Bob's stays.
-  expect(await getDoc(t, "users", aliceId)).not.toBeNull();
+  // Profile fields on the record itself are cleared too.
+  const aliceAfter = await getDoc(t, "users", aliceId);
+  expect(aliceAfter).not.toBeNull();
+  expect(aliceAfter?.bio).toBeUndefined();
+  expect(aliceAfter?.link).toBeUndefined();
+  expect(aliceAfter?.bodyweight).toBeUndefined();
   expect(await collect(t, "workouts")).toHaveLength(1);
   expect(await collect(t, "activeWorkouts")).toHaveLength(0);
   expect(await collect(t, "comments")).toHaveLength(0);
