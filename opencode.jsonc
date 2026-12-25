@@ -5,6 +5,32 @@
   // Model/provider settings stay in the global config (~/.config/opencode/)
   // because they are machine-specific; this file is shared via the repo.
   "formatter": true,
+  // Playwright MCP (v2 shape: mcp.servers, no `enabled` field). Project-scoped
+  // so every clone gets it. `-y` keeps the npx install prompt from hanging
+  // startup; `@latest` matches the official Playwright/OpenCode examples
+  // (MCP versioning is independent of @playwright/test). `--browser chrome`
+  // reuses the installed Google Chrome, as playwright.config.ts does,
+  // instead of downloading Chromium. `--headless` avoids a headed window
+  // stealing focus, and `--isolated` keeps the profile in memory so logins
+  // (e.g. Clerk) don't persist on disk or clash between sessions.
+  // Requires Google Chrome installed. Timeout defaults (startup/catalog
+  // 30s, execution 12h) are left as-is.
+  "mcp": {
+    "servers": {
+      "playwright": {
+        "type": "local",
+        "command": [
+          "npx",
+          "-y",
+          "@playwright/mcp@latest",
+          "--browser",
+          "chrome",
+          "--headless",
+          "--isolated",
+        ],
+      },
+    },
+  },
   // Permissions (last matching rule wins; rules are checked in order).
   // Ask before anything touches the host outside the project root —
   // reads/edits and shell working directories inferred by the scanner.
