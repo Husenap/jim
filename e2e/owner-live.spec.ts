@@ -7,6 +7,7 @@ import {
   discardWorkout,
   fillSetValue,
   fixedNavbar,
+  openExerciseMenu,
   openFinishDrawer,
   openSetMenu,
   setRowCount,
@@ -199,4 +200,34 @@ test("starting a second workout is rejected with a toast", async ({ page }) => {
   await expect(page).toHaveURL(/\/workout$/);
 
   await discardFromBanner(page);
+});
+
+/** Exercise menu: replace an exercise, then remove it (smoke §8). */
+test("exercise menu replaces and removes an exercise", async ({ page }) => {
+  test.setTimeout(120_000);
+  await startEmptyWorkout(page);
+  await addExercise(page, "Bench Press (Barbell)", EXERCISE);
+
+  await openExerciseMenu(page, EXERCISE);
+  await page.getByRole("menuitem", { name: "Replace Exercise" }).click();
+  await expect(page.getByPlaceholder("Type to search...")).toBeVisible({
+    timeout: 10_000,
+  });
+  await page.getByPlaceholder("Type to search...").fill("Deadlift (Barbell)");
+  await page
+    .getByRole("button", {
+      name: /Deadlift \(Barbell\)/,
+    })
+    .first()
+    .click();
+  await expect(setTable(page, "Deadlift (Barbell)")).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(setTable(page, EXERCISE)).toHaveCount(0);
+
+  await openExerciseMenu(page, "Deadlift (Barbell)");
+  await page.getByRole("menuitem", { name: "Remove Exercise" }).click();
+  await expect(setTable(page, "Deadlift (Barbell)")).toHaveCount(0, {
+    timeout: 20_000,
+  });
 });

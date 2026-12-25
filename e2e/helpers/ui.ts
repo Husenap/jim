@@ -176,6 +176,105 @@ export async function openFinishDrawer(page: Page): Promise<void> {
   });
 }
 
+/**
+ * Open the per-exercise ellipsis menu. In a live workout the name is a
+ * `span` whose parent row holds the menu trigger; in the routine
+ * editor it is a `heading` inside a `Reorder.Item` row.
+ */
+export async function openExerciseMenu(
+  page: Page,
+  exerciseName: string,
+  where: "live" | "routine" = "live",
+): Promise<void> {
+  const trigger =
+    where === "live"
+      ? page
+          .getByText(exerciseName, { exact: true })
+          .locator("xpath=ancestor::div[1]//button")
+          .last()
+      : page
+          .getByRole("heading", { name: exerciseName, exact: true })
+          .locator("xpath=ancestor::div[3]//button")
+          .first();
+  await expect(trigger).toBeVisible({ timeout: 20_000 });
+  await trigger.click();
+  await expect(page.getByRole("menu", { name: "Exercise Menu" })).toBeVisible({
+    timeout: 10_000,
+  });
+}
+
+/** Set the type of a set via its SET-column menu. */
+export async function setType(
+  page: Page,
+  exerciseName: string,
+  rowIndex: number,
+  label: "Normal Set" | "Warm Up Set" | "Failure Set" | "Drop Set",
+): Promise<void> {
+  await openSetMenu(page, exerciseName, rowIndex);
+  await page.getByRole("menuitem", { name: label }).click();
+}
+
+/** Pair `exerciseName` with `partnerName` into one superset group. */
+export async function pairSuperset(
+  page: Page,
+  exerciseName: string,
+  partnerName: string,
+  where: "live" | "routine" = "live",
+): Promise<void> {
+  await openExerciseMenu(page, exerciseName, where);
+  await page.getByRole("menuitem", { name: "Add to Superset" }).click();
+  await expect(page.getByRole("menu", { name: "Superset Menu" })).toBeVisible({
+    timeout: 10_000,
+  });
+  await page.getByRole("menuitem", { name: partnerName, exact: true }).click();
+  // The drawer closes on select; the menu now offers ungrouping.
+  await openExerciseMenu(page, exerciseName, where);
+  await expect(
+    page.getByRole("menuitem", { name: "Remove from Superset" }),
+  ).toBeVisible({ timeout: 10_000 });
+  await page.keyboard.press("Escape");
+}
+
+/** Ungroup `exerciseName` from its superset (menu returns to "Add to Superset"). */
+export async function removeFromSuperset(
+  page: Page,
+  exerciseName: string,
+  where: "live" | "routine" = "live",
+): Promise<void> {
+  await openExerciseMenu(page, exerciseName, where);
+  await page.getByRole("menuitem", { name: "Remove from Superset" }).click();
+  await openExerciseMenu(page, exerciseName, where);
+  await expect(
+    page.getByRole("menuitem", { name: "Add to Superset" }),
+  ).toBeVisible({ timeout: 10_000 });
+  await page.keyboard.press("Escape");
+}
+
+/** Text of the PREVIOUS cell for a set row (e.g. "80kg x 5", or "-"). */
+export async function previousCellText(
+  page: Page,
+  exerciseName: string,
+  rowIndex: number,
+): Promise<string> {
+  const table = setTable(page, exerciseName);
+  await expect(table).toBeVisible({ timeout: 20_000 });
+  const col = await columnIndex(table, "PREVIOUS");
+  return (
+    await setRow(table, rowIndex).locator(":scope > *").nth(col).innerText()
+  ).trim();
+}
+
+/** Click the PREVIOUS cell (owner only: copies reps/weight/type). */
+export async function clickPrevious(
+  page: Page,
+  exerciseName: string,
+  rowIndex: number,
+): Promise<void> {
+  const table = setTable(page, exerciseName);
+  const col = await columnIndex(table, "PREVIOUS");
+  await setRow(table, rowIndex).locator(":scope > *").nth(col).click();
+}
+
 /** Number of body rows (sets) in an exercise's set table. */
 export async function setRowCount(
   page: Page,

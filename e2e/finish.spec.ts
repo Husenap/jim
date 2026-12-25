@@ -159,3 +159,37 @@ test("finish a workout, publish, like/comment as follower, delete", async ({
   });
   expect(workoutUrl).toMatch(/\/workout\/live\//);
 });
+
+/**
+ * Finish-form defaults (smoke §10): title prefilled "Workout",
+ * start-time picker and duration field present; publishing clears
+ * the active workout, so the bottom-navbar banner is gone on Home.
+ */
+test("finish form defaults and banner gone after publish", async ({ page }) => {
+  test.setTimeout(180_000);
+  const title = unique("E2E Defaults");
+  await startEmptyWorkout(page);
+  await addExercise(page, "Bench Press (Barbell)", "Bench Press (Barbell)");
+  await fillSetValue(page, "Bench Press (Barbell)", 0, "KG", "80");
+  await fillSetValue(page, "Bench Press (Barbell)", 0, "REPS", "5");
+  await toggleSetDone(page, "Bench Press (Barbell)", 0);
+
+  await openFinishDrawer(page);
+  await expect(page.getByLabel("Title")).toHaveValue("Workout", {
+    timeout: 10_000,
+  });
+  await expect(page.getByText("When workout started")).toBeVisible();
+  await expect(page.getByText("Workout duration")).toBeVisible();
+
+  await page.getByLabel("Title").fill(title);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+
+  await page.goto("/home", { waitUntil: "domcontentloaded" });
+  await expect(page.getByText("Workout in progress")).toHaveCount(0, {
+    timeout: 20_000,
+  });
+  await expect(page.getByRole("heading", { name: title })).toBeVisible({
+    timeout: 20_000,
+  });
+});

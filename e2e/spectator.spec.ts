@@ -44,6 +44,39 @@ test("search finds users by username", async ({ page }) => {
   }
 });
 
+/** Search with no matches shows the empty state, not a crash (§6). */
+test("search with no results shows No users found", async ({ page }) => {
+  await page.goto("/home/search");
+  const search = page.getByPlaceholder("Type to search...").last();
+  await expect(search).toBeVisible({ timeout: 10_000 });
+  await search.fill("zzz-no-such-user-zzz");
+  await expect(page.getByText("No users found.")).toBeVisible({
+    timeout: 20_000,
+  });
+});
+
+/** Edit profile link + bodyweight persist; clearing stays cleared (§5). */
+test("edit profile link and bodyweight, then clear them", async ({ page }) => {
+  await page.goto("/profile/edit");
+  await page.getByLabel("Link").fill("example.com");
+  await page.getByLabel("Bodyweight (hidden)").fill("75.5");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await page.goto("/profile/edit");
+  await expect(page.getByLabel("Link")).toHaveValue("example.com", {
+    timeout: 20_000,
+  });
+  await expect(page.getByLabel("Bodyweight (hidden)")).toHaveValue("75.5");
+
+  await page.getByLabel("Link").fill("");
+  await page.getByLabel("Bodyweight (hidden)").fill("");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await page.goto("/profile/edit");
+  await expect(page.getByLabel("Link")).toHaveValue("", { timeout: 20_000 });
+  await expect(page.getByLabel("Bodyweight (hidden)")).toHaveValue("");
+});
+
 test("edit profile bio and see it on the profile", async ({ page }) => {
   const bio = unique("Hello from E2E");
   await page.goto("/profile/edit");
