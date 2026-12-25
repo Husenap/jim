@@ -1,0 +1,119 @@
+# Prioritization plan — upgrades first, then fixes on the latest stack
+
+On-demand reference. Read this when asked "what should we do next?" or when
+picking up work in a fresh session. Decisions below were agreed with the user
+in Dec 2026; update this file when a phase lands or a decision changes. The
+branching/PR rules, verification order, and Forgejo procedure live in the root
+`AGENTS.md` and `docs/agent/forgejo.md` — this file does not duplicate them.
+
+## Status snapshot (Dec 2026)
+
+- **55 open Forgejo issues**: 11 old feature requests (#5, #9, #25, #28, #35,
+  #65, #71, #73, #83, #91, #93) + 44 filed from the test/quirks audit
+  (#106–#150, minus #111, closed as subsumed by #106). Cross-linked both ways
+  where related-but-distinct; see the issues themselves for the link notes.
+- **Test suite exists only on the unmerged local branch `feature/convex-tests`**
+  (117 tests: 74 Convex backend + 43 shared utils, `pnpm verify` includes
+  `vitest run` there). `dev` still has no tests — do not assume otherwise from
+  this plan. The test files are already format-clean, so the #150 reformat on
+  `dev` does not conflict with that branch.
+- **Current installed versions** (registry "latest" checked 2026-12-25 —
+  re-verify at implementation time, versions move):
+
+  | Package                                          | Installed                    | Latest then                  |
+  | ------------------------------------------------ | ---------------------------- | ---------------------------- |
+  | `convex`                                         | 1.31.2                       | 1.52.0                       |
+  | `convex-ents`                                    | 0.16.0                       | 0.21.0                       |
+  | `convex-helpers`                                 | 0.1.105                      | 0.1.140                      |
+  | `convex-test`                                    | 0.0.41                       | 0.0.76                       |
+  | `vitest` / `vite`                                | 1.6.1 / 5.4.21               | 5.1.2 / 8.4.6                |
+  | `@edge-runtime/vm` / `@vitest/coverage-v8`       | 3.2.0 / 1.6.1                | 5.0.0 / 5.1.2                |
+  | `next`                                           | 16.0.10                      | 16.5.3                       |
+  | `react` / `react-dom`                            | 19.2.3                       | 19.3.1                       |
+  | `@heroui/react`                                  | 2.8.5 (v2)                   | 3.2.9 (v3)                   |
+  | `@clerk/nextjs` / `@clerk/clerk-react`           | 6.36.0 / 5.58.0              | 7.15.3 / 5.61.3              |
+  | `@sentry/nextjs`                                 | 10.20.0                      | 11.29.0                      |
+  | `postcss` / `tailwindcss`                        | 8.4.49 / 4.1.14              | 8.5.35 / 4.3.5               |
+  | `typescript` / `@typescript/native-preview`      | 5.7.2 / 7.0.0-dev.20251230.1 | 7.1.2 / 7.0.0-dev.20260707.2 |
+  | `import-in-the-middle` / `require-in-the-middle` | 1.15.0 / 7.5.2               | 3.7.2 / 8.0.1                |
+  | `eslint`                                         | 9.x                          | 10.17.0                      |
+
+## Principle
+
+**Domain-split upgrades first; build and fix new issues on top of the latest
+packages.** Backend fixes go immediately after the backend upgrades; frontend
+fixes wait for HeroUI v3. Each upgrade phase gets its own `feature/*` branch
+and the full gate (tests, `pnpm verify`, `convex dev --once` with a reviewed
+`_generated` diff where applicable, `pnpm build`) before the next phase starts.
+
+## Sequence
+
+| Phase | Work                                                 | Notes                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0** | **#150** — run `pnpm format` once, commit the result | Standalone branch; no code changes. Makes `pnpm verify` green from then on.                                                                                                                                                                                                                                                                                                                   |
+| **1** | **U1: Convex stack** (one umbrella issue)            | `convex` → 1.52.0, `convex-ents` → 0.21.0, `convex-helpers` → 0.1.140, `convex-test` → 0.0.76. Stage it: ents-only probe first (`convex-ents@0.21.0` peers `convex ^1.31.3`), then convex+helpers+convex-test together. Forcing chains: `convex-test@0.0.76` needs `convex ^1.46.0`; `convex-helpers@0.1.140` needs `convex ^1.49.0`. Watch codegen, `"use node"` actions, Clerk auth config. |
+| **2** | **U2: Test toolchain**                               | `vitest` → 5.1.2, `vite` → 8.4.6, `@edge-runtime/vm` → 5.0.0, coverage → 5.1.2. After U1 to isolate variables. Re-check #126 (nested `ctx.runQuery` identity) here — it may change with `convex-test@0.0.76`.                                                                                                                                                                                 |
+| **3** | **U4 then U5: Frontend platform**                    | `next` → 16.5.3, `react`/`react-dom` → 19.3.1 first; then `@clerk/nextjs` → 7.15.3 + `@sentry/nextjs` → 11.29.0 separately (Clerk 7's peer list is picky about exact Next/React patch lines).                                                                                                                                                                                                 |
+| **4** | **P0 backend fixes** (on the new stack)              | #109, #110, #106, #112, #114, #119, #120, #121, #122.                                                                                                                                                                                                                                                                                                                                         |
+| **5** | **U3: HeroUI v2 → v3**                               | `@heroui/react` → 3.2.9, breaking rewrite. Research via the v3 migration index (`docs/agent/external-docs.md`) before coding. Biggest single upgrade.                                                                                                                                                                                                                                         |
+| **6** | **P1 frontend fixes** (on HeroUI v3)                 | #113, #128, #130, #131, #132, #133–#136, #138, #148, #149, plus #108/#115/#123/#124/#125.                                                                                                                                                                                                                                                                                                     |
+| **7** | **P2/P3 features + U6 minor-pin sweep**              | #5, #9, #35, #65, #71, #91, #93, #73, #25, #28, #83, rest of P2. U6 last: `postcss`, Tailwind, TypeScript/tsgo, ESLint 10 probe — audit first: the `*-in-the-middle` pins look like Sentry's transitive pins, don't hand-bump them blindly.                                                                                                                                                   |
+
+## #106 decision: bounds-first
+
+#106 (no `returns:` validators or range/length checks on function args) is done
+**bounds-first in P0**: audit every handler that indexes an array with
+caller-supplied indices (and checks array lengths), add explicit bounds/range
+checks, throw a clear error, and replace the pinned unhandled-`TypeError`
+tests (e.g. `activeWorkouts.test.ts:205`, `exerciseIndex: 99`) with regression
+tests. The full `returns:`-validator policy is a follow-up once #117
+(inconsistent read shapes — raw thenables vs `.doc()`) is tackled, since
+declaring `returns:` forces normalizing those shapes first.
+
+## Tiers
+
+### P0 — privacy, data loss/corruption, broken core flows
+
+#106 (bounds-first), #109 (write-side ownership chain), #110 (spectating
+leaks), #112 (`updateSetData` overwrites on non-finite input), #114
+(`paginatedWorkouts` silent empty page), #119 (immutable refcount),
+#120 (webhook wipes `pushSubscriptions`), #121 (webhook construction/
+idempotency), #122 (`deleteFromClerk` throws/orphans).
+
+### P1 — core-flow correctness
+
+#108 (ownership guard consistency), #113 (superset cleanup), #115
+(unbounded queries), #116 (all-or-nothing reads), #123 (push subscription
+dedup/crash), #124 (runAfter rollback), #125 (self-follow), #128 (hook order),
+#130 (fire-and-forget mutations), #131 (optimistic updates), #132 (duplicate
+navbars), #133 (sick-leave UTC), #134 (statistics window), #135 (`endTime`
+dead/corrupt finish form), #136 (`calculateVolume` bodyweight zeroing), #138
+(input fields), #148 (edit-routine refetch), #149 (chart rendering).
+
+### P2 — robustness, polish, gated features
+
+#5 (edit/delete custom exercises — gated on #119/#116/#109), #9 (edit
+completed workouts), #35 (reorder stub), #65 (sets per exercise — gated on
+#118), #71 (rolling-average stats — gated on #134/#116/#149), #91 (exercise
+history — gated on #136/#134), #93 (other users' routines stub), #73
+(left/right reps — build on fixed #138), #107 (error swallowing), #117
+(read shapes), #118 (schema hygiene), #126 (test harness identity),
+#127 (migrations), #129 (context `isPending`/`isError`), #137 (`time-diff`
+seconds), #139 (mentions textarea), #140 (link double-prefix), #141
+(overlays), #142 (theme), #143 (service worker), #144 (Sentry hygiene),
+#145 (proxy `/api` redirect), #146 (import-time env crashes), #147 (dead code).
+
+### P3 — enhancements & deferred
+
+#25 (rest timer — needs design decision: local-only vs synced), #28 (swipe
+to reveal buttons), #83 (notify commenters — gated on #123/#124), #150
+(reformat — Phase 0 above), all package upgrades U1–U6 (Phases 1–3, 5, 7).
+
+## Maintaining this plan
+
+- Mark a phase done here (with the PR/branch name) when it lands on `dev`.
+- If a registry version has moved since 2026-12-25, update the table and note
+  the new check date.
+- If the user changes a decision (e.g. #106 scope, upgrade grouping), edit
+  this file in the same branch as the work that reflects it — don't leave
+  stale decisions behind.
