@@ -13,6 +13,7 @@ test("main surfaces load without page or console errors", async ({ page }) => {
   test.setTimeout(180_000);
   const pageErrors: string[] = [];
   const consoleErrors: string[] = [];
+  const failedRequests: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   page.on("console", (msg) => {
     if (msg.type() !== "error") return;
@@ -21,16 +22,33 @@ test("main surfaces load without page or console errors", async ({ page }) => {
       text.includes("[Clerk Testing]") ||
       text.includes("Sentry") ||
       text.includes("favicon") ||
-      // Vercel's platform-injected live-feedback script
-      // (vercel.live/_next-live/feedback/feedback.js) fails TLS name
-      // checks from some networks; it is not app code and app assets
-      // are same-origin, so cert-name errors can only come from
-      // external hosts.
-      text.includes("ERR_CERT_COMMON_NAME_INVALID")
+      // Resource-load failures are attributed by URL in the
+      // requestfailed listener below; the console text carries no
+      // URL, so cert errors are ignored here and re-checked there.
+      text.includes("ERR_CERT_") ||
+      text.includes("ERR_NAME_") ||
+      text.includes("ERR_CONNECTION_")
     ) {
       return;
     }
     consoleErrors.push(text);
+  });
+  // Cert/DNS/connection failures are real regressions when they hit
+  // app dependencies (Clerk, Convex, avatar CDNs), so only the
+  // Vercel platform-injected live-feedback script
+  // (vercel.live/_next-live/feedback/feedback.js, which fails TLS
+  // name checks from some networks) is exempted.
+  page.on("requestfailed", (request) => {
+    const errorText = request.failure()?.errorText ?? "";
+    if (
+      !errorText.includes("ERR_CERT_") &&
+      !errorText.includes("ERR_NAME_") &&
+      !errorText.includes("ERR_CONNECTION_")
+    ) {
+      return;
+    }
+    if (new URL(request.url()).hostname === "vercel.live") return;
+    failedRequests.push(`${errorText} ${request.url()}`);
   });
 
   await signInAs(page, TEST_USERS.owner);
@@ -52,4 +70,5 @@ test("main surfaces load without page or console errors", async ({ page }) => {
 
   expect(pageErrors).toEqual([]);
   expect(consoleErrors).toEqual([]);
+  expect(failedRequests).toEqual([]);
 });
