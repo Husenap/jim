@@ -4,11 +4,12 @@ import { TEST_USERS } from "./helpers/env";
 
 // The settings page itself is covered by settings-theme.spec.ts;
 // this file only proves sign-out behaviour, in a throwaway context
-// so the shared test state is unaffected.
+// so the browser session is isolated (signInAs still resets the
+// user's Convex data first, as it does for every test).
 
 /**
- * Sign out in a throwaway context so the shared test state is
- * unaffected.
+ * Sign out in a throwaway context so the browser session is
+ * isolated.
  */
 test("signing out redirects to the welcome page", async ({ browser }) => {
   const ctx = await browser.newContext();

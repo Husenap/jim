@@ -3,12 +3,12 @@
 Manual verification of the deployed staging (non-production) build. Written
 against `dev` at `2eb9f4b` (PR #156), covering everything merged in PRs
 #97–#156, with extra depth on the lint / react-hooks fixes (#98–#102, #104,
-#105) and the shared-utils work. The Playwright E2E suite (`e2e/`, 54 test cases,
+#105) and the shared-utils work. The Playwright E2E suite (`e2e/`, 50 unique test cases,
 local `next dev` and staging mirrors) now covers part of this: every item
 marked `— E2E:` is asserted by it (see §18 for the full audit; the
-original 52 were verified 52/52 on local and on staging, 2026-12-25,
-`dev` at `cab9900`; the 14-test expansion on
-`feature/e2e-coverage-expansion` is verified per-file with a full-run
+original suite was verified on local and on staging, 2026-12-25,
+`dev` at `cab9900`; the expansion and consolidation on
+`feature/e2e-coverage-expansion` are verified per-file with a full-run
 re-check before merge). Unmarked
 items and items marked `E2E: partial` still need a human pass.
 
@@ -68,9 +68,9 @@ visiting any other route is redirected to `/profile`.
       `/user/<anyone>`, `/post/<any>` each redirects to sign-in (Clerk),
       and after signing in lands somewhere sensible (not a 404).
 - [x] **P0** Signed in: opening `/` redirects to `/profile`. — E2E: `e2e/authenticated-routing.spec.ts`
-- [ ] Signed in: refreshing `/home`, `/workout/live/<id>`, `/post/<id>` — E2E: partial (`e2e/owner-live.spec.ts`, `e2e/post-detail.spec.ts` — refresh/reload on live + post only; `/home` refresh and no-welcome-flash unasserted)
+- [ ] Signed in: refreshing `/home`, `/workout/live/<id>`, `/post/<id>` — E2E: partial (`e2e/authenticated.spec.ts` — `/home` refresh + no welcome flash; `e2e/owner-live.spec.ts` — live refresh restore; `/post/<id>` refresh still unasserted)
       keeps the session; no flash of the welcome page.
-- [ ] Sign out (Settings → §12) returns to the welcome page; protected — E2E: partial (`e2e/signout.spec.ts` — protected-routes-redirect-again unasserted)
+- [ ] Sign out (Settings → §12) returns to the welcome page; protected — E2E: partial (`e2e/signout.spec.ts` — redirect to welcome + `/home` → `/sign-in` after sign-out asserted; other protected routes unasserted)
       routes then redirect again.
 - [ ] Sign back in as Account A; profile data is the same user as before — E2E: partial (`e2e/authenticated.spec.ts` — per-run profile-name check only)
       (no duplicate/blank user record).
@@ -85,8 +85,8 @@ visiting any other route is redirected to `/profile`.
 
 ## 2. Global chrome — P1
 
-- [ ] Bottom navbar shows Home, Workout, Profile; tapping each navigates. — E2E: partial (`e2e/authenticated.spec.ts` — visibility only; tapping not asserted). Banner-gone-after-finish is covered by `e2e/finish.spec.ts`.
-- [ ] **P0** While an active workout exists (start one, §8), the bottom — E2E: partial (`e2e/owner-live.spec.ts` — Resume + discard; banner gone after finish unasserted)
+- [ ] Bottom navbar shows Home, Workout, Profile; tapping each navigates. — E2E: partial (`e2e/authenticated.spec.ts` — tapping Home/Workout/Profile asserted; single-visible-navbar counts asserted; banner presence itself still unasserted). Banner-gone-after-finish is covered by `e2e/finish.spec.ts`.
+- [ ] **P0** While an active workout exists (start one, §8), the bottom — E2E: partial (`e2e/owner-live.spec.ts` — Resume + discard; banner gone after finish asserted in `e2e/finish.spec.ts`)
       navbar shows the active-workout banner/Play affordance; tapping it
       returns to the live workout. After finishing (§10) the banner is gone.
 - [ ] Top navbars appear **once visually** (placeholder + fixed mount is
@@ -236,7 +236,7 @@ Highest-risk area for the hooks fixes. Use Account A; B watches in §9.
       `/workout/live/<id>`; bottom banner appears (§2).
 - [x] Starting a second workout while one is active: blocked or reuses the — E2E: `e2e/owner-live.spec.ts`
       existing one (record; creating two live workouts is FAIL).
-- [ ] Live navbar shows elapsed timer ticking every second, total volume — E2E: partial (`e2e/owner-live.spec.ts` — finished/total count only; timer ticking and volume unasserted)
+- [ ] Live navbar shows elapsed timer ticking every second, total volume — E2E: partial (`e2e/owner-live.spec.ts` — volume (`300 kg`), `Duration` label and elapsed-seconds text asserted; per-second ticking still unasserted)
       and finished/total sets updating as you mark sets done.
 
 ### Set grid
@@ -249,7 +249,7 @@ Highest-risk area for the hooks fixes. Use Account A; B watches in §9.
       for the same exercise; tapping it copies reps/weight/type. First-ever
       workout for an exercise: no previous, no crash. — E2E: partial
       (`e2e/live-set-features.spec.ts` — show + copy reps/weight covered;
-      first-ever "-" state untested)
+      first-ever `"-"` state asserted; copy of set _type_ untested)
 - [ ] Add a set (count grows), remove a set (count shrinks). Removing the — E2E: partial (`e2e/owner-live.spec.ts` — removing a non-last set only)
       last set behaves sanely (no negative counts).
 - [ ] **P0** Reps/weight edits commit on blur (DebouncedInput): type a — E2E: partial (`e2e/owner-live.spec.ts` — blur + reload persistence; mid-typing half-save untested)
@@ -357,7 +357,7 @@ Highest-risk area for the hooks fixes. Use Account A; B watches in §9.
 
 ## 12. Settings & notifications — P1
 
-- [x] Settings page: notification switch, theme switcher, Clerk account — E2E: `e2e/signout.spec.ts`
+- [ ] Settings page: notification switch, theme switcher, Clerk account — E2E: partial (`e2e/settings-theme.spec.ts` — Notifications / Appearance / Account details sections asserted; Clerk account UI open/cancel still unasserted, see below; sign out (§1) in `e2e/signout.spec.ts`)
       details, sign out (§1).
 - [ ] Theme: Light / Dark / System switches the whole app immediately and — E2E: partial (`e2e/settings-theme.spec.ts` — Light/Dark persist; System follows OS light/dark covered; chart themes untested)
       persists after reload; charts (§11) switch light/dark theme too.
@@ -505,20 +505,23 @@ Cleanup after the session:
 
 ## 18. Playwright coverage audit (Dec 2026)
 
-Audit of this document against the `e2e/` suite (50 test cases: 46
-`test()` declarations + 4 route-loop iterations, run in 4 local projects
-with staging mirrors, `workers: 1`, throwaway `+clerk_test` users,
-per-test data reset via `signInAs`). The original 52-case suite was
-verified 52/52 locally and on staging (`jim-dev.husseintaher.eu`) on
-2026-12-25 against `dev` at `cab9900`; the expansion on
-`feature/e2e-coverage-expansion` added 14 tests (see below) and was
-verified per-file, with the full local run and `pnpm verify` re-run
-before merge. A follow-up consolidation batch on the same branch then
-merged cheap assertions into existing tests and deleted four subset
-tests (settings-page sections, follow/unfollow transitions, finish-form
-defaults + banner-gone, refresh-mid-workout) — net coverage grew while
-the case count fell, because each deleted test cost a full `signInAs`
-reset to re-prove what a longer test already pins.
+Audit of this document against the `e2e/` suite (50 unique test cases:
+46 `test()` declarations + 4 route-loop iterations, expanding to 62
+local project executions because `authenticated.spec.ts`,
+`owner-live.spec.ts`, and `live-set-features.spec.ts` each match two
+projects, plus setup/teardown; staging mirrors the same projects,
+`workers: 1`, throwaway `+clerk_test` users, per-test data reset via
+`signInAs`). The original 52-execution suite was verified 52/52 locally
+and on staging (`jim-dev.husseintaher.eu`) on 2026-12-25 against `dev`
+at `cab9900`; the expansion on `feature/e2e-coverage-expansion` added
+14 tests (see below) and was verified per-file, with the full local run
+and `pnpm verify` re-run before merge. A follow-up consolidation batch
+on the same branch then merged cheap assertions into existing tests and
+deleted four subset tests (settings-page sections, follow/unfollow
+transitions, finish-form defaults + banner-gone, refresh-mid-workout) —
+net coverage grew while the case count fell, because each deleted test
+cost a full `signInAs` reset to re-prove what a longer test already
+pins.
 
 **Necessity verdict (re-audited with the expansion).** The consolidation
 batch revised the "keep everything" call on cost grounds: a test whose
@@ -568,14 +571,15 @@ on one checkbox, #110). Remaining gaps:
   and protected-again after sign-out
   (`e2e/unauthenticated.spec.ts`, `e2e/authenticated.spec.ts`,
   `e2e/signout.spec.ts`).
-- Follower/following counts; comment author; stats duration and
-  muscle-split percentages; combined search + equipment + muscle
-  filters (`e2e/profile-extras.spec.ts`, `e2e/post-detail.spec.ts`,
+- Follower/following counts; comment author; stats `Time` heading and
+  a muscle-split percentage present (presence checks only, not values);
+  combined search + equipment + muscle filters
+  (`e2e/profile-extras.spec.ts`, `e2e/post-detail.spec.ts`,
   `e2e/exercise-library.spec.ts`).
-- Live navbar volume/timer, first-ever previous `"-"`, refresh
-  restoring values/done state; spectator volume/timer and exercise-menu
-  absence (`e2e/owner-live.spec.ts`, `e2e/live-set-features.spec.ts`,
-  `e2e/live.spec.ts`).
+- Live navbar volume/timer presence, first-ever previous `"-"`,
+  refresh restoring values/done state; spectator volume/timer presence
+  and exercise-menu absence (`e2e/owner-live.spec.ts`,
+  `e2e/live-set-features.spec.ts`, `e2e/live.spec.ts`).
 
 **Partial — small assertions missing**
 
