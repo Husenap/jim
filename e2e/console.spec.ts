@@ -20,7 +20,13 @@ test("main surfaces load without page or console errors", async ({ page }) => {
     if (
       text.includes("[Clerk Testing]") ||
       text.includes("Sentry") ||
-      text.includes("favicon")
+      text.includes("favicon") ||
+      // Vercel's platform-injected live-feedback script
+      // (vercel.live/_next-live/feedback/feedback.js) fails TLS name
+      // checks from some networks; it is not app code and app assets
+      // are same-origin, so cert-name errors can only come from
+      // external hosts.
+      text.includes("ERR_CERT_COMMON_NAME_INVALID")
     ) {
       return;
     }
