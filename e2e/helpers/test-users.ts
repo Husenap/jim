@@ -1,6 +1,7 @@
 import { createClerkClient } from "@clerk/backend";
 import { ConvexHttpClient } from "convex/browser";
 import { api } from "../../src/convex/_generated/api";
+import { purgeTestUserData } from "./convex-purge";
 import { loadEnv, type TestUser } from "./env";
 
 function clerkClient() {
@@ -30,6 +31,17 @@ export async function ensureTestUser(user: TestUser) {
     }
     return existing;
   }
+  // Collision guard: the stable per-machine username must not belong
+  // to a different account. Regenerating `.e2e-host-id` picks a new
+  // pair on the next run.
+  const { data: byName } = await client.users.getUserList({
+    username: [user.username],
+  });
+  if (byName.some((u) => u.username === user.username)) {
+    throw new Error(
+      `Username ${user.username} is taken by another account; delete .e2e-host-id and re-run`,
+    );
+  }
   return client.users.createUser({
     emailAddress: [user.email],
     username: user.username,
@@ -40,26 +52,41 @@ export async function ensureTestUser(user: TestUser) {
   });
 }
 
-/** Delete a test user if (and only if) it is marked as an E2E test user. */
-export async function deleteTestUser(user: TestUser): Promise<boolean> {
-  const client = clerkClient();
-  const { data } = await client.users.getUserList({
-    emailAddress: [user.email],
-  });
-  const existing = data[0];
-  if (!existing) return false;
-  if (existing.privateMetadata?.e2eTestUser !== true) {
-    throw new Error(
-      `Refusing to delete ${user.email}: not marked as an E2E test user`,
-    );
+/**
+ * Delete E2E-marked users left behind by older ID schemes or idle
+ * other-machine pairs. Only users older than `maxAgeMs` are removed,
+ * and the current machine's pair is excluded by username, so a live
+ * pair is never touched. Best-effort: a failure here must not block
+ * setup.
+ */
+export async function sweepStaleE2EUsers(
+  currentUsernames: string[],
+  maxAgeMs = 60 * 60 * 1000,
+): Promise<void> {
+  try {
+    const client = clerkClient();
+    const { data } = await client.users.getUserList({
+      username: ["e2e-owner-", "e2e-spectator-"],
+      limit: 100,
+    });
+    const cutoff = Date.now() - maxAgeMs;
+    for (const user of data) {
+      if (!user.username || currentUsernames.includes(user.username)) continue;
+      if (user.privateMetadata?.e2eTestUser !== true) continue;
+      if (user.createdAt > cutoff) continue;
+      purgeTestUserData(user.username);
+      await client.users.deleteUser(user.id).catch(() => {});
+    }
+  } catch (error) {
+    console.warn("sweepStaleE2EUsers failed (continuing):", error);
   }
-  await client.users.deleteUser(existing.id);
-  return true;
 }
 
 /**
- * Wait until the Clerk webhook has created the Convex user record.
- * `users.byUsername` has no auth check, so an anonymous HTTP client works.
+ * Wait until the Clerk webhook has created the Convex user record
+ * (returns immediately if the stable per-machine user already has
+ * one from a previous run). `users.byUsername` has no auth check, so
+ * an anonymous HTTP client works.
  */
 export async function waitForConvexUser(
   username: string,

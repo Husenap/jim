@@ -1,11 +1,16 @@
 import { expect, test } from "@playwright/test";
+import { signInAs } from "./helpers/auth";
 import { TEST_USERS } from "./helpers/env";
 
 /**
- * Authenticated layer: proves `storageState` produced by global.setup.ts
- * restores a real Clerk + Convex session. Runs under both the
- * `authenticated-owner` and `authenticated-spectator` projects.
+ * Authenticated layer: proves a fresh `clerk.signIn` establishes a real
+ * Clerk + Convex session. Runs under both the `authenticated-owner` and
+ * `authenticated-spectator` projects.
  */
+test.beforeEach(async ({ page }) => {
+  const isOwner = test.info().project.name === "authenticated-owner";
+  await signInAs(page, isOwner ? TEST_USERS.owner : TEST_USERS.spectator);
+});
 test("signed-in home shows the feed selector and bottom tabs", async ({
   page,
 }) => {

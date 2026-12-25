@@ -39,19 +39,31 @@ export interface TestUser {
   lastName: string;
 }
 
-/** Throwaway users on the shared dev Clerk instance (+clerk_test: no email). */
+/**
+ * Throwaway users on the shared dev Clerk instance (+clerk_test: no email).
+ * Usernames/emails carry the stable per-machine `E2E_HOST_ID` suffix
+ * (a UUID stored in `.e2e-host-id` by `playwright.config.ts`), so this
+ * machine always reuses the same pair; display names stay fixed. An
+ * explicit `E2E_*_EMAIL` override wins, with the username derived from
+ * its local part (before `+`) to match the Clerk account created in
+ * `global.setup.ts`.
+ */
+function makeUser(
+  role: "owner" | "spectator",
+  emailOverride: string | undefined,
+): TestUser {
+  const suffix = process.env.E2E_HOST_ID ? `-${process.env.E2E_HOST_ID}` : "";
+  const base = `e2e-${role}${suffix}`;
+  const email = emailOverride ?? `${base}+clerk_test@example.com`;
+  return {
+    email,
+    username: email.split("@")[0]?.split("+")[0] ?? base,
+    firstName: "E2E",
+    lastName: role === "owner" ? "Owner" : "Spectator",
+  };
+}
+
 export const TEST_USERS = {
-  owner: {
-    email: process.env.E2E_OWNER_EMAIL ?? "e2e-owner+clerk_test@example.com",
-    username: "e2e-owner",
-    firstName: "E2E",
-    lastName: "Owner",
-  },
-  spectator: {
-    email:
-      process.env.E2E_SPECTATOR_EMAIL ?? "e2e-spectator+clerk_test@example.com",
-    username: "e2e-spectator",
-    firstName: "E2E",
-    lastName: "Spectator",
-  },
+  owner: makeUser("owner", process.env.E2E_OWNER_EMAIL),
+  spectator: makeUser("spectator", process.env.E2E_SPECTATOR_EMAIL),
 } satisfies Record<string, TestUser>;

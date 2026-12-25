@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { TEST_USERS } from "./helpers/env";
 
 /**
  * Phase 0 spike: proves Playwright can drive the real app and that the
@@ -21,7 +22,13 @@ test("welcome page shows the hero and Sign In", async ({ page }) => {
   ).toBeVisible();
 });
 
-for (const route of ["/home", "/workout", "/profile"]) {
+for (const route of [
+  "/home",
+  "/workout",
+  "/profile",
+  `/user/${TEST_USERS.owner.username}`,
+  "/post/abc123",
+]) {
   test(`signed-out visit to ${route} is redirected away`, async ({ page }) => {
     await page.goto(route);
 
