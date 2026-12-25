@@ -1,0 +1,127 @@
+# Components — agent notes
+
+Loads automatically on the first read or directory listing in `src/components/`.
+Charts are covered by `docs/agent/dates-charts.md` (`chart-wrapper.tsx`, `theme.ts`);
+dates and zones likewise. The local superset-cleanup copy in
+`routine/routine-exercise-menu.tsx` mirrors the server copy in
+`src/convex/activeWorkouts.ts` — fix both (see `src/convex/AGENTS.md`).
+
+## Data fetching & mutations
+
+- Almost everything is a client component: no Server Actions, no `fetch()`, no RSC
+  data fetching — all data comes from Convex hooks.
+- Data fetching: pages/components prefer `useQueryWithStatus`
+  (`src/utils/use-query-with-status.ts`, `makeUseQueryWithStatus(useQueries)`)
+  with the idiom `{isPending && <FullscreenSpinner/>}` + `{isSuccess && …}`.
+  Plain `useQuery` appears only inside feature hooks (and `home/search/page.tsx`);
+  hooks are called unconditionally with possibly-`undefined` args — don't guard them.
+  Context hooks use raw `useQuery`, so consumers must distinguish `undefined`
+  (loading) from `null` (not found) themselves — only `live.tsx` and
+  `post-details.tsx` do. `isOwner` is `false` while loading, so `isVisitor` /
+  `isSpectate` read `true` (a pending `users.current` renders `live.tsx`
+  read-only); the server still throws on non-owners. `activeWorkouts.exercises`
+  returns `[]` (not `null`) when missing, so `live.tsx` renders an empty list
+  while loading. `isError` is handled in exactly one place
+  (`edit-routine/[routineId]/page.tsx`); most consumers render blank on error.
+  `profile/edit` renders `{isSuccess}` as a bare boolean (no-op) and renders its
+  form unguarded; `WorkoutForm.onSave` awaits `createWorkout` with no `try/catch`,
+  leaving the drawer open silently on throw.
+  The only pagination is `usePaginatedQuery` in `workout-feed.tsx` (`initialNumItems: 5`)
+  with `react-intersection-observer` `InView` + `loadMore`.
+- Context hooks collapse raw `useQuery` results into a `useMemo`'d object, so no
+  `isPending`/`isError` survives into the context. `use-profile.ts` coerces loading
+  with `?? false` (follow flags) and `?? []` (followers/followees), and
+  `workouts.get` returns `[]` for a missing user too — "no workouts" and "unknown
+  user" are indistinguishable. `home/search/page.tsx` mirrors its raw query into
+  `useState` via `useEffect` that only writes truthy results, so after the first
+  success `users` is never `undefined` again and the spinner never reappears for
+  later loading/error states.
+- Mutations: `useMutation` from `convex/react`, usually fire-and-forget with no
+  `await`/`try`/`catch`. Only two call sites use `addToast({ color: "danger" })` on
+  failure (`workout/page.tsx`, `routine-editor.tsx`). Optimistic updates via
+  `.withOptimisticUpdate(localStore…)` exist in only three places and must match the
+  exact query + args — `use-active-workout.ts`'s `removeExercise`/`setBodyweight`
+  deliberately translate mutation `{workoutId}` to query `{id: workoutId}` in the
+  updater (correct re-keying; `if (exercises)` guards silently skip the patch on a
+  cache miss). `use-post.ts`'s `toggleLike` branches on `queriedWorkoutDetails`
+  truthiness, not the args: a `null` `details` result falls through to the
+  `paginatedWorkouts` branch and silently no-ops, and `if (!currentUser) return`
+  skips the patch while `users.current` loads. `removeWorkout` filters only
+  `paginatedWorkouts` caches, not `details`/`get`.
+- Known hook-order violations (no linter catches these): early returns before hooks
+  in `workout-post.tsx`, `workout-muscle-split.tsx`, and `workout-stats.tsx`. Safe
+  examples do all hooks first, then guard (`live.tsx`, `profile-page.tsx`).
+  Conditional hooks: `use-post.ts` (`workoutId ? useQuery(...) : undefined`),
+  `use-profile.ts` (`username ? useQuery(...) : currentUser` — both stable only
+  because each mount has a fixed mode; toggling the arg between renders breaks
+  hook order), and `use-drawer-menu.ts` / `exercises-drawer.tsx`
+  (`disclosure ?? useDisclosure()`, safe only by caller discipline).
+
+## Feature house style
+
+- Each feature folder has `use-<feature>.ts` (returns a `useMemo`'d object typed as
+  `UseXReturn`) + `<feature>-context.ts` using `createContext` from
+  `@heroui/react-utils` (not React) returning a `[Provider, useXContext]` tuple with
+  `strict: true` (except `drawer-menu`, which omits `strict`, so its context hook
+  returns `undefined` instead of throwing). Wrappers mount providers per-page,
+  never globally. Deviations: `routine/use-routine.ts` owns only `errors`
+  (title/exercises state lives in the page); `drawer-menu`'s hook is the only
+  non-`useMemo` one; `service-worker` uses `name: "ServiceWorker"` (not
+  `"*Context"`); `calendar` is the only context hook using
+  `useQueryWithStatus`; `use-post` exposes `toggleLike`/`addComment` as
+  `undefined` when there's no workout data; `workout/` has no hook/context pair
+  (it only consumes `Post` context). `RoutineEditor` imports its navbar from the
+  app route (`@/app/(member-area)/workout/(routine)/navbar`), so it isn't
+  reusable outside the `Routine` provider tree; `create-exercise-drawer.tsx`
+  wraps the `Drawer` in `<Exercises>` but the form never calls `useExercisesContext`.
+- `immer`/`use-immer` are installed but unused — plain `useState` + `underscore`
+  (`_`) chaining for data shaping. Only persistence is `use-local-storage` in
+  `create-routine/page.tsx` (`jim-create-routine-*` keys); `edit-routine` uses plain
+  `useState` plus a `useEffect` syncing from the query that can overwrite edits on
+  any refetch.
+- Forms: no form/validation library. HeroUI `Form` with
+  `validationBehavior="native"` (or `"aria"`), either uncontrolled `FormData` or
+  controlled `useState`; select options come from `*Validator.members` imported
+  from `@/convex/schema`; single/multi-selects are modeled as `Set`s. Shared inputs:
+  `InputField` (`numberOnly`, `allowDecimals`) and `DebouncedInput`, which commits
+  only on blur (no timer) — that's what live-workout set inputs use. The create
+  exercise form's `handleSelectionChange` closes over render-time `values` /
+  `muscleGroupWeight`, so rapid successive selection changes can lose default weights.
+- `PageContainer` renders duplicate navbars: an `invisible` placeholder plus a
+  `fixed` `z-50` `backdrop-blur` copy (`max-w-5xl`) for both `topNavbar` and
+  `bottomNavbar`. Both copies mount fully (`visibility: hidden` does not unmount),
+  so effects/intervals/state run per copy: the live navbar gets two 1s duration
+  intervals and two `FinishButton` Drawers/`WorkoutForm`s with their own
+  mutations; `BottomNavbar` runs `activeWorkouts.current` twice (Convex dedupes
+  the query, but disclosures duplicate). `DrawerPageContainer` mounts each once.
+
+## Overlays, inputs & small components
+
+- Overlays use HeroUI `useDisclosure`: `DrawerMenu` (`placement="bottom"`) expects
+  exactly 2 children (trigger, then content) — 1 child renders content with no
+  trigger, ≥3 silently drops the trigger and all middle children (only the last
+  renders); `SupersetDrawer` passes only content plus an externally-owned
+  disclosure (its inner `DrawerMenuProvider` has no consumer). The render-prop
+  drawers (`ExercisesDrawer`/`CreateExerciseDrawer`, `children(onOpen)`) are
+  mutually incompatible with `DrawerMenu`'s positional children — a function
+  child is not invoked, an element child throws `children is not a function`.
+  Full-page right Drawers use `placement="right"`, `size="full"`,
+  `hideCloseButton`. `ConfirmationDialog` requires a `disclosure` prop and renders
+  no body/description (confirm is inert without `onConfirm`).
+  `BackButton` calls `router.back()` then hard-navigates to `fallbackUrl` (default
+  `"/"`) after 500ms if the URL didn't change. `zap()` from `@/utils/vibration`
+  gives haptic feedback on press handlers.
+- `DebouncedInput` overwrites in-progress typing when the parent's `value` changes;
+  `InputField`'s `autoSelect` prop is dead (declared, never used) and its number
+  sanitizer drops the _last character_ when multiple separators are present.
+  `TextareaWithMentions` interpolates a `DOMRect` object into a width string
+  (`[object DOMRect] px`) and fires `api.users.search` unconditionally, even with
+  no `@` typed. Form guards are largely presentational: both inputs hardcode
+  `type="search"` (so `type="number"`/`min` on the live set grid is dead),
+  `parseInt`/`parseFloat` without `NaN` checks are rescued only by
+  `updateSetData`'s `isFinite` guard, and `profile/edit`'s Save-disabled check
+  compares a number to a string (`80 !== "80"`). `user.link` is stored verbatim
+  and rendered with an unconditional `https://` prefix, so a correctly entered
+  `https://example.com` becomes `https://https://example.com`; exercise
+  `imageURL` is never writable (`exercises.create` takes no such arg) and only
+  `exercises-list.tsx` falls back to `/favicon.ico`.
