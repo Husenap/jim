@@ -29,6 +29,11 @@ export async function ensureTestUser(user: TestUser) {
         `${user.email} exists but is not marked as an E2E test user`,
       );
     }
+    if (existing.username !== user.username) {
+      throw new Error(
+        `${user.email} exists as ${existing.username}, not ${user.username}`,
+      );
+    }
     return existing;
   }
   // Collision guard: the stable per-machine username must not belong
@@ -65,17 +70,38 @@ export async function sweepStaleE2EUsers(
 ): Promise<void> {
   try {
     const client = clerkClient();
-    const { data } = await client.users.getUserList({
-      username: ["e2e-owner-", "e2e-spectator-"],
-      limit: 100,
-    });
     const cutoff = Date.now() - maxAgeMs;
-    for (const user of data) {
-      if (!user.username || currentUsernames.includes(user.username)) continue;
-      if (user.privateMetadata?.e2eTestUser !== true) continue;
-      if (user.createdAt > cutoff) continue;
-      purgeTestUserData(user.username);
-      await client.users.deleteUser(user.id).catch(() => {});
+    // Clerk's `username` filter is exact-match only, so prefix strings
+    // would never match; page through users and filter client-side
+    // instead. Bounded so a huge instance cannot hang setup. Collect
+    // candidates first: deleting mid-pagination shifts offsets and
+    // would skip users.
+    const stale: { id: string; username: string }[] = [];
+    for (let offset = 0; offset < 2000; offset += 100) {
+      const { data } = await client.users.getUserList({
+        limit: 100,
+        offset,
+      });
+      for (const user of data) {
+        if (!user.username || currentUsernames.includes(user.username))
+          continue;
+        if (
+          !user.username.startsWith("e2e-owner-") &&
+          !user.username.startsWith("e2e-spectator-")
+        )
+          continue;
+        if (user.privateMetadata?.e2eTestUser !== true) continue;
+        if (user.createdAt > cutoff) continue;
+        stale.push({ id: user.id, username: user.username });
+      }
+      if (data.length < 100) break;
+    }
+    for (const user of stale) {
+      // Only drop the Clerk account once the Convex purge succeeded;
+      // deleting first would orphan the Convex user record forever.
+      if (purgeTestUserData(user.username)) {
+        await client.users.deleteUser(user.id).catch(() => {});
+      }
     }
   } catch (error) {
     console.warn("sweepStaleE2EUsers failed (continuing):", error);

@@ -1,7 +1,5 @@
 import { clerk, clerkSetup } from "@clerk/testing/playwright";
 import { expect, test as setup } from "@playwright/test";
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
 import { loadEnv, TEST_USERS } from "./helpers/env";
 import {
   ensureTestUser,
@@ -14,15 +12,12 @@ import {
 // the `authenticate` tests below sign in in the same worker.
 setup.describe.configure({ mode: "serial" });
 
-const clerkDir = join(process.cwd(), "playwright", ".clerk");
-
 setup("global setup", async () => {
   loadEnv();
   await clerkSetup({
     publishableKey: process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY,
     secretKey: process.env.CLERK_SECRET_KEY,
   });
-  mkdirSync(clerkDir, { recursive: true });
   // Clear leftovers from older ID schemes / other machines' idle
   // pairs; never touches this machine's pair.
   await sweepStaleE2EUsers([
@@ -44,9 +39,6 @@ setup("authenticate as owner", async ({ page }) => {
   await clerk.signIn({ page, emailAddress: TEST_USERS.owner.email });
   await page.goto("/profile");
   await expect(page.getByText("E2E Owner")).toBeVisible({ timeout: 20_000 });
-  await page.context().storageState({
-    path: join(clerkDir, "owner.json"),
-  });
 });
 
 setup("authenticate as spectator", async ({ page }) => {
@@ -55,8 +47,5 @@ setup("authenticate as spectator", async ({ page }) => {
   await page.goto("/profile");
   await expect(page.getByText("E2E Spectator")).toBeVisible({
     timeout: 20_000,
-  });
-  await page.context().storageState({
-    path: join(clerkDir, "spectator.json"),
   });
 });

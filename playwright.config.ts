@@ -77,13 +77,14 @@ if (process.env.CLERK_SECRET_KEY && !process.env.CLERK_TESTING_TOKEN) {
 }
 
 /**
- * Playwright E2E (Phase 0 spike + authenticated layer).
+ * Playwright E2E suite.
  *
  * Runs against a real `next dev` server using the repo's `.env.local`
  * (shared non-production Convex + Clerk dev instance). Authenticated
  * projects sign in with throwaway `+clerk_test` users created via the
- * Clerk Backend API; the teardown project deletes them again. A dedicated
- * E2E Convex deployment remains the longer-term isolation goal.
+ * Clerk Backend API; the teardown project wipes their Convex data but
+ * keeps the accounts for the next run. A dedicated E2E Convex
+ * deployment remains the longer-term isolation goal.
  */
 export default defineConfig({
   testDir: "./e2e",

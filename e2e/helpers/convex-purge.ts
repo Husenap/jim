@@ -1,12 +1,12 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ConvexHttpClient } from "convex/browser";
-import { api } from "../../src/convex/_generated/api";
-import { loadEnv } from "./env";
 
-/** Parse `CONVEX_DEPLOYMENT` from `.env.local` (value has a trailing comment). */
+/** Parse `CONVEX_DEPLOYMENT` (value may have a trailing comment). */
 function deploymentName(): string | undefined {
+  if (process.env.CONVEX_DEPLOYMENT) {
+    return process.env.CONVEX_DEPLOYMENT.split("#")[0]?.trim();
+  }
   try {
     const line = readFileSync(join(process.cwd(), ".env.local"), "utf8")
       .split("\n")
@@ -18,14 +18,12 @@ function deploymentName(): string | undefined {
 }
 
 /**
- * Run `internal.users.purgeTestUserData` via the Convex CLI. Internal
+ * Run an internal mutation by name via the Convex CLI. Internal
  * functions are not callable over HTTP, but `convex run` can invoke
  * them. Falls back to `--push` (deploys the function first) if the
- * deployed code predates the purge mutation. Best-effort: logs and
- * returns false instead of throwing so setup/teardown can still
- * delete the Clerk user.
+ * deployed code predates the mutation. Best-effort: logs and returns
+ * false instead of throwing.
  */
-/** Run an internal mutation by name via the Convex CLI (`--push` fallback if not yet deployed). */
 function runInternalMutation(name: string, username: string): boolean {
   const deployment = deploymentName();
   const env = {
@@ -33,18 +31,31 @@ function runInternalMutation(name: string, username: string): boolean {
     ...(deployment ? { CONVEX_DEPLOYMENT: deployment } : {}),
   };
   const cli = join(process.cwd(), "node_modules", ".bin", "convex");
-  const args = ["run", name, JSON.stringify({ username })];
   for (const extra of [[], ["--push"]]) {
+    const args = ["run", ...extra, name, JSON.stringify({ username })];
     try {
-      execFileSync(cli, [...extra, ...args], {
+      const stdout = execFileSync(cli, args, {
         env,
+        encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
         timeout: 120_000,
       });
+      // Exit code 0 is not enough: the handler returns false for
+      // non-E2E or unknown usernames, and that must read as failure.
+      try {
+        if (JSON.parse(stdout.trim()) === false) return false;
+      } catch {
+        // Non-JSON stdout: trust the exit code.
+      }
       return true;
     } catch (error) {
-      if (extra.length === 0) {
-        // Function may not be deployed yet; retry with --push.
+      // Only retry with --push when the function genuinely is not
+      // deployed yet; pushing on auth/transient errors would deploy
+      // uncommitted local code to the shared deployment.
+      const stderr = String(
+        (error as { stderr?: Buffer | string })?.stderr ?? "",
+      );
+      if (extra.length === 0 && /not found|does not exist/i.test(stderr)) {
         continue;
       }
       console.warn(
@@ -57,6 +68,7 @@ function runInternalMutation(name: string, username: string): boolean {
   return false;
 }
 
+/** Purge a test user's data and delete the user record (best-effort). */
 export function purgeTestUserData(username: string): boolean {
   return runInternalMutation("internal.users.purgeTestUserData", username);
 }
@@ -73,25 +85,4 @@ export function resetTestUserData(username: string): void {
       `resetTestUserData(${username}) failed; refusing to run against stale state`,
     );
   }
-}
-
-/** Wait until `users.byUsername` returns null (webhook/user deletion landed). */
-export async function waitForConvexUserGone(
-  username: string,
-  timeoutMs = 30_000,
-): Promise<void> {
-  loadEnv();
-  const url = process.env.NEXT_PUBLIC_CONVEX_URL;
-  if (!url) throw new Error("NEXT_PUBLIC_CONVEX_URL is not set");
-  const client = new ConvexHttpClient(url);
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try {
-      if (!(await client.query(api.users.byUsername, { username }))) return;
-    } catch {
-      // Keep polling while Convex is briefly unreachable.
-    }
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
-  throw new Error(`Convex user ${username} still present after ${timeoutMs}ms`);
 }

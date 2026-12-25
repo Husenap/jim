@@ -42,7 +42,8 @@ export interface TestUser {
 /**
  * Throwaway users on the shared dev Clerk instance (+clerk_test: no email).
  * Usernames/emails carry the stable per-machine `E2E_HOST_ID` suffix
- * (a UUID stored in `.e2e-host-id` by `playwright.config.ts`), so this
+ * (a short UUID-derived hex string stored in `.e2e-host-id` by
+ * `playwright.config.ts`), so this
  * machine always reuses the same pair; display names stay fixed. An
  * explicit `E2E_*_EMAIL` override wins, with the username derived from
  * its local part (before `+`) to match the Clerk account created in
