@@ -11,10 +11,17 @@ pnpm test:e2e                        # full suite (setup → projects → teardo
 pnpm exec playwright test --project=authenticated-owner e2e/owner.spec.ts
 pnpm exec playwright test --project=live e2e/live.spec.ts
 pnpm test:e2e:headed                  # watch it run in Chrome
+pnpm test:e2e:debug                   # step through in the Playwright Inspector
 pnpm test:e2e:ui                      # Playwright UI mode
 pnpm test:e2e:staging                  # full suite against staging
+pnpm test:e2e:staging:debug           # step through against staging
 pnpm exec playwright test --project=staging-authenticated-owner e2e/owner.spec.ts
 ```
+
+`--headed --debug` pauses at the first test in the Playwright Inspector
+so you can step through and watch Chrome; narrow it to one test with
+`pnpm exec playwright test --headed --debug --project=<project> <spec>`
+(`--project=staging-*` plus `E2E_STAGING=1` for staging).
 
 `playwright.config.ts` starts `pnpm dev` itself (`webServer`, reuses a
 running server locally) and uses the system Google Chrome

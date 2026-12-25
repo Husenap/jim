@@ -14,9 +14,11 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test --project=unauthenticated --project=authenticated-owner --project=authenticated-spectator --project=live",
-    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:headed": "playwright test --headed --project=unauthenticated --project=authenticated-owner --project=authenticated-spectator --project=live",
+    "test:e2e:debug": "playwright test --headed --debug --project=unauthenticated --project=authenticated-owner --project=authenticated-spectator --project=live",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:staging": "E2E_STAGING=1 playwright test --project=staging-unauthenticated --project=staging-authenticated-owner --project=staging-authenticated-spectator --project=staging-live",
+    "test:e2e:staging:debug": "E2E_STAGING=1 playwright test --headed --debug --project=staging-unauthenticated --project=staging-authenticated-owner --project=staging-authenticated-spectator --project=staging-live",
     "verify": "tsc --noEmit && eslint . && prettier --check . && vitest run"
   },
   "type": "module",
