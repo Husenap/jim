@@ -23,13 +23,13 @@ running server locally) and uses the system Google Chrome
 Projects (all `workers: 1`, serial — they share one Clerk/Convex
 instance):
 
-| Project                   | Covers                                                           |
-| ------------------------- | ---------------------------------------------------------------- |
-| `setup` / `teardown`      | Create/reset throwaway users; purge-then-delete them afterwards. |
-| `unauthenticated`         | Welcome page, sign-in entry.                                     |
-| `authenticated-owner`     | `authenticated.spec.ts`, `owner.spec.ts`, `finish.spec.ts`.      |
-| `authenticated-spectator` | `authenticated.spec.ts`, `spectator.spec.ts`, `signout.spec.ts`. |
-| `live`                    | `live.spec.ts` — two browser contexts, realtime spectating.      |
+| Project                   | Covers                                                                                                                                                                                                         |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setup` / `teardown`      | Ensure throwaway users exist; wipe their Convex data afterwards (accounts kept).                                                                                                                               |
+| `unauthenticated`         | Welcome page, sign-in entry.                                                                                                                                                                                   |
+| `authenticated-owner`     | `authenticated.spec.ts`, `authenticated-routing.spec.ts`, `owner.spec.ts`, `owner-live.spec.ts`, `routine-start.spec.ts`, `feed.spec.ts`, `post-detail.spec.ts`, `exercise-library.spec.ts`, `finish.spec.ts`. |
+| `authenticated-spectator` | `authenticated.spec.ts`, `spectator.spec.ts`, `profile-extras.spec.ts`, `settings-theme.spec.ts`, `signout.spec.ts`.                                                                                           |
+| `live`                    | `live.spec.ts` — two browser contexts, realtime spectating.                                                                                                                                                    |
 
 Run one project at a time; do not run two Playwright invocations
 concurrently against the shared deployment — they will purge each
@@ -65,9 +65,11 @@ Convex data via the internal `resetTestUserData` mutation (same
 cascade as the purge, but the user record is kept, and follow edges
 are cleared) — so a test never depends on what a previous test,
 passed or failed, left behind. It throws rather than continuing
-against stale state. Do not add cross-test state assumptions (e.g.
-"already following", "post from previous test exists"); if a flow
-needs a follow/post, create it inside the test.
+against stale state. Only the signing-in user's data is wiped, so a
+test that needs both users must sign in as the data-creating user
+first. Do not add cross-test state assumptions (e.g. "already
+following", "post from previous test exists"); if a flow needs a
+follow/post, create it inside the test.
 
 Cleanup has two layers:
 
@@ -75,9 +77,12 @@ Cleanup has two layers:
    finished workout, delete routine, discard active workout).
 2. Safety net: the internal-only `purgeTestUserData` mutation in
    `src/convex/users.ts` (cascades workouts/routines/exercises/etc.,
-   then deletes the user), invoked via `convex run` from Node in
-   `e2e/helpers/convex-purge.ts`. `deleteFromClerk` does **not**
-   cascade, so the purge is required. Note: `CONVEX_DEPLOYMENT` in
+   decrements `immutableExercises` refcounts, then deletes the user),
+   invoked via `convex run` from Node in
+   `e2e/helpers/convex-purge.ts`. A bare user-doc delete cascades the
+   edge rows but leaves refcounts inflated, so the purge is required
+   for the sweep. Both purge and reset refuse non-`e2e-(owner|spectator)-`
+   usernames. Note: `CONVEX_DEPLOYMENT` in
    `.env.local` has a trailing `# team: ...` comment — strip it before
    use (the purge helper already does).
 

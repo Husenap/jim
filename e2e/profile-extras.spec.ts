@@ -21,7 +21,7 @@ async function waitForFollowButton(page: import("@playwright/test").Page) {
   }).toPass({ timeout: 20_000 });
 }
 
-/** Follow the owner if not already following (state persists across tests). */
+/** Follow the owner (signInAs resets the spectator's data, so each test follows afresh). */
 async function ensureFollowingOwner(page: import("@playwright/test").Page) {
   await page.goto(`/user/${TEST_USERS.owner.username}`, {
     waitUntil: "domcontentloaded",
@@ -126,7 +126,7 @@ test("visitor sees no edit affordance; own profile shows empty state", async ({
     0,
   );
 
-  // The spectator has published nothing (setup creates fresh users each run).
+  // The spectator has published nothing (signInAs wipes its data first).
   await page.goto("/profile");
   await expect(page.getByText("No workouts yet.", { exact: true })).toBeVisible(
     { timeout: 20_000 },

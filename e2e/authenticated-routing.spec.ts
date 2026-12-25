@@ -31,6 +31,11 @@ test("invalid post id crashes to the Next.js error page (pinned bug)", async ({
   ).toBeVisible({ timeout: 20_000 });
 });
 
+// TODO: pinning current behaviour (#129) — an unknown username
+// renders a blank profile body (the shell/navbars still mount)
+// instead of a not-found state or redirect. Assert a settled shell,
+// not just a sleep: the fixed navbar appearing proves the page
+// rendered past the query, and no crash heading may appear.
 test("invalid user shows a blank profile, not a crash or sign-in redirect", async ({
   page,
 }) => {
@@ -40,9 +45,11 @@ test("invalid user shows a blank profile, not a crash or sign-in redirect", asyn
   await expect(page).toHaveURL(/\/user\/e2e-nonexistent-xyz$/, {
     timeout: 20_000,
   });
-  // No user is found, so the profile renders blank rather than
-  // crashing or redirecting: give the query time to settle and
-  // confirm we stayed on the URL.
-  await page.waitForTimeout(5_000);
+  await expect(page.locator("nav").last()).toBeVisible({ timeout: 20_000 });
+  await expect(
+    page.getByRole("heading", {
+      name: /Application error: a client-side exception/,
+    }),
+  ).toHaveCount(0);
   await expect(page).toHaveURL(/\/user\/e2e-nonexistent-xyz$/);
 });
