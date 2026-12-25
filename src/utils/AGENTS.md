@@ -1,0 +1,27 @@
+# Shared utils — agent notes
+
+Loads automatically on the first read or directory listing in `src/utils/`.
+`src/utils/workout/` is shared by both the frontend and Convex — the shared
+boundary traps below apply on both sides. Dates, zones, and statistics windows
+are covered by `docs/agent/dates-charts.md`.
+
+- `src/utils/workout/sets.ts` (`updateSetData`) mutates its array in place and is
+  imported by both the frontend hook and the Convex `activeWorkouts.updateSet` —
+  shared mutation logic across the boundary. `countSets` counts _all_ sets by
+  default (only `calculateVolume` filters to `done` sets); `calculateVolume` gives
+  `bw = 0` when `bodyweight` is `undefined`, zeroing bodyweight-type sets.
+  In `updateSetData`, a defined-but-non-finite `reps`/`weight` is sanitized to
+  `undefined` and _overwrites_ the stored value rather than preserving it; only
+  `done === true` backfills missing values from `sets[setIndex - 1]` of the
+  current exercise (default `0`). The live UI's previous-column click is a
+  separate copy: it sends `previousSets` (the previous workout's sets from
+  `pastExerciseSets` via `activeWorkouts.exercises`) with no `done` flag.
+  `GetSupersetColor` returns `undefined` for negative supersets and superset checks
+  must be `!== undefined` (0 is valid).
+- Relative durations live in `src/utils/time-diff.ts`.
+- `use-query-with-status.ts` is a React hook factory (`makeUseQueryWithStatus`),
+  not a plain utility — see `src/components/AGENTS.md` for the fetching idiom.
+- `src/utils/auth.ts` (`getAuthToken`, requesting a `convex` token template)
+  is dead code with no importers — auth actually flows through
+  `ConvexProviderWithClerk`, which configures no such template. Don't build
+  new patterns on it.
