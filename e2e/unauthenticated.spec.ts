@@ -32,13 +32,11 @@ for (const route of [
   test(`signed-out visit to ${route} is redirected away`, async ({ page }) => {
     await page.goto(route);
 
-    // auth.protect() must not leave us on the protected route.
-    await expect(page).not.toHaveURL(
-      new RegExp(`^http://localhost:3000${route}(\\?|$)`),
-      {
-        timeout: 20_000,
-      },
-    );
+    // auth.protect() must not leave us on the protected route
+    // (pathname check keeps this valid against localhost or staging).
+    await expect
+      .poll(() => new URL(page.url()).pathname, { timeout: 20_000 })
+      .not.toBe(route);
     test.info().annotations.push({
       type: "redirected-to",
       description: page.url(),
