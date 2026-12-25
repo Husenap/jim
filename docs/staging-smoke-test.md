@@ -505,23 +505,30 @@ Cleanup after the session:
 
 ## 18. Playwright coverage audit (Dec 2026)
 
-Audit of this document against the `e2e/` suite (54 test cases: 49
-`test()` declarations + 5 route-loop iterations, run in 4 local projects
+Audit of this document against the `e2e/` suite (50 test cases: 46
+`test()` declarations + 4 route-loop iterations, run in 4 local projects
 with staging mirrors, `workers: 1`, throwaway `+clerk_test` users,
 per-test data reset via `signInAs`). The original 52-case suite was
 verified 52/52 locally and on staging (`jim-dev.husseintaher.eu`) on
 2026-12-25 against `dev` at `cab9900`; the expansion on
 `feature/e2e-coverage-expansion` added 14 tests (see below) and was
 verified per-file, with the full local run and `pnpm verify` re-run
-before merge.
+before merge. A follow-up consolidation batch on the same branch then
+merged cheap assertions into existing tests and deleted four subset
+tests (settings-page sections, follow/unfollow transitions, finish-form
+defaults + banner-gone, refresh-mid-workout) — net coverage grew while
+the case count fell, because each deleted test cost a full `signInAs`
+reset to re-prove what a longer test already pins.
 
-**Necessity verdict (re-audited with the expansion).** Every pre-existing
-test is kept: each pins a behaviour a future feature could silently
-break (auth redirects, follow/feed visibility, live edit gating,
-finish gating, routine start, sign-out, share-disabled, empty states).
-Nothing was dropped — the cost is the per-test sign-in/reset, which is
-fixed infrastructure, so a marginal assertion is cheaper than a missing
-regression net on P0 paths. The expansion only added tests whose
+**Necessity verdict (re-audited with the expansion).** The consolidation
+batch revised the "keep everything" call on cost grounds: a test whose
+assertions are a strict subset of a longer test that already opens the
+same surface is dropped and its assertions folded in, because each
+`signInAs` wipes the shared Convex deployment and the sign-in is the
+dominant cost of a run. What remains is kept because it pins a behaviour
+a future feature could silently break (auth redirects, follow/feed
+visibility, live edit gating, finish gating, routine start, sign-out,
+share-disabled, empty states). The expansion only added tests whose
 absence was a plausible silent-regression risk: supersets, set types,
 previous-column copy, empty-cell persistence, stats/calendar/measures
 with real data, the live strip, the console-error watch list, System
@@ -554,24 +561,34 @@ on one checkbox, #110). Remaining gaps:
   (`e2e/spectator.spec.ts`); `/monitoring` public
   (`e2e/unauthenticated.spec.ts`).
 
+**Covered by the consolidation batch**
+
+- Redirect target (`/home` → `/sign-in`), bottom-nav tapping,
+  single-visible-navbar counts, `/home` refresh without welcome flash,
+  and protected-again after sign-out
+  (`e2e/unauthenticated.spec.ts`, `e2e/authenticated.spec.ts`,
+  `e2e/signout.spec.ts`).
+- Follower/following counts; comment author; stats duration and
+  muscle-split percentages; combined search + equipment + muscle
+  filters (`e2e/profile-extras.spec.ts`, `e2e/post-detail.spec.ts`,
+  `e2e/exercise-library.spec.ts`).
+- Live navbar volume/timer, first-ever previous `"-"`, refresh
+  restoring values/done state; spectator volume/timer and exercise-menu
+  absence (`e2e/owner-live.spec.ts`, `e2e/live-set-features.spec.ts`,
+  `e2e/live.spec.ts`).
+
 **Partial — small assertions missing**
 
-- §1: redirect target and post-sign-in landing; `/home` refresh +
-  no-flash; protected-again after sign-out.
-- §2: bottom-nav tapping; single-visible-navbar check.
-- §4: like avatar/optimistic timing; comment author + A-side realtime;
-  mention popover; stats duration; muscle-split percentages.
-- §5: follower/following counts; no-stale-data while a profile loads.
-- §6: combined filters; custom-exercise secondary groups, bodyweight
-  factor, validation.
+- §4: like avatar/optimistic timing; comment A-side realtime.
+- §5: no-stale-data while a profile loads.
+- §6: custom-exercise secondary groups, bodyweight factor, validation.
 - §7: refresh-mid-draft; edit-routine add-exercise + refetch-mid-edit.
-- §8: navbar timer/volume; set-edit volume; blur mid-typing; note
-  realtime overwrite; banner/refresh restore of notes/supersets/timer;
-  bodyweight modal; first-ever previous "-" state; same-user second-tab
-  sync.
-- §9: spectator timer/volume; exercise-menu absence.
-- §10: form start/end timing defaults; mention empty-while-loading;
-  live-URL behaviour after publish; start/end duration in published post.
+- §8: set-edit volume; blur mid-typing; note realtime overwrite;
+  banner/refresh restore of notes/supersets/timer; bodyweight modal;
+  same-user second-tab sync.
+- §10: start/end timing values in the finish form; mention
+  empty-while-loading; live-URL behaviour after publish; start/end
+  duration in published post.
 - §11: radar chart, muscle images, month/year navigation, bodyweight
   chart axes; sick-leave invalid range; #133/#134/#149 pins.
 - §12: chart themes; Clerk account-details open/cancel.

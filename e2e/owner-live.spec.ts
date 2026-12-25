@@ -83,37 +83,29 @@ test("set types, add/remove set, note and Finish gating", async ({ page }) => {
   await expect.poll(() => setValue(page, EXERCISE, 0, "KG")).toBe("100");
   await toggleSetDone(page, EXERCISE, 0);
   await expect(fixedNavbar(page)).toContainText("1/1");
+  // Navbar strip (smoke §8): volume sums done sets (100 kg × 3 reps)
+  // and the duration ticks from the workout start.
+  await expect(fixedNavbar(page)).toContainText("300 kg");
+  await expect(fixedNavbar(page)).toContainText("Duration");
+  await expect(fixedNavbar(page)).toContainText(/\d+s/);
   await expect(finishButton).toBeEnabled();
 
-  // Discard to leave no active workout behind.
-  await discardWorkout(page);
-  expect(workoutUrl).toMatch(/\/workout\/live\//);
-});
-
-/** Refreshing mid-workout restores values and done state (smoke §8). */
-test("refresh mid-workout restores set values and done state", async ({
-  page,
-}) => {
-  test.setTimeout(120_000);
-  await startEmptyWorkout(page);
-  await addExercise(page, "Bench Press (Barbell)", EXERCISE);
-  await fillSetValue(page, EXERCISE, 0, "KG", "70");
-  await fillSetValue(page, EXERCISE, 0, "REPS", "8");
-  await toggleSetDone(page, EXERCISE, 0);
-
+  // Refreshing mid-workout restores values and done state.
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect
     .poll(() => setValue(page, EXERCISE, 0, "KG"), { timeout: 20_000 })
-    .toBe("70");
+    .toBe("100");
   await expect
     .poll(() => setValue(page, EXERCISE, 0, "REPS"), { timeout: 20_000 })
-    .toBe("8");
+    .toBe("3");
   await expect(fixedNavbar(page)).toContainText("1/1");
   await expect(
     page.getByRole("button", { name: "Finish", exact: true }).last(),
   ).toBeEnabled();
 
+  // Discard to leave no active workout behind.
   await discardWorkout(page);
+  expect(workoutUrl).toMatch(/\/workout\/live\//);
 });
 
 /** The bottom-navbar banner resumes the live workout (smoke §2/§8). */

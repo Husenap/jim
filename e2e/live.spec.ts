@@ -75,13 +75,20 @@ test("owner edits a set and the spectator sees it in realtime", async ({
         await expect(spectatorInput).toHaveAttribute("readonly", "");
       });
 
-    // Marking the set done propagates: spectator navbar shows 1/1.
+    // Marking the set done propagates: spectator navbar shows 1/1
+    // and the volume (60 kg × 10 reps) without reloading.
     await toggleSetDone(owner, EXERCISE, 0);
     await expect
       .poll(async () => spectator.locator("nav").last().innerText(), {
         timeout: 20_000,
       })
       .toContain("1/1");
+    await expect
+      .poll(async () => spectator.locator("nav").last().innerText(), {
+        timeout: 20_000,
+      })
+      .toContain("600 kg");
+    await expect(spectator.locator("nav").last()).toContainText("Duration");
 
     // Owner discards the workout at the end of the test.
     await discardWorkout(owner);
@@ -150,6 +157,15 @@ test("non-follower opening the live URL gets read-only spectate view", async ({
     });
     await expect(
       spectator.getByRole("button", { name: "Finish", exact: true }),
+    ).toHaveCount(0);
+    // No exercise-menu trigger next to the exercise name for spectators.
+    await expect(
+      spectator
+        .getByText(EXERCISE, { exact: true })
+        .locator("xpath=ancestor::div[1]//button"),
+    ).toHaveCount(0, { timeout: 10_000 });
+    await expect(
+      spectator.getByRole("button", { name: "Add exercise" }),
     ).toHaveCount(0);
 
     // Set is undone, so Finish is disabled; discard via the banner.

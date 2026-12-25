@@ -89,6 +89,8 @@ test("clearing a set value saves as empty", async ({ page }) => {
   test.setTimeout(120_000);
   await startEmptyWorkout(page);
   await addExercise(page, EXERCISE, EXERCISE);
+  // First-ever workout for this exercise: no previous set yet.
+  await expect(previousCellText(page, EXERCISE, 0)).resolves.toBe("-");
   await fillSetValue(page, EXERCISE, 0, "KG", "60");
   await expect.poll(() => setValue(page, EXERCISE, 0, "KG")).toBe("60");
 

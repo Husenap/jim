@@ -51,6 +51,13 @@ test("post detail: like persistence, comments, stats, share, cancel delete", asy
       await expect(
         spectator.getByRole("heading", { name: "Muscle Split" }),
       ).toBeVisible({ timeout: 10_000 });
+      // Muscle split renders percentages; stats show the duration.
+      await expect(spectator.getByText(/\d+%/).first()).toBeVisible({
+        timeout: 10_000,
+      });
+      await expect(spectator.getByText("Time", { exact: true })).toBeVisible({
+        timeout: 10_000,
+      });
     });
 
     await test.step("like persists after reload and unlikes on second tap", async () => {
@@ -79,6 +86,10 @@ test("post detail: like persistence, comments, stats, share, cancel delete", asy
         .click();
       // Rendered twice (drawer list + preview) — first match.
       await expect(spectator.getByText(commentText).first()).toBeVisible({
+        timeout: 20_000,
+      });
+      // The comment carries its author's name (smoke §4).
+      await expect(spectator.getByText("E2E Spectator").first()).toBeVisible({
         timeout: 20_000,
       });
       await spectator.keyboard.press("Escape");

@@ -40,6 +40,13 @@ test("finish a workout, publish, like/comment as follower, delete", async ({
     await toggleSetDone(page, EXERCISE, 0);
     await openFinishDrawer(page);
 
+    // Finish-form defaults (§10): title prefilled, start/duration present.
+    await expect(page.getByLabel("Title")).toHaveValue("Workout", {
+      timeout: 10_000,
+    });
+    await expect(page.getByText("When workout started")).toBeVisible();
+    await expect(page.getByText("Workout duration")).toBeVisible();
+
     await page.getByLabel("Title").fill(title);
     const description = page.getByLabel("Description");
     await description.pressSequentially(`@${TEST_USERS.spectator.username}`);
@@ -134,6 +141,10 @@ test("finish a workout, publish, like/comment as follower, delete", async ({
   // --- Owner deletes the post from the feed ---
   await test.step("owner deletes the post from the feed", async () => {
     await page.goto("/home", { waitUntil: "domcontentloaded" });
+    // Publishing cleared the active workout: no banner (§10).
+    await expect(page.getByText("Workout in progress")).toHaveCount(0, {
+      timeout: 20_000,
+    });
     await expect(page.getByRole("heading", { name: title })).toBeVisible({
       timeout: 30_000,
     });
@@ -158,38 +169,4 @@ test("finish a workout, publish, like/comment as follower, delete", async ({
     });
   });
   expect(workoutUrl).toMatch(/\/workout\/live\//);
-});
-
-/**
- * Finish-form defaults (smoke §10): title prefilled "Workout",
- * start-time picker and duration field present; publishing clears
- * the active workout, so the bottom-navbar banner is gone on Home.
- */
-test("finish form defaults and banner gone after publish", async ({ page }) => {
-  test.setTimeout(180_000);
-  const title = unique("E2E Defaults");
-  await startEmptyWorkout(page);
-  await addExercise(page, "Bench Press (Barbell)", "Bench Press (Barbell)");
-  await fillSetValue(page, "Bench Press (Barbell)", 0, "KG", "80");
-  await fillSetValue(page, "Bench Press (Barbell)", 0, "REPS", "5");
-  await toggleSetDone(page, "Bench Press (Barbell)", 0);
-
-  await openFinishDrawer(page);
-  await expect(page.getByLabel("Title")).toHaveValue("Workout", {
-    timeout: 10_000,
-  });
-  await expect(page.getByText("When workout started")).toBeVisible();
-  await expect(page.getByText("Workout duration")).toBeVisible();
-
-  await page.getByLabel("Title").fill(title);
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page).toHaveURL(/\/profile$/);
-
-  await page.goto("/home", { waitUntil: "domcontentloaded" });
-  await expect(page.getByText("Workout in progress")).toHaveCount(0, {
-    timeout: 20_000,
-  });
-  await expect(page.getByRole("heading", { name: title })).toBeVisible({
-    timeout: 20_000,
-  });
 });

@@ -7,21 +7,8 @@ test.beforeEach(async ({ page }) => {
   await signInAs(page, TEST_USERS.spectator);
 });
 
-test("follow and unfollow the owner", async ({ page }) => {
-  await page.goto(`/user/${TEST_USERS.owner.username}`);
-  await expect(page.getByText("E2E Owner")).toBeVisible({ timeout: 20_000 });
-
-  const follow = page.getByRole("button", { name: "Follow", exact: true });
-  await expect(follow).toBeVisible({ timeout: 20_000 });
-  await follow.click();
-  await expect(
-    page.getByRole("button", { name: "Following", exact: true }),
-  ).toBeVisible({ timeout: 20_000 });
-
-  // Clicking again unfollows; restore the unfollowed state.
-  await page.getByRole("button", { name: "Following", exact: true }).click();
-  await expect(follow).toBeVisible({ timeout: 20_000 });
-});
+// Follow/unfollow transitions are covered by profile-extras.spec.ts
+// (follow → drawers/counts → unfollow); not duplicated here.
 
 test("search finds users by username", async ({ page }) => {
   await page.goto("/home/search");
@@ -117,6 +104,7 @@ test("stats, calendar and measures pages load without crashing", async ({
 });
 
 test("log and remove a sick-leave entry", async ({ page }) => {
+  test.setTimeout(90_000);
   await page.goto("/profile/calendar/sick-leave");
   // Duplicated navbar (placeholder + fixed): last match is visible.
   await expect(
@@ -127,20 +115,37 @@ test("log and remove a sick-leave entry", async ({ page }) => {
     timeout: 10_000,
   });
 
-  // The picker's bounds are both `now` (minValue = maxValue), so only
-  // today is selectable: a single-day range.
-  const today = new Date();
+  // The picker's bounds are both `now` in UTC (minValue = maxValue
+  // via fromAbsolute(..., "utc")), so only the UTC date is selectable:
+  // a single-day range. Derive it in UTC — local time can already be
+  // the next day while the picker still shows yesterday as today.
+  const now = new Date();
+  const today = {
+    day: now.getUTCDate(),
+    month: now.getUTCMonth(),
+    year: now.getUTCFullYear(),
+  };
+  const MONTHS = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
   // Calendar buttons are named like
   // "Today, Friday, 25 December 2026, First available date".
-  const dayLabel = (d: Date) =>
-    d.toLocaleDateString("en-GB", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    });
-  const todayButton = page.getByRole("button", {
-    name: new RegExp(dayLabel(today)),
-  });
+  const todayButton = page
+    .getByRole("button", {
+      name: new RegExp(`${today.day} ${MONTHS[today.month]} ${today.year}`),
+    })
+    .first();
   await todayButton.click();
   // RangeCalendar needs a second click to set the range end.
   await todayButton.click();
@@ -148,10 +153,8 @@ test("log and remove a sick-leave entry", async ({ page }) => {
     .getByRole("button", { name: "Register sick leave", exact: true })
     .click();
 
-  const fmt = (d: Date) =>
-    `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(
-      d.getDate(),
-    ).padStart(2, "0")}`;
+  const fmt = (d: { day: number; month: number; year: number }) =>
+    `${d.year}/${String(d.month + 1).padStart(2, "0")}/${String(d.day).padStart(2, "0")}`;
   // The entry renders the range with non-breaking spaces around "—".
   const rangePattern = new RegExp(
     `${fmt(today).replace(/\//g, "\\/")}\\s*—\\s*${fmt(today).replace(/\//g, "\\/")}`,

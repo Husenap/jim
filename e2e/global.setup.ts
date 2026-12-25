@@ -38,14 +38,19 @@ setup("authenticate as owner", async ({ page }) => {
   await page.goto("/");
   await clerk.signIn({ page, emailAddress: TEST_USERS.owner.email });
   await page.goto("/profile");
-  await expect(page.getByText("E2E Owner")).toBeVisible({ timeout: 20_000 });
+  // Heading, not getByText: a leftover post card can repeat the name.
+  await expect(page.getByRole("heading", { name: "E2E Owner" })).toBeVisible({
+    timeout: 20_000,
+  });
 });
 
 setup("authenticate as spectator", async ({ page }) => {
   await page.goto("/");
   await clerk.signIn({ page, emailAddress: TEST_USERS.spectator.email });
   await page.goto("/profile");
-  await expect(page.getByText("E2E Spectator")).toBeVisible({
+  await expect(
+    page.getByRole("heading", { name: "E2E Spectator" }),
+  ).toBeVisible({
     timeout: 20_000,
   });
 });
