@@ -60,6 +60,18 @@ test("followers and followees drawers list the right people", async ({
   test.setTimeout(90_000);
   await ensureFollowingOwner(page);
 
+  // Counts (smoke §5): owner gains one follower, follows nobody yet.
+  const ownerFollowers = page
+    .getByText("Followers", { exact: true })
+    .first()
+    .locator("xpath=ancestor::div[1]");
+  await expect(ownerFollowers).toContainText("1", { timeout: 20_000 });
+  const ownerFollowing = page
+    .getByText("Following", { exact: true })
+    .first()
+    .locator("xpath=ancestor::div[1]");
+  await expect(ownerFollowing).toContainText("0", { timeout: 20_000 });
+
   // Owner's Followers drawer lists the spectator; tapping navigates.
   // Scope to the dialog: a published post can mention the spectator
   // elsewhere on the page.

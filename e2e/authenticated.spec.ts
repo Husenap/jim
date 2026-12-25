@@ -31,6 +31,32 @@ test("signed-in home shows the feed selector and bottom tabs", async ({
   await expect(
     page.getByRole("button", { name: "Profile", exact: true }),
   ).toBeVisible();
+  // Only the fixed navbars are visible; the `invisible` placeholders
+  // reserve space but must not be interactive duplicates (smoke §2).
+  await expect(page.locator("nav.fixed")).toHaveCount(2, { timeout: 10_000 });
+  await expect(page.locator("nav.invisible")).toHaveCount(2);
+  // Tapping each bottom tab navigates (`.last()` = fixed navbar).
+  await page
+    .getByRole("button", { name: "Workout", exact: true })
+    .last()
+    .click();
+  await expect(page).toHaveURL(/\/workout$/);
+  await page
+    .getByRole("button", { name: "Profile", exact: true })
+    .last()
+    .click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await page.getByRole("button", { name: "Home", exact: true }).last().click();
+  await expect(page).toHaveURL(/\/home$/);
+  // Refresh stays on the feed without flashing the welcome page.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(
+    page.getByRole("button", { name: /Feed selection/ }),
+  ).toBeVisible({ timeout: 20_000 });
+  await expect(
+    page.getByRole("heading", { name: "Welcome to Jim!" }),
+  ).toHaveCount(0);
 });
 
 test("signed-in profile shows the current user's name", async ({ page }) => {

@@ -310,6 +310,14 @@ export const resetTestUserData = internalMutation({
     if (!user) return false;
     await purgeUserData(ctx, user);
     await clearFollowEdges(ctx, user);
+    // Profile fields live on the user record itself, so purgeUserData
+    // leaves them behind; clear them too or the next signInAs inherits
+    // the previous test's bio/link/bodyweight (and a fill of the same
+    // value is a no-op that leaves Save disabled).
+    await ctx
+      .table("users")
+      .getX(user._id)
+      .patch({ bio: undefined, link: undefined, bodyweight: undefined });
     return true;
   },
 });

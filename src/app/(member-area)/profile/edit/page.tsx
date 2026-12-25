@@ -19,7 +19,12 @@ export default function Page() {
 
   const [bio, setBio] = useState(user?.bio ?? "");
   const [link, setLink] = useState(user?.link ?? "");
-  const [bodyweight, setBodyweight] = useState(user?.bodyweight ?? "");
+  // Keep bodyweight as a string throughout: the query returns a
+  // number, so storing it verbatim made the Save-disabled comparison
+  // below compare number vs string and the render sync reset edits.
+  const [bodyweight, setBodyweight] = useState(
+    (user?.bodyweight ?? "").toString(),
+  );
   const updateProfile = useMutation(api.users.updateProfile);
 
   // Adjust local form state during render when the query result changes,
@@ -30,7 +35,7 @@ export default function Page() {
     setPrevUser(user);
     setBio(user?.bio ?? "");
     setLink(user?.link ?? "");
-    setBodyweight(user?.bodyweight ?? "");
+    setBodyweight((user?.bodyweight ?? "").toString());
   }
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
@@ -96,7 +101,7 @@ export default function Page() {
               type="number"
               min={0}
               step={0.1}
-              value={bodyweight.toString()}
+              value={bodyweight}
               onChange={(e) => setBodyweight(e.target.value)}
               isDisabled={!user}
             />
@@ -104,7 +109,7 @@ export default function Page() {
               isDisabled={
                 (user?.link ?? "") === link &&
                 (user?.bio ?? "") === bio &&
-                (user?.bodyweight ?? "") === bodyweight
+                (user?.bodyweight ?? "").toString() === bodyweight
               }
               color="primary"
               type="submit"

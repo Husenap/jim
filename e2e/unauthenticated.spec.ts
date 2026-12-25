@@ -22,8 +22,36 @@ test("welcome page shows the hero and Sign In", async ({ page }) => {
   ).toBeVisible();
 });
 
+/**
+ * `/monitoring` is the public Sentry tunnel (smoke §1): signed-out
+ * requests must not be auth-redirected. No page exists there, so the
+ * app returns its 404 — the point is staying on the path.
+ */
+test("signed-out visit to /monitoring is not auth-redirected", async ({
+  page,
+}) => {
+  await page.goto("/monitoring");
+  await expect
+    .poll(() => new URL(page.url()).pathname, { timeout: 20_000 })
+    .toBe("/monitoring");
+});
+
+/**
+ * Redirect target (smoke §1): `auth.protect()` sends signed-out
+ * users to Clerk's default sign-in page, not a dead end.
+ */
+test("signed-out visit to /home redirects to the sign-in page", async ({
+  page,
+}) => {
+  await page.goto("/home");
+  await expect
+    .poll(() => new URL(page.url()).pathname, { timeout: 20_000 })
+    .toBe("/sign-in");
+});
+
 for (const route of [
-  "/home",
+  // "/home" is covered above with the stronger redirect-target
+  // assertion; the loop only checks "away from the protected route".
   "/workout",
   "/profile",
   `/user/${TEST_USERS.owner.username}`,

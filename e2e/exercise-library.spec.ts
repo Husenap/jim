@@ -64,6 +64,15 @@ test("equipment and muscle-group filters narrow the exercise list", async ({
   await expect(benchPress(page)).toBeVisible({ timeout: 20_000 });
   await setFilter(page, "Muscle Group", "biceps");
   await expect(benchPress(page)).toHaveCount(0, { timeout: 20_000 });
+
+  // Combined search + equipment + muscle filters narrow together:
+  // bench press survives the upper-chest/barbell filters, but a
+  // search that excludes it hides it again.
+  await setFilter(page, "Muscle Group", "upper chest");
+  await page.getByPlaceholder("Type to search...").fill("Bench Press");
+  await expect(benchPress(page)).toBeVisible({ timeout: 20_000 });
+  await page.getByPlaceholder("Type to search...").fill("Deadlift");
+  await expect(benchPress(page)).toHaveCount(0, { timeout: 20_000 });
 });
 
 /**

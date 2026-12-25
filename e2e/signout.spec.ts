@@ -2,29 +2,14 @@ import { expect, test } from "@playwright/test";
 import { signInAs } from "./helpers/auth";
 import { TEST_USERS } from "./helpers/env";
 
-test.beforeEach(async ({ page }) => {
-  await signInAs(page, TEST_USERS.spectator);
-});
-
-test("settings page loads with theme, notifications and account sections", async ({
-  page,
-}) => {
-  await page.goto("/profile/settings");
-  await expect(page.getByText("Notifications", { exact: true })).toBeVisible({
-    timeout: 20_000,
-  });
-  await expect(page.getByText("Appearance", { exact: true })).toBeVisible();
-  await expect(
-    page.getByText("Account details", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Sign Out", exact: true }),
-  ).toBeVisible();
-});
+// The settings page itself is covered by settings-theme.spec.ts;
+// this file only proves sign-out behaviour, in a throwaway context
+// so the browser session is isolated (signInAs still resets the
+// user's Convex data first, as it does for every test).
 
 /**
- * Sign out in a throwaway context so the shared test state is
- * unaffected.
+ * Sign out in a throwaway context so the browser session is
+ * isolated.
  */
 test("signing out redirects to the welcome page", async ({ browser }) => {
   const ctx = await browser.newContext();
@@ -37,6 +22,11 @@ test("signing out redirects to the welcome page", async ({ browser }) => {
     await expect(
       page.getByRole("navigation").getByRole("button", { name: "Sign In" }),
     ).toBeVisible({ timeout: 20_000 });
+    // Protected routes stay protected again after sign-out.
+    await page.goto("/home");
+    await expect
+      .poll(() => new URL(page.url()).pathname, { timeout: 20_000 })
+      .toBe("/sign-in");
   } finally {
     await ctx.close();
   }
