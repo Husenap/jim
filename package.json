@@ -13,6 +13,9 @@
     "test:once": "vitest run",
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:ui": "playwright test --ui",
     "verify": "tsc --noEmit && eslint . && prettier --check . && vitest run"
   },
   "type": "module",
@@ -64,7 +67,9 @@
     "web-push": "^3.6.7"
   },
   "devDependencies": {
+    "@clerk/testing": "^2.3.22",
     "@edge-runtime/vm": "3.2.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.1.14",
     "@tailwindcss/typography": "^0.5.19",
     "@types/luxon": "^3.7.1",

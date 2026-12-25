@@ -6,6 +6,9 @@ node_modules/
 
 # testing
 coverage/
+test-results/
+playwright-report/
+playwright/.clerk/
 
 # next.js
 .next/
@@ -38,3 +41,6 @@ certificates
 
 # Sentry Config File
 .env.sentry-build-plugin
+
+# Machine-local E2E identity (per-host throwaway user suffix)
+.e2e-host-id
