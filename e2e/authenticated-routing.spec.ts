@@ -33,9 +33,10 @@ test("invalid post id crashes to the Next.js error page (pinned bug)", async ({
 
 // TODO: pinning current behaviour (#129) — an unknown username
 // renders a blank profile body (the shell/navbars still mount)
-// instead of a not-found state or redirect. Assert a settled shell,
-// not just a sleep: the fixed navbar appearing proves the page
-// rendered past the query, and no crash heading may appear.
+// instead of a not-found state or redirect. Assert the shell
+// rendered and no crash heading may appear (the navbars mount
+// unconditionally, so this pins no-crash/no-redirect behaviour
+// rather than query settlement).
 test("invalid user shows a blank profile, not a crash or sign-in redirect", async ({
   page,
 }) => {

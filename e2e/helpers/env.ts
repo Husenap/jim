@@ -47,7 +47,9 @@ export interface TestUser {
  * machine always reuses the same pair; display names stay fixed. An
  * explicit `E2E_*_EMAIL` override wins, with the username derived from
  * its local part (before `+`) to match the Clerk account created in
- * `global.setup.ts`.
+ * `global.setup.ts`. Overrides must keep the `e2e-owner-` /
+ * `e2e-spectator-` prefix: the Convex purge/reset mutations refuse
+ * other usernames.
  */
 function makeUser(
   role: "owner" | "spectator",
