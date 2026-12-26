@@ -1,0 +1,46 @@
+# Agent workflow: branch → PR → review → merge → staging
+
+On-demand reference for the standard change loop. The branch/merge
+rules and failsafes live in the root `AGENTS.md` ("Branching &
+deployment flow"); the Forgejo API mechanics live in
+`docs/agent/forgejo.md`. This file is the sequence to follow for any
+change, in order.
+
+1. **Branch.** Fast-forward `dev`, then work on a new
+   `feature/<feature>` branch. Never develop directly on `dev` or
+   `main`, never merge or push to either locally.
+2. **Build and verify locally.** If backend code changed, sync with
+   `pnpm exec convex dev` first. Then `pnpm verify` (typecheck +
+   lint + format:check + unit tests) and `pnpm build`. For E2E
+   changes, verify with targeted projects first
+   (`pnpm exec playwright test --project=…`) and never run two
+   Playwright invocations concurrently — they share the Clerk/Convex
+   deployment and purge each other's test users. Base every claim on
+   evidence from the actual run output/logs, not on memory.
+3. **Commit and push** the feature branch only, with a message that
+   states what changed and how it was verified.
+4. **Open a PR** via the Forgejo API (only when tasked to, or on
+   explicit user instruction) with `base: dev` and a body describing
+   the change and its verification. Read `docs/agent/forgejo.md`
+   first.
+5. **Get an independent review before merging.** Spawn a fresh
+   `reviewer` subagent (never the agent that wrote the change) with
+   the original brief, the diff range, and any prior findings. The
+   reviewer is read-only and reports findings ranked by severity.
+   Fix blocking findings (amend or add commits, force-push with
+   `--force-with-lease`) and get a fresh review if the fix is
+   substantive. Merge only when there are no blocking issues.
+6. **Merge only on explicit user instruction**, one PR at a time,
+   via the Forgejo API with `{"do": "merge"}` — never a local merge,
+   never `dev` → `main` (human-only, failsafe). Verify the PR state
+   and mergeability _before_ merging and stop on any error or
+   conflict instead of forcing it; verify the state again after.
+7. **Clean up.** Delete the feature branch (remote and local), then
+   fast-forward `dev`.
+8. **Post-merge staging.** When the change affects the application
+   or the E2E suite itself: wait 3 minutes for the staging deploy to
+   propagate, then run the full `pnpm test:e2e:staging` once and
+   report the result (pass count, exit code, and any warning counts
+   that were the point of the change). Do not start this while any
+   other Playwright run is active. Documentation-only or otherwise
+   non-application changes skip this step.
