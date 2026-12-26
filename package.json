@@ -42,7 +42,7 @@
     "@react-stately/utils": "^3.10.8",
     "@react-types/datepicker": "^3.13.2",
     "@react-types/shared": "^3.32.1",
-    "@sentry/nextjs": "10.20.0",
+    "@sentry/nextjs": "11.29.0",
     "@typescript/native-preview": "7.0.0-dev.20251230.1",
     "autoprefixer": "^10.4.20",
     "class-variance-authority": "^0.7.1",
