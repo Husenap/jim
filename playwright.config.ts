@@ -120,6 +120,7 @@ const ownerTestMatch = [
   /post-detail\.spec\.ts/,
   /exercise-library\.spec\.ts/,
   /finish\.spec\.ts/,
+  /measures-bodyweight-dedupe\.spec\.ts/,
 ];
 const spectatorTestMatch = [
   /authenticated\.spec\.ts/,

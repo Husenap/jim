@@ -6,6 +6,7 @@ import FullscreenSpinner from "@/components/fullscreen-spinner";
 import PageContainer from "@/components/page-container";
 import { TypographyH1 } from "@/components/typography";
 import { api } from "@/convex/_generated/api";
+import { dedupeConsecutiveBodyweights } from "@/utils/bodyweight";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
 import { Divider, Link } from "@heroui/react";
 import { ResponsiveLine } from "@nivo/line";
@@ -19,22 +20,43 @@ export default function Page() {
     api.measurements.bodyweight,
   );
 
+  // Oldest first, so the chart's leftmost point of each run is the
+  // earliest one; dedupe before reversing to newest-first display.
+  const sortedPoints = useMemo(
+    () =>
+      _.chain(data)
+        .filter(({ bodyweight }) => bodyweight !== undefined)
+        .map(({ date, bodyweight }) => ({
+          x: new Date(date),
+          y: bodyweight!,
+        }))
+        .sortBy("x")
+        .value(),
+    [data],
+  );
+
+  // Chart and history list share this filtering: first and last
+  // untouched, interior runs keep only their leftmost point.
+  const dedupedPoints = useMemo(
+    () => dedupeConsecutiveBodyweights(sortedPoints, ({ y }) => y),
+    [sortedPoints],
+  );
+
   const chartData = useMemo(
     () => [
       {
         id: "bodyweight",
-        data: _.chain(data)
-          .filter(({ bodyweight }) => bodyweight !== undefined)
-          .map(({ date, bodyweight }) => ({
-            x: new Date(date),
-            y: bodyweight!,
-          }))
-          .sortBy("x")
-          .reverse()
-          .value(),
+        data: [...dedupedPoints].reverse(),
       },
     ],
-    [data],
+    [dedupedPoints],
+  );
+
+  // The history list below shows the same entries as the chart,
+  // newest first.
+  const historyData = useMemo(
+    () => [...dedupedPoints].reverse(),
+    [dedupedPoints],
   );
 
   return (
@@ -100,7 +122,7 @@ export default function Page() {
             </ChartWrapper>
             <TypographyH1>Bodyweight history</TypographyH1>
             <div className="flex flex-col gap-1">
-              {chartData[0].data.map(({ x: date, y: bodyweight }, i) => (
+              {historyData.map(({ x: date, y: bodyweight }, i) => (
                 <div key={i} className="flex flex-col gap-1">
                   <div className="flex flex-row">
                     <div className="flex-1 text-left">
