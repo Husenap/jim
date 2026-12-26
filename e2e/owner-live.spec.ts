@@ -62,7 +62,11 @@ test("set types, add/remove set, note and Finish gating", async ({ page }) => {
   // Exercise note commits on blur and survives a reload.
   const note = page.getByPlaceholder("Add a note...");
   await note.fill("felt strong today");
+  await expect(note).toHaveValue("felt strong today", { timeout: 10_000 });
   await note.blur();
+  // The blur commit is fire-and-forget; give the mutation time to
+  // reach the server before reloading, or the reload races it.
+  await page.waitForTimeout(2_000);
   await page.reload();
   await expect(page.getByText("felt strong today")).toBeVisible({
     timeout: 20_000,
