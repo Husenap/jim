@@ -39,15 +39,18 @@ export default function WorkoutFeed({
         ))}
       </div>
 
-      {isLoading ? (
-        <Spinner size="lg" className="w-full py-4" />
-      ) : (
-        <InView
-          onChange={(inView) =>
-            inView && status === "CanLoadMore" && loadMore(itemsPerPage)
-          }
-        />
-      )}
+      {isLoading && <Spinner size="lg" className="w-full py-4" />}
+      {/* Keep InView mounted across loads: remounting it on the
+          isLoading toggle discarded the observer right when a load
+          started, and the next mount could land with the sentinel just
+          out of view so loadMore never fired. The rootMargin preloads
+          the next page before the sentinel reaches the viewport edge. */}
+      <InView
+        rootMargin="400px"
+        onChange={(inView) =>
+          inView && status === "CanLoadMore" && loadMore(itemsPerPage)
+        }
+      />
     </>
   );
 }
