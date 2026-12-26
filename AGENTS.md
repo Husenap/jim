@@ -19,7 +19,7 @@ workouts appear in the home feed (followed people, or discovery mode: everyone).
   `migrations.ts`, `functions.ts` (custom function builders), `types.ts`. See `src/convex/AGENTS.md`.
 - `src/utils/` — shared helpers; `src/utils/workout/` is shared by frontend and
   Convex. See `src/utils/AGENTS.md`.
-- `public/sw.js` — hand-written, push-only service worker. `design/` is not app code; `README.md` has no setup docs.
+- `public/sw.js` — hand-written, push-only service worker. `design/` is not app code but is tracked; `README.md` has no setup docs.
 
 ## Commands & toolchain
 
@@ -79,8 +79,8 @@ pnpm verify            # typecheck + lint + format:check + vitest run
   if asked to do it, stop and tell the user to merge it in the hosting
   interface themselves.
 - Flow: `feature/<feature>` → PR → `dev` → tested in staging
-  (non-production) → PR → `main` → prod. Keep history linear — no merge
-  commits anywhere: feature PRs squash-merge into `dev`, the
+  (non-production) → PR → `main` → prod. Keep history linear — no new merge
+  commits: feature PRs squash-merge into `dev`, the
   `dev` → `main` promotion is fast-forward-only, so `main` and `dev`
   share identical history (`main` is a behind-pointer). Auto-delete of
   the source branch is off; delete feature branches manually (below).
@@ -129,7 +129,7 @@ Nested `AGENTS.md` files load automatically on the first read or directory
 listing inside their subtree (not at session start); edits to a nested file
 after it loads are not picked up until a new session. This root file and
 `docs/agent/*.md` load only when read explicitly. Keep this root file to
-cross-cutting rules; put subtree rules in that subtree's `AGENTS.md`
+cross-cutting, cheap rules; put subtree rules in that subtree's `AGENTS.md`
 (maximum depth: `src/*`); put narrow-trigger details in `docs/agent/`. Never
 duplicate a rule — add a pointer instead. Budgets: root ≤150 lines, nested ≤200; flag when exceeded.
 

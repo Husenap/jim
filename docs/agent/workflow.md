@@ -37,8 +37,8 @@ change, in order.
    `{"Do": "squash"}`. The `dev` → `main` promotion is human-only
    (failsafe): a human merges it in the hosting interface using the
    fast-forward-only merge option — never via the API. Fast-forward-only
-   merge must be enabled in the repo's Merge Options. No merge commits
-   anywhere, so `main` and `dev` always share identical history.
+   merge must be enabled in the repo's Merge Options. No new merge
+   commits, so `main` and `dev` always share identical history.
    Verify the PR state and mergeability _before_ merging and stop on
    any error or conflict instead of forcing it; verify the state
    again after.

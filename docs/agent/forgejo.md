@@ -15,7 +15,7 @@ issue. The credential-store pointer and least-privilege scopes live in the root
   above). Merge one PR at a time in the agreed order, verify each PR's
   state/mergeability before merging it, and stop on any error or conflict
   instead of forcing it.
-- Merge styles keep history linear (no merge commits): feature PRs use
+- Merge styles keep history linear (no new merge commits): feature PRs use
   `{"Do": "squash"}` via the API (see above); the promotion is merged
   **only by a human in the hosting interface**, using the
   fast-forward-only merge option — never via the API, even though its
