@@ -29,12 +29,6 @@
           "--isolated",
         ],
       },
-      // Sentry MCP (sentry CLI must be on PATH; uses its stored login or
-      // SENTRY_AUTH_TOKEN). See docs/agent/playwright.md.
-      "sentry": {
-        "type": "local",
-        "command": ["sentry", "mcp"],
-      },
       // Vercel MCP (remote, OAuth). OpenCode snippet from
       // https://vercel.com/docs/agent-resources/vercel-mcp#opencode,
       // adapted to this file's `mcp.servers` v2 shape. Authenticate with

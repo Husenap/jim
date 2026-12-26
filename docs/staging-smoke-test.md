@@ -34,8 +34,7 @@ new bug), **BLOCKED** (environment/account problem, not app behaviour),
 
 ## 0. Setup
 
-- [ ] Staging URL opens; no console errors on first load; no Sentry-style
-      error banner. (Note: `NEXT_PUBLIC_*` values are inlined at build time —
+- [ ] Staging URL opens; no console errors on first load. (Note: `NEXT_PUBLIC_*` values are inlined at build time —
       if a feature looks dead, confirm the staging build was actually rebuilt.)
 - [x] Sign in with **Account A** (primary tester). Confirm the user record — E2E: `e2e/global.setup.ts`
       appears in Convex (avatar/name load, not a blank profile).
@@ -60,9 +59,7 @@ new bug), **BLOCKED** (environment/account problem, not app behaviour),
 
 Proxy rules (`src/proxy.ts`): no route is explicitly public; `/home`,
 `/workout`, `/profile`, `/user`, `/post` require sign-in; a signed-in user
-visiting any other route is redirected to `/profile`. Sentry tunnel
-envelope POSTs (`content-type: application/x-sentry-envelope`) bypass
-the proxy entirely, so they are never auth-redirected.
+visiting any other route is redirected to `/profile`.
 
 - [x] **P0** Signed out: visiting `/` shows the welcome hero with Sign In. — E2E: `e2e/unauthenticated.spec.ts`
       No redirect loop.
@@ -82,10 +79,6 @@ the proxy entirely, so they are never auth-redirected.
 - [x] Unknown paths do not require sign-in and do not crash. — E2E:
       `e2e/unauthenticated.spec.ts` (stays on the path signed out; 404 page
       expected, no auth redirect)
-- [ ] Sentry tunnel: a signed-in browser's envelope POST to the DSN-hash
-      path is forwarded to Sentry, not 307-redirected to `/profile` and
-      not `500 Tunnel not configured`. Staging-only: a local build cannot
-      exercise the Vercel-generated tunnel route.
 - [ ] Invalid `/post/<garbage-id>` and `/user/<nonexistent>` show a — E2E: pinned #157/#129 (`e2e/authenticated-routing.spec.ts` — desired not-found state not yet implemented)
       not-found / empty state, not an infinite spinner or a crash.
 
@@ -455,7 +448,6 @@ them is tracked separately from this smoke run.
 | `/user/[username]`                                                                             | §5          |
 | `/workout`, `/workout/(routine)/create-routine`, `/workout/(routine)/edit-routine/[routineId]` | §7          |
 | `/workout/live/[workoutId]`                                                                    | §8, §9, §10 |
-| `/<dsn-hash>` (Sentry tunnel)                                                                  | §1          |
 
 ### Convex exports → section
 

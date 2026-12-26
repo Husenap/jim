@@ -179,23 +179,3 @@ Limits — it is **not** a substitute for the test suite:
   throwaway users and their teardown.
 - Do not run it concurrently with a `playwright test` run if the
   latter's timing matters; both compete for the dev server.
-
-## Sentry MCP (failure diagnosis)
-
-The Sentry MCP server (`sentry mcp`, project-scoped in `opencode.jsonc`)
-is available in this session and can look up errors on the `jim` project
-(`find_projects` → slug `jim`). When a Playwright test fails — staging
-or local — client-side exceptions and console errors captured by the app
-usually landed in Sentry too, often with a stack trace and request
-context the local `error-context.md` lacks. Reach for it before writing
-a diag test:
-
-- Search recent issues for the failing route/feature (e.g. `users:search`,
-  `/home/search`) and read the stack — the exact throwing handler usually
-  identifies the fix (cold-start auth races, query throws, etc.).
-- Confirm a fix worked by checking no new matching issue appears after
-  the re-run (mind the tunnel: events only arrive once the envelope POST
-  is forwarded — see `src/app/AGENTS.md`).
-- Note: AI-powered search tools need an `OPENAI_API_KEY` /
-  `ANTHROPIC_API_KEY` / `OPENROUTER_API_KEY`; plain query-syntax search
-  still works without one.

@@ -25,9 +25,7 @@ test("welcome page shows the hero and Sign In", async ({ page }) => {
 /**
  * Unknown paths (smoke §1): signed-out requests must not be
  * auth-redirected. No page exists at `/no-such-page`, so the app
- * returns its 404 — the point is staying on the path. (The Sentry
- * tunnel uses a DSN-hash path and bypasses the proxy on envelope
- * POSTs; see `src/proxy.ts`.)
+ * returns its 404 — the point is staying on the path.
  */
 test("signed-out visit to /no-such-page is not auth-redirected", async ({
   page,

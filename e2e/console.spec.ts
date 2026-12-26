@@ -5,7 +5,7 @@ import { TEST_USERS } from "./helpers/env";
 /**
  * Regression watch list (smoke §14): no uncaught page errors and no
  * console errors on the main signed-in surfaces. Known-benign noise
- * (Clerk testing token chatter, Sentry envelope failures) is filtered;
+ * (Clerk testing token chatter) is filtered;
  * anything else fails — this is the cheapest way to catch hook-order
  * and hydration regressions that only surface as console output.
  */
@@ -27,7 +27,6 @@ test("main surfaces load without page or console errors", async ({ page }) => {
           text.includes(
             "route.fetch: Target page, context or browser has been closed",
           ))) ||
-      text.includes("Sentry") ||
       text.includes("favicon") ||
       // Resource-load failures are attributed by URL in the
       // requestfailed listener below; the console text carries no

@@ -17,8 +17,7 @@ Verify the current changes according to `AGENTS.md` ("Verification order").
    those files only. Do not fix lint errors in code you were not asked to
    change — report them instead.
 4. Run `pnpm build` only when the change touches the app shell, build
-   config, or when the user asks for it — it is slow and needs
-   `SENTRY_AUTH_TOKEN` from `.env.sentry-build-plugin`.
+   config, or when the user asks for it — it is slow.
 
 Report each check that ran and its result, and explicitly say which
 checks were skipped and why. Do not commit or push unless asked.

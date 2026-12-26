@@ -39,8 +39,5 @@ next-env.d.ts
 
 certificates
 
-# Sentry Config File
-.env.sentry-build-plugin
-
 # Machine-local E2E identity (per-host throwaway user suffix)
 .e2e-host-id

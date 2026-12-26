@@ -2,17 +2,13 @@
 
 Loads automatically on the first read or directory listing in `src/app/`. This
 file also governs `src/proxy.ts` (directly in `src/`, so it does not trigger
-this file — read it before editing `src/proxy.ts`) and the Sentry/`next.config.ts`
-setup at the repo root.
+this file — read it before editing `src/proxy.ts`) and `next.config.ts` at the
+repo root.
 
 ## Auth & routing
 
 - `src/proxy.ts` (Next 16 name, not `middleware.ts`): `clerkMiddleware`. Protected:
   `/home`, `/workout`, `/profile`, `/user`, `/post`. No route is explicitly public.
-  Sentry tunnel envelope POSTs bypass the proxy before any auth/redirect: the
-  handler returns early for `POST` + `content-type: application/x-sentry-envelope`
-  (the DSN-hash path is otherwise an unprotected route, so signed-in users would
-  get a 307 to `/profile` and the envelope would be lost).
   Signed-in users hitting any unprotected route are redirected to `/profile` (only
   `pathname` is overwritten, so the query string survives), so `/` is effectively
   signed-out-only. A new member-area route must be added to the protected matcher or
@@ -82,23 +78,4 @@ setup at the repo root.
   `next.config.ts` — don't regenerate it. Its push handler calls `event.data.json()`
   unguarded and its click handler dereferences `event.notification.data`
   unconditionally (`data.path ?? "/"`).
-- `global-error.tsx` reports via `Sentry.captureException` only
-  inside a `useEffect`, and renders a bare `<html><body>` with no providers or theme.
-
-## Sentry
-
-- `instrumentation.ts` registers server/edge configs + `onRequestError`;
-  client config is `instrumentation-client.ts` (Replay with `maskAllText: false` /
-  `blockAllMedia: false`, session sample 0.1, on-error sample 1.0,
-  `tracesSampleRate: 1` everywhere, no `environment`/`release` anywhere). The DSN is
-  hardcoded (public, not a secret) in all three configs — rotating it takes three
-  edits. `next.config.ts` wraps with `withSentryConfig` (`widenClientFileUpload`,
-  sourcemaps deleted after upload, `silent: !process.env.CI`). Tunneling uses the
-  v11 API: `tunnel: true` in the client init + `serveTunnelIntegration()` in the
-  server and edge inits (no `tunnelRoute`, which is deprecated and removed in v12);
-  on Vercel builds `withSentryConfig` generates the `/sentry-tunnel` route and
-  envelope rewrite itself. Builds need `SENTRY_AUTH_TOKEN`
-  from gitignored `.env.sentry-build-plugin` — never
-  commit it. The `sentry mcp` server (project `opencode.jsonc`) can look
-  up errors on the `jim` project — see `docs/agent/playwright.md`
-  ("Sentry MCP (failure diagnosis)").
+- `global-error.tsx` renders a bare `<html><body>` with no providers or theme.
