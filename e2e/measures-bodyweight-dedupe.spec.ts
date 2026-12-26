@@ -45,6 +45,21 @@ async function publishWorkoutOn(
     .getByRole("spinbutton", { name: "Month" })
     .fill(String(date.month));
   await page.getByRole("spinbutton", { name: "Year" }).fill(String(date.year));
+  // Pin the time to noon UTC: the DatePicker keeps the workout's real
+  // start time, and the finish form re-wraps onChange values as UTC
+  // (docs/agent/dates-charts.md), so an evening run stored 22:xx UTC
+  // and the history rendered it as the next day in DST zones. Noon
+  // UTC stays on the same calendar day in all but the most extreme
+  // eastern zones (UTC+12 and east).
+  await page
+    .getByRole("spinbutton", { name: "hour, When workout started" })
+    .fill("12");
+  await page
+    .getByRole("spinbutton", { name: "minute, When workout started" })
+    .fill("0");
+  await page
+    .getByRole("spinbutton", { name: "second, When workout started" })
+    .fill("0");
   await page.keyboard.press("Tab");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(/\/profile$/);
