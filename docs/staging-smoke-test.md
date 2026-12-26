@@ -84,8 +84,9 @@ the proxy entirely, so they are never auth-redirected.
       expected, no auth redirect)
 - [ ] Sentry tunnel: a signed-in browser's envelope POST to the DSN-hash
       path is forwarded to Sentry, not 307-redirected to `/profile` and
-      not `500 Tunnel not configured`. Staging-only: a local build cannot
-      exercise the Vercel-generated tunnel route.
+      not `500 Tunnel not configured`. Also exercise it locally with a
+      `VERCEL=1 VERCEL_ENV=preview` build + `next start` and a valid
+      envelope POST (expect 200 with a Sentry event ID).
 - [ ] Invalid `/post/<garbage-id>` and `/user/<nonexistent>` show a — E2E: pinned #157/#129 (`e2e/authenticated-routing.spec.ts` — desired not-found state not yet implemented)
       not-found / empty state, not an infinite spinner or a crash.
 

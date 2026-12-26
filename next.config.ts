@@ -67,8 +67,9 @@ const sentryConfig = withSentryConfig(nextConfig, {
 
   // Sentry tunneling uses the current API instead: `tunnel: true` in
   // instrumentation-client.ts + serveTunnelIntegration() in the server and
-  // edge configs. On Vercel builds, withSentryConfig generates the
-  // /sentry-tunnel route and envelope rewrite on its own; no tunnelRoute.
+  // edge configs. On Vercel builds, withSentryConfig adds the `/:path*`
+  // envelope rewrite pointing at our own src/app/sentry-tunnel/route.ts
+  // (explicit allowedDsns; see that file); no tunnelRoute.
 
   // Hides source maps from generated client bundles
   sourcemaps: {
