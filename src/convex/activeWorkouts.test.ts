@@ -75,12 +75,12 @@ test("activeWorkouts.create throws when the user already has an active workout",
   await seedUser(t, { externalId: "clerk-alice" });
   await startWorkout(t, "clerk-alice");
 
-  // TODO: pinning convex-test behaviour — the nested ctx.runQuery inside
-  // create does not inherit the test identity, so the explicit guard is
-  // bypassed and the ents 1:1 "user" edge uniqueness throws instead.
-  // Duplicates are still prevented; the guard message is only reachable
-  // against a real backend.
-  await expect(startWorkout(t, "clerk-alice")).rejects.toThrow();
+  // The nested ctx.runQuery inside create inherits the test identity
+  // under convex-test 0.0.76, so the explicit guard fires (it used to
+  // fall through to the ents 1:1 "user" edge uniqueness error; see #126).
+  await expect(startWorkout(t, "clerk-alice")).rejects.toThrow(
+    "User already has active workout!",
+  );
 });
 
 test("activeWorkouts.updateSet records reps, weight and done", async () => {
