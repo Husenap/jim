@@ -3,6 +3,19 @@ import { defineConfig, devices } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
+// Resolve the NO_COLOR / FORCE_COLOR conflict for the workers. When
+// both are set (e.g. a shell exporting FORCE_COLOR alongside
+// NO_COLOR), Node lazily warns "The 'NO_COLOR' env is ignored due
+// to the 'FORCE_COLOR' env being set" the first time
+// util.styleText() runs. FORCE_COLOR=0 is an explicit "colours off"
+// and suppresses the warning while keeping both vars set; workers
+// fork with `...process.env`, so they inherit it. This cannot
+// silence the warning in the config-loading processes themselves
+// (imports evaluate before this line), so the `test:e2e*` scripts
+// also set FORCE_COLOR=0 in the shell env. Same choice as the
+// webServer env block below.
+process.env.FORCE_COLOR = "0";
+
 // Load .env.local before anything else so workers (spawned after this
 // config is evaluated) inherit the Clerk keys. `clerkSetup()` in the setup
 // project sets CLERK_FAPI / CLERK_TESTING_TOKEN only in its own worker, so
