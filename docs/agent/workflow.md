@@ -24,7 +24,14 @@ change, in order.
 4. **Open a PR** via the Forgejo API (only when tasked to, or on
    explicit user instruction) with `base: dev` and a body describing
    the change and its verification. Read `docs/agent/forgejo.md`
-   first.
+   first. For user-visible UI changes, include before/after
+   screenshots side by side in the PR body (an HTML table with both
+   images, e.g. 340px wide) so the change is easy to compare: capture
+   "before" from the unmodified `dev` version with the same seeded
+   data as "after", and upload both as PR attachments
+   (`POST .../issues/{index}/assets`) so they persist after the
+   branch is deleted — don't embed relative repo paths, which 404.
+   Screenshots are not committed to the repo.
 5. **Get an independent review before merging.** Spawn a fresh
    `reviewer` subagent (never the agent that wrote the change) with
    the original brief, the diff range, and any prior findings. The
