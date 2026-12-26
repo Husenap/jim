@@ -97,9 +97,8 @@ test("bodyweight chart collapses consecutive duplicate points", async ({
     })
     .toBe(4);
 
-  // Written to gitignored test-results/; copy it over
-  // docs/screenshots/bodyweight-chart-dedupe.png when refreshing
-  // the PR screenshot, so test runs don't dirty the tree.
+  // Written to gitignored test-results/ so test runs don't
+  // dirty the tree; upload it as a PR attachment when needed.
   await page.screenshot({
     path: "test-results/bodyweight-chart-dedupe.png",
     fullPage: true,
