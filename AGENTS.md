@@ -83,6 +83,11 @@ pnpm verify            # typecheck + lint + format:check + vitest run
   interface themselves.
 - Flow: `feature/<feature>` → PR → `dev` → tested in the staging
   (non-production) environment → PR → `main` → deployed to prod.
+  Keep history linear — no merge commits anywhere: feature PRs
+  squash-merge into `dev`, and the `dev` → `main` promotion is
+  fast-forward-only, so `main` and `dev` always share identical history
+  (`main` is just a behind-pointer). Auto-delete of the source branch
+  after merging is off; delete feature branches manually (below).
   There is no CI, so testing is manual — local checks plus staging, no
   automated gate on merge.
 - Local `dev`/`main` checkouts may be fetched and fast-forwarded
