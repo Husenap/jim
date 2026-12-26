@@ -54,7 +54,8 @@ instance):
 | `staging-*`               | Mirrors of the four projects above (`staging-unauthenticated`, `staging-authenticated-owner`, `staging-authenticated-spectator`, `staging-live`) against the staging URL.                                                          |
 
 **Flow tests, not one test per assertion:** each spec file is a single
-test that signs in once and groups its scenarios with `test.step`.
+test that signs in once per browser context and groups its scenarios
+with `test.step`.
 A test that only checks a subset of another flow is not useful — it
 re-pays sign-in and asset downloads for no extra coverage. Keep a
 spec as its own test only when it needs isolation a shared flow

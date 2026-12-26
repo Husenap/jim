@@ -18,7 +18,7 @@ async function waitForFollowButton(page: Page) {
   }).toPass({ timeout: 20_000 });
 }
 
-/** Follow the owner (signInAs resets the spectator's data, so each test follows afresh). */
+/** Follow the owner (the flow-start signInAs resets the spectator's data, so each run follows afresh). */
 async function ensureFollowingOwner(page: Page) {
   await page.goto(`/user/${TEST_USERS.owner.username}`, {
     waitUntil: "domcontentloaded",
@@ -349,7 +349,7 @@ test("spectator flow: search, profile, follow, settings, sign-out", async ({
       page.getByRole("button", { name: "Edit Profile" }),
     ).toHaveCount(0);
 
-    // The spectator has published nothing (signInAs wipes its data first).
+    // The spectator has published nothing (the flow-start signInAs wiped its data first).
     await page.goto("/profile");
     await expect(
       page.getByText("No workouts yet.", { exact: true }),

@@ -11,10 +11,12 @@ import type { Page, Route } from "@playwright/test";
  * response, later tests in the same worker are fulfilled from memory
  * without touching the network.
  *
- * Only immutable, cacheable static content is stored — documents,
- * XHR/fetch (Clerk, Convex), and anything non-200 pass through.
- * Next.js build assets are content-hashed in the URL, so a cached
- * entry can never go stale for a given URL.
+ * Only cacheable static content is stored — documents, XHR/fetch
+ * (Clerk, Convex), anything non-200, and responses marked
+ * `no-store`/`no-cache`/`private` pass through. Next.js build assets
+ * are content-hashed in the URL, so a cached entry can never go
+ * stale for a given URL; unhashed public files (e.g. `sw.js`) are
+ * only stored when the server marks them cacheable.
  */
 
 interface CacheEntry {
@@ -50,7 +52,9 @@ function isCacheableRequest(route: Route): boolean {
 }
 
 function isCacheableResponse(headers: Record<string, string>): boolean {
-  if (headers["cache-control"]?.match(/no-store|private/)) return false;
+  if (headers["cache-control"]?.match(/no-store|no-cache|private/)) {
+    return false;
+  }
   const contentType = headers["content-type"] ?? "";
   return (
     contentType.startsWith("text/javascript") ||

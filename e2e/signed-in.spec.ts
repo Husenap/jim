@@ -15,7 +15,10 @@ test("signed-in flow: home, profile, routing and clean console", async ({
   page,
 }) => {
   test.setTimeout(420_000);
-  const isOwner = test.info().project.name === "authenticated-owner";
+  // Staging mirrors are named `staging-authenticated-owner` etc.
+  const isOwner =
+    test.info().project.name.includes("authenticated-owner") &&
+    !test.info().project.name.includes("spectator");
   const user = isOwner ? TEST_USERS.owner : TEST_USERS.spectator;
   const expectedName = isOwner ? "E2E Owner" : "E2E Spectator";
   const other = isOwner ? TEST_USERS.spectator : TEST_USERS.owner;
@@ -145,6 +148,9 @@ test("signed-in flow: home, profile, routing and clean console", async ({
    * anything else fails — this is the cheapest way to catch hook-order
    * and hydration regressions that only surface as console output.
    */
+  // Listeners attach only here, in the final step: the earlier
+  // routing step intentionally visits a crashing route
+  // (`/post/abc123`), which would pollute a global listener.
   await test.step("main surfaces load without page or console errors", async () => {
     const pageErrors: string[] = [];
     const consoleErrors: string[] = [];
