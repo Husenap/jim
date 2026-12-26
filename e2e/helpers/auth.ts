@@ -1,7 +1,12 @@
 import { clerk } from "@clerk/testing/playwright";
 import type { Page } from "@playwright/test";
 import { resetTestUserData } from "./convex-purge";
+import { suppressClerkTeardownNoise } from "./clerk-noise";
 import type { TestUser } from "./env";
+
+// Drop the teardown-race warnings from Clerk's FAPI interceptor;
+// see clerk-noise.ts. Every spec that signs in imports this module.
+suppressClerkTeardownNoise();
 
 /**
  * Sign in fresh for this test, after wiping this user's Convex data
