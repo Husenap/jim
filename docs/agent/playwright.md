@@ -8,14 +8,14 @@ tests. Unit tests (`pnpm verify`) stay unit-only; E2E is a separate gate.
 
 ```sh
 pnpm test:e2e                        # full suite (setup → projects → teardown)
-pnpm exec playwright test --project=authenticated-owner e2e/owner.spec.ts
+pnpm exec playwright test --project=authenticated-owner e2e/live-workout.spec.ts
 pnpm exec playwright test --project=live e2e/live.spec.ts
 pnpm test:e2e:headed                  # watch it run in Chrome
 pnpm test:e2e:debug                   # step through in the Playwright Inspector
 pnpm test:e2e:ui                      # Playwright UI mode
 pnpm test:e2e:staging                  # full suite against staging
 pnpm test:e2e:staging:debug           # step through against staging
-pnpm exec playwright test --project=staging-authenticated-owner e2e/owner.spec.ts
+pnpm exec playwright test --project=staging-authenticated-owner e2e/live-workout.spec.ts
 ```
 
 `--headed --debug` pauses at the first test in the Playwright Inspector
@@ -44,14 +44,26 @@ the Clerk keys need staging-specific values.
 Projects (all `workers: 1`, serial — they share one Clerk/Convex
 instance):
 
-| Project                   | Covers                                                                                                                                                                                                                                                                                                         |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `setup` / `teardown`      | Ensure throwaway users exist; wipe their Convex data afterwards (accounts kept).                                                                                                                                                                                                                               |
-| `unauthenticated`         | Welcome page, sign-in entry.                                                                                                                                                                                                                                                                                   |
-| `authenticated-owner`     | `authenticated.spec.ts`, `authenticated-routing.spec.ts`, `owner.spec.ts`, `owner-live.spec.ts`, `routine-start.spec.ts`, `feed.spec.ts`, `post-detail.spec.ts`, `exercise-library.spec.ts`, `finish.spec.ts`, `supersets.spec.ts`, `live-set-features.spec.ts`, `stats-with-data.spec.ts`, `console.spec.ts`. |
-| `authenticated-spectator` | `authenticated.spec.ts`, `spectator.spec.ts`, `profile-extras.spec.ts`, `settings-theme.spec.ts`, `signout.spec.ts`.                                                                                                                                                                                           |
-| `live`                    | `live.spec.ts` — two browser contexts, realtime spectating.                                                                                                                                                                                                                                                    |
-| `staging-*`               | Mirrors of the four projects above (`staging-unauthenticated`, `staging-authenticated-owner`, `staging-authenticated-spectator`, `staging-live`) against the staging URL.                                                                                                                                      |
+| Project                   | Covers                                                                                                                                                                                                                             |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setup` / `teardown`      | Ensure throwaway users exist; wipe their Convex data afterwards (accounts kept).                                                                                                                                                   |
+| `unauthenticated`         | `unauthenticated.spec.ts` — one flow: welcome, 404, protected-route redirects.                                                                                                                                                     |
+| `authenticated-owner`     | `signed-in.spec.ts`, `publish-social.spec.ts` (finish + post detail), `feed.spec.ts`, `exercise-library.spec.ts`, `routine-flow.spec.ts`, `live-workout.spec.ts`, `stats-with-data.spec.ts`, `measures-bodyweight-dedupe.spec.ts`. |
+| `authenticated-spectator` | `signed-in.spec.ts` (as spectator), `spectator-flow.spec.ts` (search, profile, follow, settings/theme, sign-out).                                                                                                                  |
+| `live`                    | `live.spec.ts` — one flow of three two-context realtime scenarios.                                                                                                                                                                 |
+| `staging-*`               | Mirrors of the four projects above (`staging-unauthenticated`, `staging-authenticated-owner`, `staging-authenticated-spectator`, `staging-live`) against the staging URL.                                                          |
+
+**Flow tests, not one test per assertion:** each spec file is a single
+test that signs in once and groups its scenarios with `test.step`.
+A test that only checks a subset of another flow is not useful — it
+re-pays sign-in and asset downloads for no extra coverage. Keep a
+spec as its own test only when it needs isolation a shared flow
+cannot provide (e.g. `measures-bodyweight-dedupe.spec.ts`, which
+publishes five back-dated workouts). When merging, preserve every
+assertion and respect ordering premises (e.g. "first-ever workout
+shows `-`" must run before any publish in the same flow), and clean
+up between steps (discard active workouts) since a fresh `signInAs`
+no longer wipes state between steps.
 
 Run one project at a time; do not run two Playwright invocations
 concurrently against the shared deployment — they will purge each
@@ -76,7 +88,15 @@ Sign in fresh per test
 with `signInAs(page, user)` from `e2e/helpers/auth.ts`
 (`clerk.signIn({ emailAddress })`) — **never** `storageState`: saved
 sessions expire mid-run, and `clerk.signIn` throws "already signed in"
-on a restored session.
+on a restored session. `signInAs` installs the cross-test asset
+cache first (`e2e/helpers/asset-cache.ts`): a `page.route` handler
+backed by a module-level Map keyed by URL, serving static content
+(JS/CSS/fonts/images, `/_next/static`) from memory in later tests
+instead of re-downloading from the CDN. Fresh contexts never share a
+browser HTTP cache, so this is what keeps staging runs from adding
+~10k CDN requests. Only 200 static responses are cached; documents
+and XHR/fetch (Clerk, Convex) always pass through. Unauthenticated
+tests install it directly via `installAssetCache(page)`.
 
 Setup ensures each user exists (create only when missing) and waits
 for the Convex user. Teardown wipes both users' Convex data but keeps

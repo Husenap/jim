@@ -106,29 +106,19 @@ const STAGING_BASE_URL =
 const isStagingRun = process.env.E2E_STAGING === "1";
 
 // Spec lists shared by each local project and its staging mirror.
+// One flow test per file (see docs/agent/playwright.md): each file
+// signs in once and groups its scenarios with test.step.
 const ownerTestMatch = [
-  /authenticated\.spec\.ts/,
-  /authenticated-routing\.spec\.ts/,
-  /owner\.spec\.ts/,
-  /owner-live\.spec\.ts/,
-  /supersets\.spec\.ts/,
-  /live-set-features\.spec\.ts/,
-  /stats-with-data\.spec\.ts/,
-  /console.spec\.ts/,
-  /routine-start\.spec\.ts/,
+  /signed-in\.spec\.ts/,
+  /publish-social\.spec\.ts/,
   /feed\.spec\.ts/,
-  /post-detail\.spec\.ts/,
   /exercise-library\.spec\.ts/,
-  /finish\.spec\.ts/,
+  /routine-flow\.spec\.ts/,
+  /live-workout\.spec\.ts/,
+  /stats-with-data\.spec\.ts/,
   /measures-bodyweight-dedupe\.spec\.ts/,
 ];
-const spectatorTestMatch = [
-  /authenticated\.spec\.ts/,
-  /spectator\.spec\.ts/,
-  /profile-extras\.spec\.ts/,
-  /settings-theme\.spec\.ts/,
-  /signout\.spec\.ts/,
-];
+const spectatorTestMatch = [/signed-in\.spec\.ts/, /spectator-flow\.spec\.ts/];
 const commonProjects = [
   {
     name: "setup",

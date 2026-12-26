@@ -1,5 +1,6 @@
 import { clerk } from "@clerk/testing/playwright";
 import type { Page } from "@playwright/test";
+import { installAssetCache } from "./asset-cache";
 import { resetTestUserData } from "./convex-purge";
 import { suppressClerkTeardownNoise } from "./clerk-noise";
 import type { TestUser } from "./env";
@@ -20,6 +21,9 @@ suppressClerkTeardownNoise();
  */
 export async function signInAs(page: Page, user: TestUser): Promise<void> {
   resetTestUserData(user.username);
+  // Before the first navigation, so the sign-in page's JS/CSS/fonts
+  // can be served from the cross-test asset cache (see asset-cache.ts).
+  await installAssetCache(page);
   await page.goto("/");
   await clerk.signIn({ page, emailAddress: user.email });
 }
