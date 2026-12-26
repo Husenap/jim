@@ -21,7 +21,16 @@ export function convexTest<Schema extends GenericEntSchema>(
   return baseConvexTest(schema, modules);
 }
 
-export const modules = import.meta.glob("./**/!(*.*.*)*.*s");
+// Negated patterns in an array: the old single-pattern extglob
+// `!(*.*.*)` matched nothing under Vite 8. `.d.ts` files must stay
+// out (they cannot be dynamically imported), and `*.test.ts` files
+// are test code, not function modules.
+export const modules = import.meta.glob([
+  "./**/*.ts",
+  "./**/*.js",
+  "!./**/*.d.ts",
+  "!./**/*.test.ts",
+]);
 
 // Use inside t.run() to get the ents `ctx.table` API.
 export async function runCtx(

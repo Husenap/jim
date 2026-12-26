@@ -8,7 +8,9 @@ change, in order.
 
 1. **Branch.** Fast-forward `dev`, then work on a new
    `feature/<feature>` branch. Never develop directly on `dev` or
-   `main`, never merge or push to either locally.
+   `main`, never merge or push to either locally. Whenever `dev` moves
+   underneath the feature, rebase the feature onto `dev` (never merge
+   `dev` into the feature) so the history stays linear.
 2. **Build and verify locally.** If backend code changed, sync with
    `pnpm exec convex dev` first. Then `pnpm verify` (typecheck +
    lint + format:check + unit tests) and `pnpm build`. For E2E
@@ -30,13 +32,20 @@ change, in order.
    Fix blocking findings (amend or add commits, force-push with
    `--force-with-lease`) and get a fresh review if the fix is
    substantive. Merge only when there are no blocking issues.
-6. **Merge only on explicit user instruction**, one PR at a time,
-   via the Forgejo API with `{"do": "merge"}` — never a local merge,
-   never `dev` → `main` (human-only, failsafe). Verify the PR state
-   and mergeability _before_ merging and stop on any error or
-   conflict instead of forcing it; verify the state again after.
-7. **Clean up.** Delete the feature branch (remote and local), then
-   fast-forward `dev`.
+6. **Merge only on explicit user instruction**, one PR at a time —
+   never a local merge. Feature PRs merge via the Forgejo API with
+   `{"Do": "squash"}`. The `dev` → `main` promotion is human-only
+   (failsafe): a human merges it in the hosting interface using the
+   fast-forward-only merge option — never via the API. Fast-forward-only
+   merge must be enabled in the repo's Merge Options. No new merge
+   commits, so `main` and `dev` always share identical history.
+   Verify the PR state and mergeability _before_ merging and stop on
+   any error or conflict instead of forcing it; verify the state
+   again after.
+7. **Clean up.** Auto-delete of the source branch is off, so delete
+   the feature branch manually (remote and local), then fast-forward
+   `dev`. Feature PRs only — a promotion's source is `dev`, which is
+   never deleted.
 8. **Post-merge staging.** When the change affects the application
    or the E2E suite itself: wait 3 minutes for the staging deploy to
    propagate, then run the full `pnpm test:e2e:staging` once and

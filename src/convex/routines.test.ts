@@ -127,3 +127,37 @@ test("routines.custom returns the caller's routines with resolved exercises", as
   });
   expect(userId).toBeTruthy();
 });
+
+test("routines.get/custom drop exercise ids whose document no longer exists", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const squat = await seedExercise(t, { name: "Squat" });
+  const routineId = await asUser(t, "clerk-alice").mutation(
+    api.routines.create,
+    {
+      name: "Push Day",
+      exercises: [bench, squat],
+      exercisesData: [{}, {}],
+    },
+  );
+
+  // Dangling id: routines.exercises is a plain id array with no
+  // existence check, so a deleted exercise leaves a stale reference.
+  await t.run(async (ctx) => {
+    await ctx.db.delete("exercises", squat);
+  });
+
+  const routine = await asUser(t, "clerk-alice").query(api.routines.get, {
+    routineId,
+  });
+  expect(routine.exercises).toHaveLength(1);
+  expect(routine.exercises[0]).toMatchObject({ name: "Bench Press" });
+
+  const routines = await asUser(t, "clerk-alice").query(
+    api.routines.custom,
+    {},
+  );
+  expect(routines).toHaveLength(1);
+  expect(routines[0]?.exercises).toHaveLength(1);
+});

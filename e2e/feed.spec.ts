@@ -99,12 +99,17 @@ test("feed tabs, follow visibility and infinite scroll", async ({
 
       // Infinite scroll: the oldest post (titles[0]) is on page two.
       // Wheel down repeatedly (real scroll events for the InView
-      // sentinel) and poll until it appears.
+      // sentinel) and poll until it appears. Also scroll to the very
+      // bottom programmatically so the sentinel is reached even if a
+      // wheel event is swallowed (hover target, scroll chaining).
       await expect
         .poll(
           async () => {
             await spectator.mouse.move(640, 400);
             await spectator.mouse.wheel(0, 3000);
+            await spectator.evaluate(() =>
+              window.scrollTo(0, document.body.scrollHeight),
+            );
             await spectator.waitForTimeout(400);
             return await spectator
               .getByRole("heading", { name: titles[0] })
