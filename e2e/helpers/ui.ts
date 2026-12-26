@@ -76,7 +76,20 @@ export async function fillSetValue(
   const col = await columnIndex(table, header);
   const input = setCellInput(setRow(table, rowIndex), col);
   await expect(input).toBeEnabled({ timeout: 10_000 });
-  await input.fill(value);
+  if (value === "") {
+    // `input.fill("")` does not clear this controlled HeroUI input
+    // (the DOM value stays put); keyboard select-all + Backspace
+    // does, and the clear survives the blur commit.
+    await input.click();
+    await input.press("ControlOrMeta+A");
+    await input.press("Backspace");
+  } else {
+    await input.fill(value);
+  }
+  // Wait for React to commit the new value before blurring:
+  // DebouncedInput's blur handler closes over `inputValue`, so
+  // blurring before the re-render commits the stale previous value.
+  await expect(input).toHaveValue(value, { timeout: 10_000 });
   await input.blur();
 }
 
