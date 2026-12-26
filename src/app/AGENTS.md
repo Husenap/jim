@@ -14,7 +14,10 @@ setup at the repo root.
   (the DSN-hash path is otherwise an unprotected route, so signed-in users would
   get a 307 to `/profile` and the envelope would be lost). The bypass is
   content-type-only by design: the SDK's Vercel rewrite is `/:path*` gated
-  only on that header, since the DSN-hash path is arbitrary.
+  only on that header, since the DSN-hash path is arbitrary. The proxy
+  check lowercases the header value, but the rewrite matches the exact
+  lowercase value (which Sentry sends), so a mixed-case envelope passes
+  the proxy yet 404s downstream — the lowercasing is defensive only.
   Signed-in users hitting any unprotected route are redirected to `/profile` (only
   `pathname` is overwritten, so the query string survives), so `/` is effectively
   signed-out-only. A new member-area route must be added to the protected matcher or
@@ -98,8 +101,10 @@ setup at the repo root.
   sourcemaps deleted after upload, `silent: !process.env.CI`). Tunneling uses the
   v11 API: `tunnel: true` in the client init + `serveTunnelIntegration()` in the
   server and edge inits (no `tunnelRoute`, which is deprecated and removed in v12);
-  on Vercel builds `withSentryConfig` generates the `/sentry-tunnel` route and
-  envelope rewrite itself. Builds need `SENTRY_AUTH_TOKEN`
+  `src/app/sentry-tunnel/route.ts` is our own tunnel route (explicit
+  `allowedDsns`, so it does not depend on `getClient()` state in the isolated
+  Vercel function, unlike the generated handler) and `withSentryConfig` adds
+  the envelope rewrite to it on Vercel builds. Builds need `SENTRY_AUTH_TOKEN`
   from gitignored `.env.sentry-build-plugin` — never
   commit it. The `sentry mcp` server (project `opencode.jsonc`) can look
   up errors on the `jim` project — see `docs/agent/playwright.md`

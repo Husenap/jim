@@ -15,9 +15,9 @@ export default clerkMiddleware(async (auth, req) => {
   // users would otherwise get a 307 to /profile and the envelope lost.
   // The SDK's Vercel rewrite itself is `/:path*` gated only on this
   // content-type (the DSN-hash path is arbitrary, so no path scoping is
-  // possible); mirror that exactly. Lowercase here so the proxy itself is
-  // not a case-sensitive link (the SDK rewrite matches the exact value,
-  // which Sentry sends lowercase).
+  // possible); mirror the gating. Lowercase here so the proxy itself is
+  // not an additional case-sensitive link — the SDK rewrite matches the
+  // exact lowercase value, which is what Sentry sends.
   if (
     req.method === "POST" &&
     req.headers
