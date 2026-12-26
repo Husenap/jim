@@ -1,6 +1,6 @@
 "use client";
 
-import { SignInButton } from "@clerk/clerk-react";
+import { SignInButton } from "@clerk/react";
 import { Button } from "@heroui/react";
 import { LogIn } from "lucide-react";
 

@@ -28,6 +28,21 @@ Sentry.init({
 
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
   debug: false,
+
+  // v11 collects everything by default; keep the v10 (unset sendDefaultPii)
+  // baseline so the upgrade does not silently expand PII collection.
+  dataCollection: {
+    userInfo: false,
+    cookies: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
+    httpHeaders: {
+      request: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
+      response: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
+    },
+    httpBodies: [],
+    urlQueryParams: { deny: ["forwarded", "-ip", "remote-", "via", "-user"] },
+    genAI: { inputs: false, outputs: false },
+    databaseQueryData: false,
+  },
 });
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

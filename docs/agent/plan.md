@@ -12,30 +12,29 @@ branching/PR rules, verification order, and Forgejo procedure live in the root
   #65, #71, #73, #83, #91, #93) + 44 filed from the test/quirks audit
   (#106–#150, minus #111, closed as subsumed by #106). Cross-linked both ways
   where related-but-distinct; see the issues themselves for the link notes.
-- **Test suite**: 124 tests (81 Convex backend + 43 shared utils, via
+- **Test suite**: 146 tests (81 Convex backend + 65 shared utils, via
   `convex-test` + Vitest; `pnpm verify` includes `vitest run`). The test files
   are already format-clean, so the #150 reformat does not churn them.
 - **Current installed versions** (registry "latest" re-verified 2026-12-26 —
-  U2 targets confirmed current; re-verify at implementation time, versions
-  move):
+  Phase 3 targets landed; re-verify at implementation time, versions move):
 
-  | Package                                          | Installed                    | Latest then                  |
-  | ------------------------------------------------ | ---------------------------- | ---------------------------- |
-  | `convex`                                         | 1.52.0                       | 1.52.0                       |
-  | `convex-ents`                                    | 0.21.0                       | 0.21.0                       |
-  | `convex-helpers`                                 | 0.1.140                      | 0.1.140                      |
-  | `convex-test`                                    | 0.0.76                       | 0.0.76                       |
-  | `vitest` / `vite`                                | 5.1.2 / 8.4.6                | 5.1.2 / 8.4.6                |
-  | `@edge-runtime/vm` / `@vitest/coverage-v8`       | 5.0.0 / 5.1.2                | 5.0.0 / 5.1.2                |
-  | `next`                                           | 16.0.10                      | 16.5.3                       |
-  | `react` / `react-dom`                            | 19.2.3                       | 19.3.1                       |
-  | `@heroui/react`                                  | 2.8.5 (v2)                   | 3.2.9 (v3)                   |
-  | `@clerk/nextjs` / `@clerk/clerk-react`           | 6.36.0 / 5.58.0              | 7.15.3 / 5.61.3              |
-  | `@sentry/nextjs`                                 | 10.20.0                      | 11.29.0                      |
-  | `postcss` / `tailwindcss`                        | 8.4.49 / 4.1.14              | 8.5.35 / 4.3.5               |
-  | `typescript` / `@typescript/native-preview`      | 5.7.2 / 7.0.0-dev.20251230.1 | 7.1.2 / 7.0.0-dev.20260707.2 |
-  | `import-in-the-middle` / `require-in-the-middle` | 1.15.0 / 7.5.2               | 3.7.2 / 8.0.1                |
-  | `eslint`                                         | 9.x                          | 10.17.0                      |
+  | Package                                                           | Installed                         | Latest then                       |
+  | ----------------------------------------------------------------- | --------------------------------- | --------------------------------- |
+  | `convex`                                                          | 1.52.0                            | 1.52.0                            |
+  | `convex-ents`                                                     | 0.21.0                            | 0.21.0                            |
+  | `convex-helpers`                                                  | 0.1.140                           | 0.1.140                           |
+  | `convex-test`                                                     | 0.0.76                            | 0.0.76                            |
+  | `vitest` / `vite`                                                 | 5.1.2 / 8.4.6                     | 5.1.2 / 8.4.6                     |
+  | `@edge-runtime/vm` / `@vitest/coverage-v8`                        | 5.0.0 / 5.1.2                     | 5.0.0 / 5.1.2                     |
+  | `next`                                                            | 16.5.3                            | 16.5.3                            |
+  | `react` / `react-dom`                                             | 19.3.1                            | 19.3.1                            |
+  | `@heroui/react`                                                   | 2.8.5 (v2)                        | 3.2.9 (v3)                        |
+  | `@clerk/nextjs` / `@clerk/react` / `@clerk/backend` / `@clerk/ui` | 7.15.3 / 6.22.4 / 3.41.0 / 1.48.0 | 7.15.3 / 6.22.4 / 3.41.0 / 1.48.0 |
+  | `@sentry/nextjs`                                                  | 11.29.0                           | 11.29.0                           |
+  | `postcss` / `tailwindcss`                                         | 8.4.49 / 4.1.14                   | 8.5.35 / 4.3.5                    |
+  | `typescript` / `@typescript/native-preview`                       | 5.7.2 / 7.0.0-dev.20251230.1      | 7.1.2 / 7.0.0-dev.20260707.2      |
+  | `import-in-the-middle` / `require-in-the-middle`                  | 1.15.0 / 7.5.2                    | 3.7.2 / 8.0.1                     |
+  | `eslint`                                                          | 9.x                               | 10.17.0                           |
 
 ## Principle
 
@@ -52,7 +51,7 @@ and the full gate (tests, `pnpm verify`, `convex dev --once` with a reviewed
 | **0** | **#150** — run `pnpm format` once, commit the result | ✅ Done (Dec 2026). Standalone branch; no code changes. `pnpm verify` green from then on.                                                                                                                                                                                                                                                                                                                                                 |     |
 | **1** | **U1: Convex stack** (one umbrella issue)            | ✅ Done (Dec 2026, PR #177; umbrella #176). `convex` → 1.52.0, `convex-ents` → 0.21.0, `convex-helpers` → 0.1.140, `convex-test` → 0.0.76. Stage it: ents-only probe first (`convex-ents@0.21.0` peers `convex ^1.31.3`), then convex+helpers+convex-test together. Forcing chains: `convex-test@0.0.76` needs `convex ^1.46.0`; `convex-helpers@0.1.140` needs `convex ^1.49.0`. Watch codegen, `"use node"` actions, Clerk auth config. |
 | **2** | **U2: Test toolchain**                               | ✅ Done (Dec 2026, PR #180; umbrella #179). `vitest` → 5.1.2, `vite` → 8.4.6, `@edge-runtime/vm` → 5.0.0, coverage → 5.1.2. After U1 to isolate variables. #126 re-checked: the nested `ctx.runQuery` now inherits test identity under `convex-test@0.0.76`, so the duplicate-workout guard fires and its test pins that message.                                                                                                         |
-| **3** | **U4 then U5: Frontend platform**                    | `next` → 16.5.3, `react`/`react-dom` → 19.3.1 first; then `@clerk/nextjs` → 7.15.3 + `@sentry/nextjs` → 11.29.0 separately (Clerk 7's peer list is picky about exact Next/React patch lines).                                                                                                                                                                                                                                             |
+| **3** | **U4 then U5: Frontend platform**                    | ✅ Done (Dec 2026; umbrella #189, U4 #190, U5a Clerk #191, U5b Sentry #192; follow-up #193 for the `createRouteMatcher` → per-resource `auth.protect()` migration). Three upgrade commits, one per stage, full gate after each. Clerk Core 3 dropped `@clerk/clerk-react` for `@clerk/react` + `@clerk/ui/themes` (`baseTheme` → `theme`); Sentry 11 added the v10-baseline `dataCollection` to all three configs. PR #194.               |
 | **4** | **P0 backend fixes** (on the new stack)              | #109, #110, #106, #112, #114, #119, #120, #121, #122.                                                                                                                                                                                                                                                                                                                                                                                     |
 | **5** | **U3: HeroUI v2 → v3**                               | `@heroui/react` → 3.2.9, breaking rewrite. Research via the v3 migration index (`docs/agent/external-docs.md`) before coding. Biggest single upgrade.                                                                                                                                                                                                                                                                                     |
 | **6** | **P1 frontend fixes** (on HeroUI v3)                 | #113, #128, #130, #131, #132, #133–#136, #138, #148, #149, plus #108/#115/#123/#124/#125.                                                                                                                                                                                                                                                                                                                                                 |

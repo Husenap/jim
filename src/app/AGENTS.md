@@ -20,17 +20,19 @@ setup at the repo root.
 - Provider order in `src/app/providers.tsx` — preserve it: `ThemeProvider`
   (next-themes, `attribute="class"`, system, `scriptProps={{ "data-cfasync": "false" }}`)
   → `ThemeWrappedProviders` (calls `useTheme()`, must sit inside `ThemeProvider`;
-  passes Clerk `appearance.baseTheme: dark` only when `resolvedTheme == "dark"`,
+  passes Clerk `appearance.theme: dark` (from `@clerk/ui/themes`) only when `resolvedTheme == "dark"`,
   loose `==`) → `HeroUIProvider` (`locale="en-GB"`, `className="h-full min-h-full"`)
   → `ToastProvider` (direct child of `HeroUIProvider`, outside auth/Convex) →
-  `ClerkProvider` (`@clerk/clerk-react`) → `ConvexProviderWithClerk` (Clerk
+  `ClerkProvider` (`@clerk/react`) → `ConvexProviderWithClerk` (Clerk
   `useAuth`). The `ConvexReactClient` is a module-level singleton built from
   `NEXT_PUBLIC_CONVEX_URL as string` with no fallback — a missing env var crashes at
   import time. No `SignedIn`/`SignedOut` components anywhere — gating is in `proxy.ts`.
-- Clerk SDK split: client uses `@clerk/clerk-react`; server uses
-  `@clerk/nextjs/server` (`proxy.ts`, `utils/auth.ts`); the settings page uses
-  `@clerk/nextjs` (`useClerk`/`UserProfile`); `@clerk/backend` is type-only in
-  Convex; `@clerk/themes` provides the dark `baseTheme` in `providers.tsx`.
+- Clerk SDK split: client uses `@clerk/react` (Core 3; the old
+  `@clerk/clerk-react` is deprecated); server uses `@clerk/nextjs/server`
+  (`proxy.ts`, `utils/auth.ts`); the settings page uses `@clerk/nextjs`
+  (`useClerk`/`UserProfile`); `@clerk/backend` is type-only in Convex and used
+  by the Playwright tooling; `@clerk/ui/themes` provides the dark `theme` in
+  `providers.tsx`.
   The Convex auth config has a single provider with `applicationID: "convex"` and
   `domain` from `process.env.CLERK_JWT_ISSUER_DOMAIN` with no fallback.
 - Dynamic routes use the Next 16 pattern: `params: Promise<{ …: Id<"…"> }>` +
