@@ -34,7 +34,8 @@ pnpm verify            # typecheck + lint + format:check + vitest run
 ```
 
 - Scripts: `dev`/`build`/`start`, `typecheck`/`lint`/`format`/`format:check`/`verify`,
-  `test*` (Vitest), `test:e2e*` (Playwright). ESLint is flat config (`eslint.config.mjs`:
+  `test*` (Vitest), `test:e2e*` (Playwright). No `convex` script — use
+  `pnpm exec convex dev`. ESLint is flat config (`eslint.config.mjs`:
   `eslint-config-next/core-web-vitals` + `typescript` + `eslint-config-prettier`, ESLint 9
   pinned; ESLint 10 trips peer warnings). Ignores mirror `tsconfig.json` plus
   `pnpm-lock.yaml` in `.prettierignore`.

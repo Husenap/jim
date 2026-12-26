@@ -13,9 +13,17 @@ export default clerkMiddleware(async (auth, req) => {
   // Sentry tunnel envelope POSTs must reach the generated /sentry-tunnel
   // rewrite untouched: the DSN-hash path is unprotected, so signed-in
   // users would otherwise get a 307 to /profile and the envelope lost.
+  // The SDK's Vercel rewrite itself is `/:path*` gated only on this
+  // content-type (the DSN-hash path is arbitrary, so no path scoping is
+  // possible); mirror that exactly. Lowercase here so the proxy itself is
+  // not a case-sensitive link (the SDK rewrite matches the exact value,
+  // which Sentry sends lowercase).
   if (
     req.method === "POST" &&
-    req.headers.get("content-type")?.startsWith("application/x-sentry-envelope")
+    req.headers
+      .get("content-type")
+      ?.toLowerCase()
+      .startsWith("application/x-sentry-envelope")
   ) {
     return;
   }

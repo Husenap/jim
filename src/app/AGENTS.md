@@ -12,7 +12,9 @@ setup at the repo root.
   Sentry tunnel envelope POSTs bypass the proxy before any auth/redirect: the
   handler returns early for `POST` + `content-type: application/x-sentry-envelope`
   (the DSN-hash path is otherwise an unprotected route, so signed-in users would
-  get a 307 to `/profile` and the envelope would be lost).
+  get a 307 to `/profile` and the envelope would be lost). The bypass is
+  content-type-only by design: the SDK's Vercel rewrite is `/:path*` gated
+  only on that header, since the DSN-hash path is arbitrary.
   Signed-in users hitting any unprotected route are redirected to `/profile` (only
   `pathname` is overwritten, so the query string survives), so `/` is effectively
   signed-out-only. A new member-area route must be added to the protected matcher or
