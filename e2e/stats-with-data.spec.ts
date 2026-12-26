@@ -23,6 +23,12 @@ test("published workout appears in statistics, calendar and measures", async ({
   await page.goto("/profile/edit");
   await page.getByLabel("Bodyweight (hidden)").fill("80");
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  // updateProfile is fire-and-forget: wait until the query reflects
+  // the saved value (Save re-disables) before navigating, or the
+  // reload can race the mutation and read the old value.
+  await expect(
+    page.getByRole("button", { name: "Save", exact: true }),
+  ).toBeDisabled({ timeout: 20_000 });
   await page.goto("/profile/edit");
   await expect(page.getByLabel("Bodyweight (hidden)")).toHaveValue("80", {
     timeout: 20_000,
