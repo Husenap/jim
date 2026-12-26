@@ -14,7 +14,7 @@ test("signed-in visit to / redirects to /profile", async ({ page }) => {
   });
 });
 
-// TODO: malformed ids crash instead of reaching the graceful
+// TODO (#157): malformed ids crash instead of reaching the graceful
 // "Failed to get workout details!" state in post-details.tsx — the
 // `details` query takes `v.id("workouts")`, so argument validation
 // throws before the handler can return null. Fix by validating the

@@ -83,7 +83,10 @@ test("measurements.bodyweight returns date and bodyweight pairs", async () => {
   ).toEqual([{ date: 1_000, bodyweight: 80 }]);
 });
 
-test("measurements.setsPerMuscle counts every set, including undone ones", async () => {
+// The title below is the query's behaviour; workouts.create filters
+// undone sets out of the snapshot, so through the public API only
+// done sets are observable (see the TODO in the body).
+test("measurements.setsPerMuscle counts sets with no done filter in the query", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });
   const bench = await seedExercise(t, { name: "Bench Press" });

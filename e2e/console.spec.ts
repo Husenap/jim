@@ -19,7 +19,14 @@ test("main surfaces load without page or console errors", async ({ page }) => {
     if (msg.type() !== "error") return;
     const text = msg.text();
     if (
-      text.includes("[Clerk Testing]") ||
+      // Only the Clerk teardown signatures suppressed in
+      // helpers/clerk-noise.ts; FAPI status errors and sign-in
+      // throws must still fail this spec.
+      (text.startsWith("[Clerk Testing] FAPI request failed after") &&
+        (text.includes("route.fetch: Test ended") ||
+          text.includes(
+            "route.fetch: Target page, context or browser has been closed",
+          ))) ||
       text.includes("Sentry") ||
       text.includes("favicon") ||
       // Resource-load failures are attributed by URL in the
