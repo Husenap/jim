@@ -2,7 +2,7 @@ import { internalMutation, mutation, query } from "@/convex/functions";
 import { removeOrReturn } from "@/convex/immutableExercises";
 import { sendNotification } from "@/convex/notifications";
 import { Ent, MutationCtx, QueryCtx } from "@/convex/types";
-import { UserJSON } from "@clerk/backend";
+import type { UserJSON } from "@clerk/backend";
 import { v, Validator } from "convex/values";
 
 export const current = query({
