@@ -1,11 +1,15 @@
 import { clerk, clerkSetup } from "@clerk/testing/playwright";
 import { expect, test as setup } from "@playwright/test";
+import { suppressClerkTeardownNoise } from "./helpers/clerk-noise";
 import { loadEnv, TEST_USERS } from "./helpers/env";
 import {
   ensureTestUser,
   sweepStaleE2EUsers,
   waitForConvexUser,
 } from "./helpers/test-users";
+
+// Same Clerk FAPI teardown-noise suppression as helpers/auth.ts.
+suppressClerkTeardownNoise();
 
 // Project-based setup (not a function-based globalSetup): `clerkSetup()`
 // sets CLERK_FAPI / CLERK_TESTING_TOKEN in this worker's process.env, and

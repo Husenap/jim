@@ -82,6 +82,20 @@ Setup ensures each user exists (create only when missing) and waits
 for the Convex user. Teardown wipes both users' Convex data but keeps
 the accounts for the next run.
 
+**Clerk FAPI teardown noise is suppressed:** `clerk.signIn`
+registers a `browserContext.route()` interceptor for every
+`https://<fapi>/v1/*` call that re-fetches each request, up to 4
+attempts on any throw. When a test ends while clerk-js still has a
+background FAPI call in flight (usually a `/tokens/convex` refresh),
+Playwright closes the page/context and `route.fetch` rejects with
+"Test ended" / "has been closed"; the interceptor cannot tell
+teardown apart from a transient error and warns after exhausting
+its retries. `e2e/helpers/clerk-noise.ts` (installed from
+`helpers/auth.ts` and `global.setup.ts`) drops exactly those two
+signatures and nothing else. If a `failed with status …` line
+(429/502/503/504) or a `clerk.signIn` throw ever appears, that is a
+real FAPI failure — investigate it.
+
 **Per-test isolation (required):** `signInAs` first wipes the user's
 Convex data via the internal `resetTestUserData` mutation (same
 cascade as the purge, but the user record is kept, and follow edges
