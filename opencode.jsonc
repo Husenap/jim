@@ -29,6 +29,12 @@
           "--isolated",
         ],
       },
+      // Sentry MCP (sentry CLI must be on PATH; uses its stored login or
+      // SENTRY_AUTH_TOKEN). See docs/agent/playwright.md.
+      "sentry": {
+        "type": "local",
+        "command": ["sentry", "mcp"],
+      },
     },
   },
   // Permissions (last matching rule wins; rules are checked in order).

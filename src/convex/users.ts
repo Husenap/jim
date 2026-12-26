@@ -91,7 +91,12 @@ export const followees = query({
 export const search = query({
   args: { search: v.string() },
   handler: async (ctx, { search }) => {
-    const user = await getCurrentUserOrThrow(ctx);
+    // Null-tolerant: on cold start the Clerk token can still be loading
+    // when this first runs, and a throw here crashes the page via
+    // useQuery. Return [] and let the subscription re-run once the
+    // identity is available.
+    const user = await getCurrentUser(ctx);
+    if (!user) return [];
 
     if (search === "") {
       return user.edge("followees").docs();

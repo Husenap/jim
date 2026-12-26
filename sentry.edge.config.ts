@@ -8,6 +8,9 @@ import * as Sentry from "@sentry/nextjs";
 Sentry.init({
   dsn: "https://15240545f1641e125eda40ca15a88c79@o4508831071469568.ingest.de.sentry.io/4508831081103440",
 
+  // Mirror the server config: forward browser envelopes via the tunnel.
+  integrations: [Sentry.serveTunnelIntegration()],
+
   // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
   tracesSampleRate: 1,
 

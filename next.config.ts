@@ -65,11 +65,10 @@ const sentryConfig = withSentryConfig(nextConfig, {
     enabled: true,
   },
 
-  // Route browser requests to Sentry through a Next.js rewrite to circumvent ad-blockers.
-  // This can increase your server load as well as your hosting bill.
-  // Note: Check that the configured route will not match with your Next.js middleware, otherwise reporting of client-
-  // side errors will fail.
-  tunnelRoute: "/monitoring",
+  // Sentry tunneling uses the current API instead: `tunnel: true` in
+  // instrumentation-client.ts + serveTunnelIntegration() in the server and
+  // edge configs. On Vercel builds, withSentryConfig generates the
+  // /sentry-tunnel route and envelope rewrite on its own; no tunnelRoute.
 
   // Hides source maps from generated client bundles
   sourcemaps: {

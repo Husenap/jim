@@ -58,9 +58,11 @@ new bug), **BLOCKED** (environment/account problem, not app behaviour),
 
 ## 1. Auth & routing — P0
 
-Proxy rules (`src/proxy.ts`): only `/monitoring(.*)` is public; `/home`,
+Proxy rules (`src/proxy.ts`): no route is explicitly public; `/home`,
 `/workout`, `/profile`, `/user`, `/post` require sign-in; a signed-in user
-visiting any other route is redirected to `/profile`.
+visiting any other route is redirected to `/profile`. Sentry tunnel
+envelope POSTs (`content-type: application/x-sentry-envelope`) bypass
+the proxy entirely, so they are never auth-redirected.
 
 - [x] **P0** Signed out: visiting `/` shows the welcome hero with Sign In. — E2E: `e2e/unauthenticated.spec.ts`
       No redirect loop.
@@ -77,9 +79,13 @@ visiting any other route is redirected to `/profile`.
 - [x] Deep link: copy a `/post/<id>` URL from Account A, open it signed — E2E: `e2e/post-detail.spec.ts`
       in as Account B — post loads (public to members).
 - [x] Deep link: copy `/user/<A-username>`; loads A's profile for B. — E2E: `e2e/authenticated.spec.ts`
-- [x] `/monitoring` (if reachable on staging) does not require sign-in and
-      does not crash. — E2E: `e2e/unauthenticated.spec.ts` (stays on the path
-      signed out; 404 page expected, no auth redirect)
+- [x] Unknown paths do not require sign-in and do not crash. — E2E:
+      `e2e/unauthenticated.spec.ts` (stays on the path signed out; 404 page
+      expected, no auth redirect)
+- [ ] Sentry tunnel: a signed-in browser's envelope POST to the DSN-hash
+      path is forwarded to Sentry, not 307-redirected to `/profile` and
+      not `500 Tunnel not configured`. Staging-only: a local build cannot
+      exercise the Vercel-generated tunnel route.
 - [ ] Invalid `/post/<garbage-id>` and `/user/<nonexistent>` show a — E2E: pinned #157/#129 (`e2e/authenticated-routing.spec.ts` — desired not-found state not yet implemented)
       not-found / empty state, not an infinite spinner or a crash.
 
@@ -449,7 +455,7 @@ them is tracked separately from this smoke run.
 | `/user/[username]`                                                                             | §5          |
 | `/workout`, `/workout/(routine)/create-routine`, `/workout/(routine)/edit-routine/[routineId]` | §7          |
 | `/workout/live/[workoutId]`                                                                    | §8, §9, §10 |
-| `/monitoring` (public)                                                                         | §1          |
+| `/<dsn-hash>` (Sentry tunnel)                                                                  | §1          |
 
 ### Convex exports → section
 
@@ -561,7 +567,7 @@ on one checkbox, #110). Remaining gaps:
   (`e2e/stats-with-data.spec.ts`); console/page-error watch list
   (`e2e/console.spec.ts`); System theme (`e2e/settings-theme.spec.ts`);
   search no-results, profile link/bodyweight + clear
-  (`e2e/spectator.spec.ts`); `/monitoring` public
+  (`e2e/spectator.spec.ts`); unknown-path non-redirect
   (`e2e/unauthenticated.spec.ts`).
 
 **Covered by the consolidation batch**

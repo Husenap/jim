@@ -68,9 +68,11 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   swallows misses to `null`; `userByExternalId` is private and uses throwing `getX`.
   `internalQuery` and `EntWriter` are exported but unused. Most mutations throw
   via `getCurrentUserOrThrow` (masked as an empty page only for `paginatedWorkouts`);
-  null-tolerant callers (`users.current`, `isFollower`/`isFollowee`,
+  null-tolerant callers (`users.current`, `users.search`, `isFollower`/`isFollowee`,
   `activeWorkouts.current`/`followees`, `routines.custom`, `exercises.custom`)
-  return `undefined`/`false`/`null`/`[]`.
+  return `undefined`/`false`/`null`/`[]`. `users.search` returns `[]` on a
+  missing identity so a cold-start query (before the Clerk token loads) does
+  not crash the page via `useQuery`.
 - Ownership-guard style varies: many mutations `throw new Error("You're not the owner!")`,
   others silently return, and several queries do no auth check at all. `proxy.ts`
   protects only Next routes — Convex functions are directly callable. Live

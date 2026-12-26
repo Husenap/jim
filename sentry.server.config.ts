@@ -7,6 +7,11 @@ import * as Sentry from "@sentry/nextjs";
 Sentry.init({
   dsn: "https://15240545f1641e125eda40ca15a88c79@o4508831071469568.ingest.de.sentry.io/4508831081103440",
 
+  // Forward browser envelopes sent via the client `tunnel: true` to Sentry.
+  // On Vercel the generated /sentry-tunnel route answers instead of the SDK
+  // (intercept defaults to false there), so no path option is needed here.
+  integrations: [Sentry.serveTunnelIntegration()],
+
   // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
   tracesSampleRate: 1,
 

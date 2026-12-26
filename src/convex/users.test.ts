@@ -247,11 +247,11 @@ test("users.search matches by name and username without returning the caller", a
   expect(byUsername.map((u) => u._id)).toEqual([bobId]);
 });
 
-test("users.search throws when unauthenticated", async () => {
+test("users.search returns [] when unauthenticated", async () => {
   const t = convexTest(schema, modules);
 
-  await expect(t.query(api.users.search, { search: "alice" })).rejects.toThrow(
-    "Can't get current user",
+  await expect(t.query(api.users.search, { search: "alice" })).resolves.toEqual(
+    [],
   );
 });
 

@@ -7,6 +7,10 @@ import * as Sentry from "@sentry/nextjs";
 Sentry.init({
   dsn: "https://15240545f1641e125eda40ca15a88c79@o4508831071469568.ingest.de.sentry.io/4508831081103440",
 
+  // Send envelopes through the server-side tunnel (serveTunnelIntegration)
+  // instead of directly to Sentry, so ad-blockers can't drop them.
+  tunnel: true,
+
   // Add optional integrations for additional features
   integrations: [
     Sentry.replayIntegration({
