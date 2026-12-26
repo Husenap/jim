@@ -35,6 +35,14 @@
         "type": "local",
         "command": ["sentry", "mcp"],
       },
+      // Vercel MCP (remote, OAuth). OpenCode snippet from
+      // https://vercel.com/docs/agent-resources/vercel-mcp#opencode,
+      // adapted to this file's `mcp.servers` v2 shape. Authenticate with
+      // `opencode mcp auth vercel` (or when OpenCode prompts on first use).
+      "vercel": {
+        "type": "remote",
+        "url": "https://mcp.vercel.com",
+      },
     },
   },
   // Permissions (last matching rule wins; rules are checked in order).
