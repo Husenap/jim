@@ -1,7 +1,7 @@
 "use client";
 
-import { ClerkProvider, useAuth } from "@clerk/clerk-react";
-import { dark } from "@clerk/themes";
+import { ClerkProvider, useAuth } from "@clerk/react";
+import { dark } from "@clerk/ui/themes";
 import { HeroUIProvider, ToastProvider } from "@heroui/react";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
@@ -20,7 +20,7 @@ function ThemeWrappedProviders({ children }: { children: React.ReactNode }) {
       <ClerkProvider
         publishableKey={process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY as string}
         appearance={{
-          baseTheme: resolvedTheme == "dark" ? dark : undefined,
+          theme: resolvedTheme == "dark" ? dark : undefined,
         }}
       >
         <ConvexProviderWithClerk useAuth={useAuth} client={convex}>

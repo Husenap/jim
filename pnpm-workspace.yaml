@@ -3,6 +3,7 @@ allowBuilds:
   "@heroui/shared-utils": true
   "@sentry/cli": true
   "@tailwindcss/oxide": true
+  core-js: false
   esbuild: true
   sharp: true
 publicHoistPattern:
