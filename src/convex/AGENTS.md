@@ -118,8 +118,10 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
 ## Domain invariants
 
 - `immutableExercises` is refcounted: use the plain helpers `createOrTake` /
-  `removeOrReturn` in `immutableExercises.ts`. `workouts.create` deliberately does
-  **not** decrement when deleting the source `activeWorkout` (the snapshot transfers).
+  `removeOrReturn` in `immutableExercises.ts`. `workouts.create` does **not**
+  decrement for exercises kept in the snapshot (the snapshot transfers the
+  reference), but exercises dropped for having no done sets are decremented
+  sequentially when the source `activeWorkout` is deleted.
   `pastExerciseSets` rows reference the same immutable ids but are never counted in
   `refCount` (its only read is `activeWorkouts.exercises` returning the latest
   row's `{sets, note}` as `previous`). Deleting later does decrement:

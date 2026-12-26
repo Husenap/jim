@@ -12,7 +12,7 @@ branching/PR rules, verification order, and Forgejo procedure live in the root
   #65, #71, #73, #83, #91, #93) + 44 filed from the test/quirks audit
   (#106–#150, minus #111, closed as subsumed by #106). Cross-linked both ways
   where related-but-distinct; see the issues themselves for the link notes.
-- **Test suite**: 117 tests (74 Convex backend + 43 shared utils, via
+- **Test suite**: 123 tests (80 Convex backend + 43 shared utils, via
   `convex-test` + Vitest; `pnpm verify` includes `vitest run`). The test files
   are already format-clean, so the #150 reformat does not churn them.
 - **Current installed versions** (registry "latest" checked 2026-12-25 —

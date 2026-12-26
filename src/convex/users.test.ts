@@ -327,6 +327,13 @@ test("resetTestUserData wipes an E2E user's data but keeps the user", async () =
   await asUser(t, "clerk-alice").mutation(api.workouts.toggleLike, {
     workoutId: bobWorkoutId,
   });
+  // Self-like: proves toggleLike accepts an own-workout like and the
+  // reset still succeeds. The liker edge cascades with the workout
+  // deletion, so the likedWorkouts cleanup loop never sees it; the
+  // final state is the same as without this like.
+  await asUser(t, "clerk-alice").mutation(api.workouts.toggleLike, {
+    workoutId: aliceWorkoutId,
+  });
   await asUser(t, "clerk-alice").mutation(api.comments.addComment, {
     text: "Alice on Bob's",
     workoutId: bobWorkoutId,

@@ -105,6 +105,41 @@ test("workouts.create drops exercises with no done sets entirely", async () => {
   const workouts = await collect(t, "workouts");
   expect(workouts).toHaveLength(1);
   expect(workouts[0]?.exercises).toEqual([]);
+  // The dropped exercise's reference is released when the active
+  // workout is deleted; no orphaned immutableExercises row remains.
+  expect(await collect(t, "immutableExercises")).toHaveLength(0);
+});
+
+test("workouts.create decrements a duplicated exercise dropped for no done sets", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const alice = asUser(t, "clerk-alice");
+  const activeWorkoutId = await startWithExercise(t, "clerk-alice", bench);
+  await alice.mutation(api.activeWorkouts.addExercise, {
+    workoutId: activeWorkoutId,
+    exerciseId: bench,
+  });
+  // Only the first occurrence gets a done set; the second is dropped.
+  await alice.mutation(api.activeWorkouts.updateSet, {
+    id: activeWorkoutId,
+    exerciseIndex: 0,
+    setIndex: 0,
+    setData: { reps: 10, weight: 60, done: true },
+  });
+  await alice.mutation(api.workouts.create, {
+    activeWorkoutId,
+    title: "Workout",
+    startTime: 1_000,
+    endTime: 2_000,
+  });
+
+  const workouts = await collect(t, "workouts");
+  expect(workouts).toHaveLength(1);
+  expect(workouts[0]?.exercises).toHaveLength(1);
+  const immutables = await collect(t, "immutableExercises");
+  expect(immutables).toHaveLength(1);
+  expect(immutables[0]?.refCount).toBe(1);
 });
 
 test("workouts.create records previous sets, patching instead of duplicating on repeat", async () => {
@@ -139,6 +174,39 @@ test("workouts.create transfers the immutableExercises refCount to the finished 
   await asUser(t, "clerk-alice").mutation(api.workouts.remove, {
     workoutId: finished._id,
   });
+  expect(await collect(t, "workouts")).toHaveLength(0);
+  expect(await collect(t, "immutableExercises")).toHaveLength(0);
+});
+
+test("workouts.remove decrements a duplicated exercise twice", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const alice = asUser(t, "clerk-alice");
+  const activeWorkoutId = await startWithExercise(t, "clerk-alice", bench);
+  await alice.mutation(api.activeWorkouts.addExercise, {
+    workoutId: activeWorkoutId,
+    exerciseId: bench,
+  });
+  for (const exerciseIndex of [0, 1]) {
+    await alice.mutation(api.activeWorkouts.updateSet, {
+      id: activeWorkoutId,
+      exerciseIndex,
+      setIndex: 0,
+      setData: { reps: 10, weight: 60, done: true },
+    });
+  }
+  await alice.mutation(api.workouts.create, {
+    activeWorkoutId,
+    title: "Workout",
+    startTime: 1_000,
+    endTime: 2_000,
+  });
+  const finished = (await collect(t, "workouts"))[0]!;
+  expect(finished.exercises).toHaveLength(2);
+
+  await alice.mutation(api.workouts.remove, { workoutId: finished._id });
+
   expect(await collect(t, "workouts")).toHaveLength(0);
   expect(await collect(t, "immutableExercises")).toHaveLength(0);
 });

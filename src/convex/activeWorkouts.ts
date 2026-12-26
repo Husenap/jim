@@ -72,9 +72,12 @@ export const remove = mutation({
   handler: async (ctx) => {
     const user = await getCurrentUserOrThrow(ctx);
     const activeWorkout = await user.edgeX("activeWorkout");
-    await Promise.all(
-      activeWorkout.exercises.map(async (e) => removeOrReturn(ctx, e.exercise)),
-    );
+    // Sequential: removeOrReturn reads then patches refCount, so
+    // concurrent calls for a duplicated exercise would both patch
+    // the same N-1 and leak one count.
+    for (const e of activeWorkout.exercises) {
+      await removeOrReturn(ctx, e.exercise);
+    }
     await ctx.table("activeWorkouts").getX(activeWorkout._id).delete();
   },
 });

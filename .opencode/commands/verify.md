@@ -9,7 +9,7 @@ Verify the current changes according to `AGENTS.md` ("Verification order").
    `pnpm exec convex dev`. Do **not** run it automatically: local dev
    targets the shared non-production Convex deployment, so it can affect
    other users. Ask the user to run it, or run it only if they confirm.
-3. Run `pnpm verify` (typecheck + lint + format:check). If it aborts on a
+3. Run `pnpm verify` (typecheck + lint + format:check + vitest run). If it aborts on a
    modules-dir purge prompt in a non-TTY shell, use `CI=true pnpm verify` or
    run the local binaries directly (`./node_modules/.bin/tsc --noEmit`,
    `./node_modules/.bin/eslint .`, `./node_modules/.bin/prettier --check .`).

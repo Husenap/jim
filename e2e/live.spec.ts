@@ -99,8 +99,8 @@ test("owner edits a set and the spectator sees it in realtime", async ({
 });
 
 /**
- * Non-follower direct URL (smoke §9): pin current behaviour — a
- * non-follower opening the live URL directly still gets the
+ * Non-follower direct URL (smoke §9): pin current behaviour (#110) —
+ * a non-follower opening the live URL directly still gets the
  * read-only spectate view (no Finish button, no edit access).
  * TODO: confirm this is the intended policy vs. blocking.
  */
@@ -140,10 +140,11 @@ test("non-follower opening the live URL gets read-only spectate view", async ({
     });
     if (await following.isVisible().catch(() => false)) {
       await following.click();
-      await expect(
-        spectator.getByRole("button", { name: "Follow", exact: true }),
-      ).toBeVisible({ timeout: 20_000 });
     }
+    // Re-prove the non-follower premise before opening the live URL.
+    await expect(
+      spectator.getByRole("button", { name: "Follow", exact: true }),
+    ).toBeVisible({ timeout: 20_000 });
 
     const workoutUrl = await startEmptyWorkout(owner);
     await addExercise(owner, "Bench Press (Barbell)", EXERCISE);
@@ -167,6 +168,18 @@ test("non-follower opening the live URL gets read-only spectate view", async ({
     await expect(
       spectator.getByRole("button", { name: "Add exercise" }),
     ).toHaveCount(0);
+    // Set inputs are read-only for spectators (KG is the third cell).
+    const spectatorInput = setTable(spectator, EXERCISE)
+      .getByRole("row")
+      .nth(1)
+      .locator(":scope > *")
+      .nth(2)
+      .locator("input");
+    await expect(spectatorInput)
+      .toBeDisabled()
+      .catch(async () => {
+        await expect(spectatorInput).toHaveAttribute("readonly", "");
+      });
 
     // Set is undone, so Finish is disabled; discard via the banner.
     await discardFromBanner(owner);

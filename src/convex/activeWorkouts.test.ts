@@ -373,6 +373,26 @@ test("activeWorkouts.remove deletes the workout and decrements every exercise re
   expect(await alice.query(api.activeWorkouts.current, {})).toBeNull();
 });
 
+test("activeWorkouts.remove decrements a duplicated exercise twice", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const workoutId = await startWorkout(t, "clerk-alice");
+  const alice = asUser(t, "clerk-alice");
+
+  await alice.mutation(api.activeWorkouts.addExercise, {
+    workoutId,
+    exerciseId: bench,
+  });
+  await alice.mutation(api.activeWorkouts.addExercise, {
+    workoutId,
+    exerciseId: bench,
+  });
+  await alice.mutation(api.activeWorkouts.remove, {});
+
+  expect(await collect(t, "immutableExercises")).toHaveLength(0);
+});
+
 test("activeWorkouts.updateSuperset groups two unsupersetted exercises", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });

@@ -13,18 +13,24 @@ test.beforeEach(async ({ page }) => {
 async function selectTheme(
   page: import("@playwright/test").Page,
   theme: "Light" | "Dark" | "System",
+  expectedDark: boolean,
 ) {
   const trigger = page.getByRole("button", { name: /Theme/ }).last();
   await expect(trigger).toBeVisible({ timeout: 20_000 });
+  let clicked = false;
   for (let attempt = 0; attempt < 3; attempt++) {
     await trigger.click();
     const option = page.getByRole("option", { name: theme, exact: true });
     if (await option.isVisible().catch(() => false)) {
       await option.click();
+      clicked = true;
       break;
     }
     await page.waitForTimeout(500);
   }
+  // Fail loudly if the option never landed: the app defaults to
+  // "system", so a dark-OS poll alone would pass without a click.
+  expect(clicked).toBe(true);
   await expect
     .poll(
       async () =>
@@ -32,7 +38,7 @@ async function selectTheme(
           document.documentElement.classList.contains("dark"),
         ),
     )
-    .toBe(theme === "Dark");
+    .toBe(expectedDark);
 }
 
 test("settings page loads and theme switches persist after reload", async ({
@@ -50,7 +56,7 @@ test("settings page loads and theme switches persist after reload", async ({
   // support in the browser; toggling it is out of scope for desktop).
   await expect(page.getByRole("switch")).toBeVisible({ timeout: 20_000 });
 
-  await selectTheme(page, "Dark");
+  await selectTheme(page, "Dark", true);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect
     .poll(
@@ -61,7 +67,7 @@ test("settings page loads and theme switches persist after reload", async ({
     )
     .toBe(true);
 
-  await selectTheme(page, "Light");
+  await selectTheme(page, "Light", false);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect
     .poll(
@@ -82,20 +88,9 @@ test("System theme follows the OS colour scheme", async ({ page }) => {
   test.setTimeout(120_000);
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/profile/settings", { waitUntil: "domcontentloaded" });
-  const trigger = page.getByRole("button", { name: /Theme/ }).last();
-  await expect(trigger).toBeVisible({ timeout: 20_000 });
-  for (let attempt = 0; attempt < 3; attempt++) {
-    await trigger.click();
-    const option = page.getByRole("option", { name: "System", exact: true });
-    if (await option.isVisible().catch(() => false)) {
-      await option.click();
-      break;
-    }
-    await page.waitForTimeout(500);
-  }
+  await selectTheme(page, "System", true);
   const isDark = () =>
     page.evaluate(() => document.documentElement.classList.contains("dark"));
-  await expect.poll(isDark).toBe(true);
   await page.emulateMedia({ colorScheme: "light" });
   await expect.poll(isDark).toBe(false);
 });

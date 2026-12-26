@@ -1,5 +1,5 @@
 import { api } from "@/convex/_generated/api";
-import { Doc } from "@/convex/_generated/dataModel";
+import { Doc, Id } from "@/convex/_generated/dataModel";
 import { mutation, query } from "@/convex/functions";
 import { removeOrReturn } from "@/convex/immutableExercises";
 import { sendNotification } from "@/convex/notifications";
@@ -87,6 +87,21 @@ export const create = mutation({
       }))
       .filter((e) => e.sets.length > 0);
 
+    // Exercises dropped above (no done sets) lose their reference when
+    // the active workout is deleted below; decrement sequentially so a
+    // duplicated exercise cannot read the same refCount twice.
+    const kept = new Map<Id<"immutableExercises">, number>();
+    for (const exercise of cleanExercises) {
+      kept.set(exercise.exercise, (kept.get(exercise.exercise) ?? 0) + 1);
+    }
+    for (const exercise of activeWorkout.exercises) {
+      if ((kept.get(exercise.exercise) ?? 0) > 0) {
+        kept.set(exercise.exercise, kept.get(exercise.exercise)! - 1);
+      } else {
+        await removeOrReturn(ctx, exercise.exercise);
+      }
+    }
+
     const newWorkout = await ctx.table("workouts").insert({
       title,
       description,
@@ -138,9 +153,10 @@ export const remove = mutation({
     const user = await getCurrentUserOrThrow(ctx);
     const workout = await ctx.table("workouts").getX(workoutId);
     if (user._id == workout.userId) {
-      await Promise.all(
-        workout.exercises.map(async (e) => removeOrReturn(ctx, e.exercise)),
-      );
+      // Sequential, for the same refCount reason as activeWorkouts.remove.
+      for (const e of workout.exercises) {
+        await removeOrReturn(ctx, e.exercise);
+      }
       await workout.delete();
     }
   },
