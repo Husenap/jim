@@ -16,10 +16,12 @@ issue. The credential-store pointer and least-privilege scopes live in the root
   state/mergeability before merging it, and stop on any error or conflict
   instead of forcing it.
 - Merge styles keep history linear (no merge commits): feature PRs use
-  `{"Do": "squash"}`; the promotion (human-only) uses
-  `{"Do": "fast-forward-only"}`, which needs fast-forward-only merge
-  enabled in the repo's Merge Options (admin setting). `Do` is
-  case-sensitive. Auto-delete of the source branch after merging is
+  `{"Do": "squash"}` via the API (see above); the promotion is merged
+  **only by a human in the hosting interface**, using the
+  fast-forward-only merge option — never via the API, even though its
+  API form is `{"Do": "fast-forward-only"}`. Fast-forward-only merge
+  must be enabled in the repo's Merge Options (admin setting) for the
+  human to pick it. `Do` is case-sensitive. Auto-delete of the source branch after merging is
   off by design — agents delete feature branches explicitly, and it
   must never delete `dev` or `main` on a promotion.
 - Issues may be created/closed via the API when tasked; close only issues
