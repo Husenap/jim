@@ -133,6 +133,10 @@ export function useActiveWorkout({
       replaceExercise,
       removeExercise,
       setBodyweight,
+      isOwner,
+      volume,
+      finishedSets,
+      totalSets,
     ],
   );
 

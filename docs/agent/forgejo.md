@@ -1,0 +1,39 @@
+# Forgejo PR & issue procedure
+
+On-demand reference. Read before creating or merging a PR, or filing/closing an
+issue. The credential-store pointer and least-privilege scopes live in the root
+`AGENTS.md` ("Forgejo API"); the `dev` → `main` merge failsafe lives in its
+"Branching & deployment flow" section.
+
+- Creating PRs via the API is fine when tasked: feature PRs use `base: dev`;
+  the `dev` → `main` promotion PR is opened only after staging passes.
+  Put `Closes #<issue>` in the PR body only when the PR actually resolves
+  that issue (Forgejo closes it on merge); never invent issue links.
+- Merging via the API (`POST .../pulls/{index}/merge`) is allowed only on
+  explicit user instruction, never autonomously — and **never** for a PR
+  with `base: main` (the `dev` → `main` promotion; see the failsafe rule
+  above). Merge one PR at a time in the agreed order, verify each PR's
+  state/mergeability before merging it, and stop on any error or conflict
+  instead of forcing it.
+- Issues may be created/closed via the API when tasked; close only issues
+  that are actually resolved.
+- Every issue must carry at least one label — never file an unlabelled
+  issue. Pass `labels` (by name) in the create request; to fix one
+  afterwards, `POST .../issues/{index}/labels` with `{"labels": [...]}`.
+  The full set (repo labels page: `GET .../labels`):
+
+  | Label              | Use for                                                                   |
+  | ------------------ | ------------------------------------------------------------------------- |
+  | `bug`              | Something isn't working (incl. pinned behaviours in the E2E suite).       |
+  | `enhancement`      | New feature or request.                                                   |
+  | `documentation`    | Improvements or additions to documentation (not code behaviour).          |
+  | `duplicate`        | Already covered by another issue — link it in the body and close.         |
+  | `wontfix`          | Decided not to be worked on.                                              |
+  | `invalid`          | Not a bug / not actionable as filed.                                      |
+  | `question`         | Needs further information before it can be acted on.                      |
+  | `help wanted`      | Extra attention needed (e.g. blocked on the user or an external service). |
+  | `good first issue` | Suitable for a newcomer.                                                  |
+
+  Combine when they fit (e.g. `bug` + `documentation` for a wrong doc
+  describing broken behaviour); don't default everything to `bug` or
+  `enhancement`.

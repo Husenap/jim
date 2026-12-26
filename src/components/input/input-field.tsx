@@ -1,8 +1,7 @@
-import { Input, InputProps, Textarea, TextAreaProps } from "@heroui/react";
+import { Input, InputProps, Textarea } from "@heroui/react";
 import { useControlledState } from "@react-stately/utils";
 import { Ref, useCallback } from "react";
 
-type As<Props = any> = React.ElementType<Props>;
 export interface InputFieldProps extends Omit<InputProps, "ref"> {
   numberOnly?: boolean;
   allowDecimals?: boolean;
@@ -62,7 +61,6 @@ export default function InputField(props: InputFieldProps) {
       />
     );
   } else {
-    const r = ref as Ref<HTMLInputElement>;
     return (
       <Input
         {...otherProps}

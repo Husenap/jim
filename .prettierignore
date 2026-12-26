@@ -1,0 +1,7 @@
+.next/
+node_modules/
+out/
+build/
+coverage/
+pnpm-lock.yaml
+src/convex/_generated/**

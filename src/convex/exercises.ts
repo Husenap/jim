@@ -1,12 +1,16 @@
 import { mutation, query } from "@/convex/functions";
-import { EquipmentValidator, ExerciseTypeValidator, WeightedMuscleGroupValidator } from "@/convex/schema";
+import {
+  EquipmentValidator,
+  ExerciseTypeValidator,
+  WeightedMuscleGroupValidator,
+} from "@/convex/schema";
 import { getCurrentUser, getCurrentUserOrThrow } from "@/convex/users";
 import { v } from "convex/values";
 
 export const builtin = query({
   args: {},
   handler: async (ctx) => {
-    return ctx.table("exercises", "ownerId", q => q.eq("ownerId", undefined));
+    return ctx.table("exercises", "ownerId", (q) => q.eq("ownerId", undefined));
   },
 });
 
@@ -28,7 +32,10 @@ export const create = mutation({
     exerciseType: ExerciseTypeValidator,
     bodyweightFactor: v.optional(v.number()),
   },
-  handler: async (ctx, { name, equipment, muscleGroups, exerciseType, bodyweightFactor }) => {
+  handler: async (
+    ctx,
+    { name, equipment, muscleGroups, exerciseType, bodyweightFactor },
+  ) => {
     const user = await getCurrentUserOrThrow(ctx);
     return ctx.table("exercises").insert({
       name,
@@ -36,7 +43,7 @@ export const create = mutation({
       muscleGroups,
       ownerId: user._id,
       exerciseType,
-      bodyweightFactor
+      bodyweightFactor,
     });
-  }
-})
+  },
+});

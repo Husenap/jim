@@ -1,16 +1,8 @@
 import { api } from "@/convex/_generated/api";
-import { Doc } from "@/convex/_generated/dataModel";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
 import { DateTime, Interval } from "luxon";
-import { Dispatch, SetStateAction, useMemo } from "react";
+import { useMemo } from "react";
 import _ from "underscore";
-type Setter<T> = Dispatch<SetStateAction<T>>;
-
-type ExerciseItem = {
-  exercise: Doc<"exercises">;
-  id: string;
-  superset?: number;
-};
 
 export function useCalendar() {
   const {

@@ -1,6 +1,7 @@
 import { internalMutation, mutation, query } from "@/convex/functions";
+import { removeOrReturn } from "@/convex/immutableExercises";
 import { sendNotification } from "@/convex/notifications";
-import { QueryCtx } from "@/convex/types";
+import { Ent, MutationCtx, QueryCtx } from "@/convex/types";
 import { UserJSON } from "@clerk/backend";
 import { v, Validator } from "convex/values";
 
@@ -169,6 +170,155 @@ export const deleteFromClerk = internalMutation({
         `Can't delete user, there is none for Clerk user ID: ${clerkUserId}`,
       );
     }
+  },
+});
+
+/** Delete every row owned by `user`, decrementing immutable-exercise refcounts. */
+async function purgeUserData(
+  ctx: MutationCtx,
+  user: Ent<"users">,
+): Promise<void> {
+  // Active workout first, decrementing immutable-exercise refcounts.
+  // Singular edge: resolves to null when there is no active workout
+  // (the common case), and errors from the cascade itself propagate
+  // instead of being swallowed by a catch-all.
+  const activeWorkout = await user.edge("activeWorkout");
+  if (activeWorkout) {
+    // Sequential: removeOrReturn reads then patches refCount, so
+    // concurrent calls for a duplicated exercise would both patch
+    // the same N-1 and leak one count.
+    for (const e of activeWorkout.exercises) {
+      await removeOrReturn(ctx, e.exercise);
+    }
+    await ctx.table("activeWorkouts").getX(activeWorkout._id).delete();
+  }
+
+  // Finished workouts: remove their comments (any author), decrement
+  // refcounts, then delete the workout. `.docs()` yields plain docs,
+  // so re-fetch as Ents when edge access is needed.
+  for (const workoutDoc of await ctx
+    .table("workouts", "userId", (q) => q.eq("userId", user._id))
+    .docs()) {
+    const workout = await ctx.table("workouts").getX(workoutDoc._id);
+    for (const comment of await workout.edge("comments").docs()) {
+      await ctx.table("comments").getX(comment._id).delete();
+    }
+    // Sequential, for the same refcount reason as above.
+    for (const e of workout.exercises) {
+      await removeOrReturn(ctx, e.exercise);
+    }
+    await workout.delete();
+  }
+
+  // Comments the user authored on other people's workouts.
+  for (const comment of await user.edge("comments").docs()) {
+    await ctx.table("comments").getX(comment._id).delete();
+  }
+
+  // Likes the user left on other people's workouts (stored on the
+  // workout side as `likers`), so a reset/purge leaves no dangling
+  // liker ids behind.
+  for (const liked of await user.edge("likedWorkouts").docs()) {
+    await ctx
+      .table("workouts")
+      .getX(liked._id)
+      .patch({ likers: { remove: [user._id] } });
+  }
+
+  for (const routine of await user.edge("routines").docs()) {
+    await ctx.table("routines").getX(routine._id).delete();
+  }
+  for (const exercise of await user.edge("exercises").docs()) {
+    await ctx.table("exercises").getX(exercise._id).delete();
+  }
+  for (const sickLeave of await user.edge("sickLeaves").docs()) {
+    await ctx.table("sickLeaves").getX(sickLeave._id).delete();
+  }
+  for (const past of await user.edge("pastExerciseSets").docs()) {
+    await ctx.table("pastExerciseSets").getX(past._id).delete();
+  }
+}
+
+/** Remove both directions of `user`'s follow edges. */
+async function clearFollowEdges(
+  ctx: MutationCtx,
+  user: Ent<"users">,
+): Promise<void> {
+  const followers = (await user.edge("followers").docs()).map((u) => u._id);
+  const followees = (await user.edge("followees").docs()).map((u) => u._id);
+  if (followers.length > 0) {
+    await ctx
+      .table("users")
+      .getX(user._id)
+      .patch({ followers: { remove: followers } });
+  }
+  if (followees.length > 0) {
+    await ctx
+      .table("users")
+      .getX(user._id)
+      .patch({ followees: { remove: followees } });
+  }
+}
+
+/**
+ * Safety allowlist for the E2E-only mutations below: they accept an
+ * arbitrary `username` and destroy data, so only usernames in the
+ * throwaway per-machine scheme (`e2e-owner-*` / `e2e-spectator-*`,
+ * see `e2e/helpers/env.ts`) may be targeted. Email overrides must
+ * keep one of these prefixes for the same reason.
+ */
+const TEST_USERNAME = /^e2e-(owner|spectator)-/;
+
+/**
+ * E2E-only: fully purge a throwaway test user's data, then the user
+ * record itself. Unlike `deleteFromClerk`, this decrements
+ * `immutableExercises` refcounts as it goes (a bare user-doc delete
+ * cascades the edge rows but leaves refcounts inflated). Invoke via
+ * `convex run internal.users.purgeTestUserData` from the Playwright
+ * sweep (internal functions are not callable from the HTTP API).
+ * No-op (returns false) for non-E2E usernames and unknown users.
+ */
+export const purgeTestUserData = internalMutation({
+  args: { username: v.string() },
+  async handler(ctx, { username }) {
+    if (!TEST_USERNAME.test(username)) return false;
+    const user = await userByUsername(ctx, username);
+    if (!user) return false;
+    await purgeUserData(ctx, user);
+    // Clear follow edges first so other users are not left with
+    // dangling `followees` entries pointing at the deleted doc.
+    await clearFollowEdges(ctx, user);
+    await ctx.table("users").getX(user._id).delete();
+    return true;
+  },
+});
+
+/**
+ * E2E-only: wipe a test user's data (workouts, routines, custom
+ * exercises, sick leaves, comments, follow edges) but keep the user
+ * record itself, so a fresh `signInAs` starts from a clean slate
+ * without waiting for a Clerk webhook to recreate the user. No-op
+ * (returns false) for non-E2E usernames and unknown users. Invoke
+ * via `convex run` from
+ * `e2e/helpers/auth.ts`.
+ */
+export const resetTestUserData = internalMutation({
+  args: { username: v.string() },
+  async handler(ctx, { username }) {
+    if (!TEST_USERNAME.test(username)) return false;
+    const user = await userByUsername(ctx, username);
+    if (!user) return false;
+    await purgeUserData(ctx, user);
+    await clearFollowEdges(ctx, user);
+    // Profile fields live on the user record itself, so purgeUserData
+    // leaves them behind; clear them too or the next signInAs inherits
+    // the previous test's bio/link/bodyweight (and a fill of the same
+    // value is a no-op that leaves Save disabled).
+    await ctx
+      .table("users")
+      .getX(user._id)
+      .patch({ bio: undefined, link: undefined, bodyweight: undefined });
+    return true;
   },
 });
 

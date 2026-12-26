@@ -61,37 +61,25 @@ function WorkoutDetails({
   const { activeWorkout, volume, finishedSets, totalSets } =
     useActiveWorkoutContext();
 
-  const [timeString, setTimeString] = useState(
-    humanReadableDuration({
-      startTime: startTime ?? activeWorkout?._creationTime,
-      endTime,
-    }),
-  );
+  // Tick only from the interval; derive the displayed duration during
+  // render from `now` so the effect never sets state synchronously.
+  // `endTime` (used by the finish form) takes precedence and never ticks.
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    setTimeString(
-      humanReadableDuration({
-        startTime: startTime ?? activeWorkout?._creationTime,
-        endTime,
-      }),
-    );
     if (disableAnimation) {
       return;
     }
-    const interval = setInterval(
-      () =>
-        setTimeString(
-          humanReadableDuration({
-            startTime: startTime ?? activeWorkout?._creationTime,
-            endTime,
-          }),
-        ),
-      1000,
-    );
+    const interval = setInterval(() => setNow(Date.now()), 1000);
     return () => {
       clearInterval(interval);
     };
-  }, [activeWorkout, startTime, endTime]);
+  }, [disableAnimation]);
+
+  const timeString = humanReadableDuration({
+    startTime: startTime ?? activeWorkout?._creationTime,
+    endTime: endTime ?? now,
+  });
 
   return (
     <div className="flex flex-row items-center py-3">
@@ -172,7 +160,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState(activeWorkout?.title ?? "Workout");
   const [description, setDescription] = useState("");
 
-  const [startTime, setStartTime] = useState<DateValue | null>(
+  const [startTime, setStartTime] = useState<DateValue | null>(() =>
     toLocalTimeZone(
       fromAbsolute(activeWorkout?._creationTime ?? Date.now(), "utc"),
     ),
@@ -180,14 +168,19 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
 
   const [timeDuration, setTimeDuration] = useState<TimeInputValue | null>(null);
 
+  // Snapshot of "now" captured on mount. The memos below were already
+  // cached by their dependencies, so Date.now() inside them only ran when
+  // those dependencies changed; using this snapshot preserves that.
+  const [now] = useState(() => Date.now());
+
   const createWorkout = useMutation(api.workouts.create);
 
   const finalStartTime = useMemo(() => {
     if (startTime) {
       return startTime.toDate("").getTime();
     }
-    return activeWorkout?._creationTime ?? Date.now();
-  }, [startTime, activeWorkout]);
+    return activeWorkout?._creationTime ?? now;
+  }, [startTime, activeWorkout, now]);
 
   const finalEndTime = useMemo(() => {
     if (timeDuration) {
@@ -199,10 +192,10 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
       );
     }
     if (startTime && activeWorkout) {
-      return finalStartTime + (Date.now() - activeWorkout._creationTime);
+      return finalStartTime + (now - activeWorkout._creationTime);
     }
-    return Date.now();
-  }, [finalStartTime, timeDuration, startTime, activeWorkout]);
+    return now;
+  }, [finalStartTime, timeDuration, startTime, activeWorkout, now]);
 
   const onSave = useCallback(async () => {
     if (activeWorkout) {
@@ -215,7 +208,15 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
       });
       replace("/profile");
     }
-  }, [activeWorkout, title, description, finalStartTime, finalEndTime]);
+  }, [
+    activeWorkout,
+    title,
+    description,
+    finalStartTime,
+    finalEndTime,
+    createWorkout,
+    replace,
+  ]);
 
   const removeDisclosure = useDisclosure();
   const removeActiveWorkout = useMutation(api.activeWorkouts.remove);
@@ -280,7 +281,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
           }
           granularity="second"
           minValue={parseDateTime("2020-01-01")}
-          maxValue={fromAbsolute(Date.now(), "utc")}
+          maxValue={fromAbsolute(now, "utc")}
         />
         <TimeInput
           label="Workout duration"

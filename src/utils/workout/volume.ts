@@ -2,17 +2,16 @@ import { ExerciseFieldsType, SetDataType } from "@/convex/schema";
 
 export default function calculateVolume(
   exercises?: {
-    exercise: ExerciseFieldsType,
-    sets: SetDataType[]
+    exercise: ExerciseFieldsType;
+    sets: SetDataType[];
   }[],
-  bodyweight?: number
+  bodyweight?: number,
 ): number {
   let volume = 0;
 
   if (!exercises) return volume;
 
   for (const { exercise, sets } of exercises) {
-
     const bw = (bodyweight ?? 0) * (exercise.bodyweightFactor ?? 1);
 
     for (const set of sets) {
@@ -40,4 +39,3 @@ export default function calculateVolume(
 
   return Math.round(volume * 100) / 100;
 }
-
