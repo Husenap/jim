@@ -66,7 +66,7 @@ export default function Live() {
             <>
               <ModalHeader>
                 {unauthorized
-                  ? "You don&apos;t have access to this workout"
+                  ? "You don't have access to this workout"
                   : "Something went wrong"}
               </ModalHeader>
               <ModalBody>
