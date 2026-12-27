@@ -73,12 +73,18 @@ change review its own work.
 1. **Open (or keep open) one promotion PR** with `head: dev`,
    `base: main`, only after staging passes (step 8). Read
    `docs/agent/forgejo.md` first. The PR stays open across rounds;
-   landing fixes on `dev` grows its diff automatically.
+   landing fixes on `dev` grows its diff automatically. Before
+   opening or reviewing, fetch and fast-forward both local `main`
+   and `dev` (`git fetch --all`, then check out each branch in turn
+   and run `git pull --ff-only`) and verify that
+   `git merge-base dev origin/main` equals the `origin/main` tip —
+   a stale or diverged local checkout can silently produce the
+   wrong diff range.
 2. **Independent review.** Spawn a fresh `reviewer` subagent
-   (read-only) with the promotion brief, the `main...dev` diff range,
-   and any prior findings. It reports findings ranked by severity
-   (blocker / should-fix / nit). Base the next step only on that
-   report plus fresh evidence — not on memory of earlier rounds.
+   (read-only) with the promotion brief, the `origin/main...dev`
+   diff range, and any prior findings. It reports findings ranked by
+   severity (blocker / should-fix / nit). Base the next step only on
+   that report plus fresh evidence — not on memory of earlier rounds.
 3. **Fix everything the reviewer reported, including nits.** Work on
    a new `feature/<fix>` branch cut from fast-forwarded `dev`. Never
    push fixes straight to `dev` or `main`, and never cherry-pick them
@@ -86,7 +92,8 @@ change review its own work.
    backend code changed, then `pnpm verify` and `pnpm build`.
 4. **Fix PR to `dev`.** Open a PR with `base: dev` describing each
    finding and its fix (opening rules, including before/after
-   screenshots for UI fixes, follow step 4 above). Give the fix PR
+   screenshots for UI fixes, follow the main list's step 4 above).
+   Give the fix PR
    its own fresh independent review, to the same standard as step 2.
    "Clean" means **zero findings of any severity**: if the review
    reports anything, amend the fix branch and get another fresh
@@ -96,11 +103,14 @@ change review its own work.
    the user's explicit instruction for that merge (see guardrails).
    Delete the fix branch (remote and local) afterwards and
    fast-forward local `dev`.
-5. **Re-stage, then re-enter at step 2.** After the fix PR lands on
+5. **Re-stage, then re-enter: step 2 on success, the fix phase on
+   failure.** After the fix PR lands on
    `dev`, re-run staging (step 8) if the change affects the
-   application or the E2E suite. A failed staging run sends the loop
-   back to step 3, not forward. Once staging passes (or is not
-   applicable), have a fresh independent reviewer review the
+   application or the E2E suite. A failed staging run re-enters the
+   fix phase — a feature branch and fix PR as in steps 3–4 — with
+   the staging failure itself as the trigger, not a reviewer finding.
+   Once staging passes (or is not applicable), have a fresh
+   independent reviewer review the
    promotion PR's current diff from scratch. Repeat steps 3–5 until
    the promotion review reports zero findings of any severity.
 6. **Hand off for the human merge.** When the promotion review is
