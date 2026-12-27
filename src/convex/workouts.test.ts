@@ -395,14 +395,28 @@ test("paginatedWorkouts with an explicit userId wins over discovery", async () =
   expect(page.page.map((p) => p.workout.title)).toEqual(["Carol's"]);
 });
 
-test("paginatedWorkouts throws when unauthenticated instead of returning a silent empty page", async () => {
+test("paginatedWorkouts returns a terminal empty page when unauthenticated (cold start)", async () => {
   const t = convexTest(schema, modules);
 
-  await expect(
-    t.query(api.workouts.paginatedWorkouts, {
-      paginationOpts: { numItems: 5, cursor: null },
-    }),
-  ).rejects.toThrow(/current user/i);
+  // The feed fires before the Clerk token loads; throwing surfaces as a
+  // console error. An isDone page ends pagination until the query
+  // re-runs authenticated instead of retrying forever on an empty page.
+  const page = await t.query(api.workouts.paginatedWorkouts, {
+    paginationOpts: { numItems: 5, cursor: null },
+  });
+
+  expect(page).toEqual({ page: [], isDone: true, continueCursor: "" });
+});
+
+test("paginatedWorkouts returns a terminal empty page when the user row is missing", async () => {
+  const t = convexTest(schema, modules);
+
+  const page = await asUser(t, "clerk-ghost").query(
+    api.workouts.paginatedWorkouts,
+    { paginationOpts: { numItems: 5, cursor: null } },
+  );
+
+  expect(page).toEqual({ page: [], isDone: true, continueCursor: "" });
 });
 
 test("paginatedWorkouts propagates a missing immutableExercises document instead of returning an empty page", async () => {

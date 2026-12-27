@@ -98,8 +98,13 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   `sets.length` with no `done` filter in the query and throws the whole query if
   one `immutableExercises` doc is gone). Don't add another unbounded `.docs()`/
   `edge()` query without a limit or pagination.
-  `paginatedWorkouts` lets errors (including auth failures) propagate, so the
-  feed errors instead of retrying forever on an empty page. An explicit `userId`
+  `paginatedWorkouts` returns a terminal empty page
+  (`{page: [], isDone: true, continueCursor: ""}`) when there is no current
+  user (cold start before the Clerk token loads, or an unsynced user row) —
+  throwing surfaced as a console error on every feed mount — while
+  paginate/extract errors still propagate instead of returning an
+  `isDone: false` empty page that `usePaginatedQuery` would retry forever.
+  An explicit `userId`
   wins over `discovery`; the default feed is followees _plus the requester_
   (`followees.push(user._id)`), while `discovery` is unfiltered — _all_ users'
   workouts, not followees-plus-discovery.

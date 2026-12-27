@@ -1,11 +1,15 @@
 import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
+import { Doc, Id } from "@/convex/_generated/dataModel";
 import { mutation, query } from "@/convex/functions";
 import { removeOrReturn } from "@/convex/immutableExercises";
 import { sendNotification } from "@/convex/notifications";
 import { Ent, QueryCtx } from "@/convex/types";
 import { getCurrentUser, getCurrentUserOrThrow } from "@/convex/users";
-import { FunctionReturnType, paginationOptsValidator } from "convex/server";
+import {
+  FunctionReturnType,
+  paginationOptsValidator,
+  PaginationResult,
+} from "convex/server";
 import { v } from "convex/values";
 
 async function extractWorkoutData(ctx: QueryCtx, workout: Ent<"workouts">) {
@@ -164,10 +168,24 @@ export const paginatedWorkouts = query({
     discovery: v.optional(v.boolean()),
     paginationOpts: paginationOptsValidator,
   },
-  // Errors (including auth failures) propagate: swallowing them into an
-  // empty, `isDone: false` page made `usePaginatedQuery` retry forever.
+  // A missing current user (cold start before the Clerk token loads, or a
+  // user row not yet synced) returns a terminal empty page: throwing
+  // surfaces as a console error on every feed mount, and an
+  // `isDone: false` empty page made `usePaginatedQuery` retry forever.
+  // Paginate/extract errors propagate (`getCurrentUser` itself swallows
+  // user-lookup errors into the empty page above).
   handler: async (ctx, { userId, paginationOpts, discovery }) => {
-    const user = await getCurrentUserOrThrow(ctx);
+    const user = await getCurrentUser(ctx);
+    if (!user) {
+      return {
+        page: [],
+        isDone: true,
+        continueCursor: "",
+      } satisfies PaginationResult<{
+        workout: Doc<"workouts">;
+        user: Doc<"users">;
+      }>;
+    }
 
     let results;
 
