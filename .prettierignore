@@ -3,5 +3,7 @@ node_modules/
 out/
 build/
 coverage/
+test-results/
+playwright-report/
 pnpm-lock.yaml
 src/convex/_generated/**
