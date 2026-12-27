@@ -43,13 +43,17 @@ export function useActiveWorkout({
   // suppression is time-boxed so a row that never lands surfaces the
   // error instead of spinning forever.
   // `null` when there is no error; otherwise the query's error message.
-  const [viewerWaitExpired, setViewerWaitExpired] = useState(false);
+  const [expiredWorkoutId, setExpiredWorkoutId] =
+    useState<Id<"activeWorkouts"> | null>(null);
+  // Keyed by workoutId: the provider is not remounted when navigating
+  // between live workouts, so the suppression window must re-arm per
+  // workout or a later first-query race would flash the modal.
   useEffect(() => {
-    const id = setTimeout(() => setViewerWaitExpired(true), 10_000);
+    const id = setTimeout(() => setExpiredWorkoutId(workoutId), 10_000);
     return () => clearTimeout(id);
-  }, []);
+  }, [workoutId]);
   const viewerUnknown =
-    !viewerWaitExpired &&
+    expiredWorkoutId !== workoutId &&
     (isAuthLoading || user === undefined || (isAuthenticated && user === null));
   const loadError = viewerUnknown
     ? null
