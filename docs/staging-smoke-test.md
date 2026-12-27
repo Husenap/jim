@@ -70,7 +70,7 @@ Auth rules: no route is explicitly public; `/home`, `/workout`, `/profile`,
 
 - [x] **P0** Signed out: visiting `/` shows the welcome hero with Sign In. — E2E: `e2e/unauthenticated.spec.ts`
       No redirect loop.
-- [ ] **P0** Signed out: directly opening `/home`, `/workout`, `/profile`, — E2E: partial (`e2e/unauthenticated.spec.ts` — redirect-away only; sign-in target and post-sign-in landing unasserted)
+- [ ] **P0** Signed out: directly opening `/home`, `/workout`, `/profile`, — E2E: partial (`e2e/unauthenticated.spec.ts` — `/home` asserts the sign-in target including `redirect_url` / Clerk accounts host; the other routes assert `pathname === "/sign-in"` only; post-sign-in landing unasserted)
       `/user/<anyone>`, `/post/<any>` each redirects to sign-in (Clerk),
       and after signing in lands somewhere sensible (not a 404).
 - [x] **P0** Signed in: opening `/` redirects to `/profile`. — E2E: `e2e/signed-in.spec.ts`

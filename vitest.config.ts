@@ -9,7 +9,11 @@ export default defineConfig({
   },
   test: {
     environment: "edge-runtime",
-    include: ["src/convex/**/*.test.ts", "src/utils/**/*.test.ts"],
+    include: [
+      "src/convex/**/*.test.ts",
+      "src/utils/**/*.test.ts",
+      "e2e/helpers/**/*.test.ts",
+    ],
     server: {
       deps: {
         inline: ["convex-test"],

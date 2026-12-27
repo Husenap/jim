@@ -282,7 +282,10 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
                 // the first edit, shifting the displayed day by one
                 // whenever the time was near midnight. ZonedDateTime
                 // carries its zone as `timeZone`; fall back to the
-                // local zone (never "utc") for zone-less values.
+                // local zone (never "utc") for zone-less values. In
+                // practice unreachable when seeded with a ZonedDateTime
+                // (the initial value above) — kept as a defensive
+                // guard only.
                 (v as { timeZone?: string } | undefined)?.timeZone ??
                   getLocalTimeZone(),
               ),

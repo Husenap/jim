@@ -64,7 +64,7 @@ function isCacheableRequest(
   );
 }
 
-function isCacheableResponse(headers: Record<string, string>): boolean {
+export function isCacheableResponse(headers: Record<string, string>): boolean {
   const cacheControl = headers["cache-control"] ?? "";
   if (/(?:^|,\s*)(?:no-store|no-cache|private)\b/i.test(cacheControl)) {
     return false;
