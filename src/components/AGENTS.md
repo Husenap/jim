@@ -38,7 +38,7 @@ dates and zones likewise. The local superset-cleanup copy in
 - Mutations: `useMutation` from `convex/react`, usually fire-and-forget with no
   `await`/`try`/`catch`. Only two call sites use `addToast({ color: "danger" })` on
   failure (`workout/page-client.tsx`, `routine-editor.tsx`). Optimistic updates via
-  `.withOptimisticUpdate(localStore…)` exist in only three places and must match the
+  `.withOptimisticUpdate(localStore…)` exist in only three files (seven sites) and must match the
   exact query + args — `use-active-workout.ts`'s `removeExercise`/`setBodyweight`
   deliberately translate mutation `{workoutId}` to query `{id: workoutId}` in the
   updater (correct re-keying; `if (exercises)` guards silently skip the patch on a
@@ -47,9 +47,9 @@ dates and zones likewise. The local superset-cleanup copy in
   `paginatedWorkouts` branch and silently no-ops, and `if (!currentUser) return`
   skips the patch while `users.current` loads. `removeWorkout` filters only
   `paginatedWorkouts` caches, not `details`/`get`.
-- Known hook-order violations (no linter catches these): early returns before hooks
-  in `workout-post.tsx`, `workout-muscle-split.tsx`, and `workout-stats.tsx`. Safe
-  examples do all hooks first, then guard (`live.tsx`, `profile-page.tsx`).
+- No known hook-order violations found on audit (Dec 2026): the early returns in
+  `workout-post.tsx`, `workout-muscle-split.tsx`, and `workout-stats.tsx` all
+  follow their hooks, as in the safe examples (`live.tsx`, `profile-page.tsx`).
   Conditional hooks: `use-post.ts` (`workoutId ? useQuery(...) : undefined`),
   `use-profile.ts` (`username ? useQuery(...) : currentUser` — both stable only
   because each mount has a fixed mode; toggling the arg between renders breaks

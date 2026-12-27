@@ -20,8 +20,8 @@ itself — that invariant also appears in `src/convex/AGENTS.md`.
 Validator<PushSubscription>` everywhere (schema, `pushNotifications.ts` ×3,
   `actions.ts` — 5 sites), so malformed entries crash
   `unsubscribe`/`removeInvalidSubscription`.
-  `sendNotification`'s `runAfter` handle is awaited and discarded by every caller,
-  so scheduled jobs can't be recalled. `toggleFollow` has no self-follow guard
+  Callers await the `sendNotification` helper, which returns the `runAfter`
+  handle; every caller discards that handle, so scheduled jobs can't be recalled. `toggleFollow` has no self-follow guard
   (it can follow itself and notify itself; `addComment`/`toggleLike` only notify
   when acting on another user's workout) and is the only producer that silently
   returns when unauthenticated. SW registration only happens on the settings

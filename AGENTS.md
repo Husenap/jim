@@ -36,8 +36,12 @@ pnpm verify            # typecheck + lint + format:check + vitest run
 - Scripts: `dev`/`build`/`start`, `typecheck`/`lint`/`format`/`format:check`/`verify`,
   `test*` (Vitest), `test:e2e*` (Playwright). ESLint is flat config (`eslint.config.mjs`:
   `eslint-config-next/core-web-vitals` + `typescript` + `eslint-config-prettier`, ESLint 9
-  pinned; ESLint 10 trips peer warnings). Ignores mirror `tsconfig.json` plus
-  `pnpm-lock.yaml` in `.prettierignore`.
+  pinned; ESLint 10 trips peer warnings). The three ignore lists differ:
+  `tsconfig.json` excludes only `node_modules`, `public/sw.js`, and
+  `./src/convex/_generated`; ESLint's `globalIgnores` adds `.next/**`,
+  `next-env.d.ts`, and the `out/`/`build/` dirs; `.prettierignore` adds
+  `coverage/` and `pnpm-lock.yaml` (and does not ignore `next-env.d.ts` or
+  `public/sw.js`).
 - pnpm only, pinned via `"packageManager": "pnpm@11.3.0"` — `npm`/`yarn` break the
   lockfile. No `engines` pin; the only Node pin is Convex's `"nodeVersion": "22"`.
   Don't hand-edit `pnpm-lock.yaml` (v9). `pnpm-workspace.yaml` has no `packages:`
@@ -96,11 +100,14 @@ Names referenced in code: `NEXT_PUBLIC_CONVEX_URL`, `CONVEX_DEPLOYMENT`,
 `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_JWT_ISSUER_DOMAIN`,
 `CLERK_WEBHOOK_SECRET`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PUBLIC_KEY`,
 `VAPID_PRIVATE_KEY`, `ALLOWED_DEV_ORIGIN` (defaults to `localhost`; single string, no
-comma-splitting). Backend-only names (`CLERK_JWT_ISSUER_DOMAIN`, `CLERK_WEBHOOK_SECRET`,
-`VAPID_PUBLIC_KEY`) are read in `auth.config.ts` / `http.ts` / `actions.ts`, which run in
+comma-splitting), `VERCEL`. Backend-only names (`CLERK_JWT_ISSUER_DOMAIN`, `CLERK_WEBHOOK_SECRET`,
+`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`) are read in `auth.config.ts` / `http.ts` / `actions.ts`, which run in
 Convex — set those in the Convex deployment's env, not only `.env.local`. `NEXT_PUBLIC_*`
 are inlined at build time.
-`.env.local` is gitignored. Deployments: production and
+`.env.local` is gitignored. Test-only names (E2E/CI, not app runtime): `CI`,
+`CLERK_PUBLISHABLE_KEY`, `CLERK_TESTING_TOKEN`, `CLERK_FAPI`, and the `E2E_*`
+names (e.g. `E2E_HOST_ID`, `E2E_STAGING`, `E2E_STAGING_BASE_URL`,
+`E2E_OWNER_EMAIL`, `E2E_SPECTATOR_EMAIL`). Deployments: production and
 non-production, with separate dev/prod auth instances; deployment identities and hostnames
 are kept outside this repo. Local development targets the shared non-production Convex
 deployment (via `NEXT_PUBLIC_CONVEX_URL`/`CONVEX_DEPLOYMENT`), so `convex dev` is not

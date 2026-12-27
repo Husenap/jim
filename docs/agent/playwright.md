@@ -103,7 +103,10 @@ tests install it directly via `installAssetCache(page)`.
 console to the terminal as `[WebServer] [browser]`, so E2E runs filter
 known-benign noise in-page via `e2e/helpers/browser-noise.ts`
 (`installConsoleNoiseFilter`, an `addInitScript` installed by
-`signInAs`, `global.setup.ts`, and the unauthenticated spec): Clerk's "loaded with
+`signInAs`, `global.setup.ts`, the unauthenticated spec, and the steps in
+`live-workout.spec.ts` / `signed-in.spec.ts` / `helpers/ui.ts` that trigger
+pinned negative paths — patterns persist for the context lifetime, so
+`removeConsoleNoisePatterns` drops them before any clean-console assertion): Clerk's "loaded with
 development keys" warning, which fires on every page load because
 local and staging both use a `pk_test_` instance (there is no
 supported way to silence it in Clerk JS itself; the production remedy
@@ -112,8 +115,9 @@ env). The same filter also swallows the Convex server errors from
 pinned negative-path tests (duplicate-workout rejection,
 `/post/abc123` crash) when the triggering step installs it with the
 matching signatures — the tests still assert the toast/error page.
-The filter is installed as accessor properties on `console.warn` /
-`console.error` / `window.onerror`, which also blocks Next dev's
+Uncaught errors are caught first by a capture-phase `addEventListener("error")`
+handler; the filter is also installed as accessor properties on `console.warn` /
+`console.error` / `window.onerror` (the latter belt-and-braces), which also blocks Next dev's
 `patchConsoleMethod` forwarder (it only patches data-descriptor
 methods), so browser warnings no longer reach the terminal during
 E2E runs at all; non-matching errors still do, and `page.on("console")`

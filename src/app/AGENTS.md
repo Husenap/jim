@@ -50,8 +50,9 @@ repo root.
   its client UI lives in the sibling `page-client.tsx`, except
   `profile/page.tsx`, which renders client children directly).
   No `loading.tsx`/`error.tsx`/`not-found.tsx` exist. Absence of `"use client"`
-  does **not** mean server component; ~50 subcomponents inherit client-ness
-  from a parent `page-client.tsx`.
+  does **not** mean server component; ~10 subcomponents in `src/app` inherit
+  client-ness from a parent `page-client.tsx` (the other directive-less files
+  are server `page.tsx` wrappers, `layout.tsx`, and the welcome page).
 
 ## Theme, styling & PWA shell
 
