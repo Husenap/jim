@@ -138,7 +138,7 @@ duplicate a rule — add a pointer instead. Keep files lean — no hard line bud
 | `package.json`, `pnpm-workspace.yaml`, `tsconfig.json`, `convex.json`                                          | `docs/agent/toolchain.md`     | On demand                                                                 |
 | Writing library code or upgrading a library                                                                    | `docs/agent/external-docs.md` | On demand                                                                 |
 | Creating/merging a PR, filing/closing an issue                                                                 | `docs/agent/forgejo.md`       | On demand                                                                 |
-| Agent workflow: branch → PR → review → merge → staging                                                         | `docs/agent/workflow.md`      | On demand                                                                 |
+| Agent workflow: branch → PR → review → merge → staging, incl. the `dev` → `main` promotion review loop         | `docs/agent/workflow.md`      | On demand                                                                 |
 | "What should we do next?" / prioritization & upgrade sequence                                                  | `docs/agent/plan.md`          | On demand                                                                 |
 
 <!-- BEGIN:nextjs-agent-rules -->

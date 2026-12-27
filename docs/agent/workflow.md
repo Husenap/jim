@@ -60,3 +60,66 @@ change, in order.
    that were the point of the change). Do not start this while any
    other Playwright run is active. Documentation-only or otherwise
    non-application changes skip this step.
+
+## dev → main promotion review loop
+
+Standard for every `dev` → `main` promotion PR. The loop runs until the
+promotion diff is reviewed clean with **no blockers, no should-fix
+items, and no nits** — then it is handed to a human to merge (see the
+guardrails below). Each round is a fresh, independent review: never
+reuse a prior reviewer session, and never let the agent that wrote the
+change review its own work.
+
+1. **Open (or keep open) one promotion PR** with `head: dev`,
+   `base: main`, only after staging passes (step 8). Read
+   `docs/agent/forgejo.md` first. The PR stays open across rounds;
+   landing fixes on `dev` grows its diff automatically.
+2. **Independent review.** Spawn a fresh `reviewer` subagent
+   (read-only) with the promotion brief, the `main...dev` diff range,
+   and any prior findings. It reports findings ranked by severity
+   (blocker / should-fix / nit). Base the next step only on that
+   report plus fresh evidence — not on memory of earlier rounds.
+3. **Fix everything the reviewer reported, including nits.** Work on
+   a new `feature/<fix>` branch cut from fast-forwarded `dev`. Never
+   push fixes straight to `dev` or `main`, and never cherry-pick them
+   onto `main`. Re-verify before pushing: `pnpm exec convex dev` if
+   backend code changed, then `pnpm verify` and `pnpm build`.
+4. **Fix PR to `dev`.** Open a PR with `base: dev` describing each
+   finding and its fix (opening rules, including before/after
+   screenshots for UI fixes, follow step 4 above). Give the fix PR
+   its own fresh independent review, to the same standard as step 2.
+   "Clean" means **zero findings of any severity**: if the review
+   reports anything, amend the fix branch and get another fresh
+   review — repeat until clean. Then merge it to `dev` one PR at a
+   time, squash-merged via the API (`{"Do": "squash"}`), after
+   verifying state and mergeability before _and_ after, and only with
+   the user's explicit instruction for that merge (see guardrails).
+   Delete the fix branch (remote and local) afterwards and
+   fast-forward local `dev`.
+5. **Re-stage, then re-enter at step 2.** After the fix PR lands on
+   `dev`, re-run staging (step 8) if the change affects the
+   application or the E2E suite. A failed staging run sends the loop
+   back to step 3, not forward. Once staging passes (or is not
+   applicable), have a fresh independent reviewer review the
+   promotion PR's current diff from scratch. Repeat steps 3–5 until
+   the promotion review reports zero findings of any severity.
+6. **Hand off for the human merge.** When the promotion review is
+   clean **and** the latest applicable staging run has passed on the
+   current `dev` head, report the PR URL, head SHA, and the clean
+   verdict, and stop. The human merges it in the hosting interface,
+   fast-forward-only. Then fast-forward local `dev`/`main` and run
+   post-merge staging (step 8) if applicable.
+
+Guardrails this loop does **not** change:
+
+- **Never merge `dev` into `main` — failsafe, no exceptions.** Not
+  locally, not via the Forgejo API, even when asked. Opening the
+  promotion PR is fine; merging it is human-only.
+- Merging a fix PR to `dev` via the API still needs the user's
+  explicit instruction for that merge — starting a loop run does not
+  grant a blanket licence to merge fix PRs autonomously (unless the
+  user explicitly authorized the entire loop run up front). Never
+  force-push `dev` or `main`, and never delete `dev` or `main`
+  branches.
+- A review round that finds nothing is the only exit from the loop:
+  do not merge the promotion early "because it looked clean before".
