@@ -1,24 +1,38 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
-const isProtectedRoute = createRouteMatcher([
-  "/home(.*)",
-  "/workout(.*)",
-  "/profile(.*)",
-  "/user(.*)",
-  "/post(.*)",
-]);
+// The real auth gate is `await auth.protect()` in each member-area
+// page (resource-based checks, per the Clerk migration guide) — not
+// pathname matching here. This matcher is only a cheap early
+// redirect for signed-in users hitting a public route, so `/` stays
+// signed-out-only; it must never be relied on to protect data.
+const memberPrefixes = ["/home", "/workout", "/profile", "/user", "/post"];
 
-export default clerkMiddleware(async (auth, req) => {
-  if (isProtectedRoute(req)) await auth.protect();
+export default clerkMiddleware(
+  async (auth, req) => {
+    const { pathname } = req.nextUrl;
+    const isMemberRoute = memberPrefixes.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+    );
 
-  const { userId } = await auth();
-  if (userId && !isProtectedRoute(req)) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/profile";
-    return NextResponse.redirect(url);
-  }
-});
+    const { userId } = await auth();
+    if (userId && !isMemberRoute) {
+      const url = req.nextUrl.clone();
+      url.pathname = "/profile";
+      return NextResponse.redirect(url);
+    }
+  },
+  {
+    // Origins allowed to make secure (signed) requests; the Clerk
+    // instance rejects requests from other origins.
+    authorizedParties: [
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+      "https://jim.husseintaher.eu",
+      "https://jim-dev.husseintaher.eu",
+    ],
+  },
+);
 
 export const config = {
   matcher: [

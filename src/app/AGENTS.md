@@ -7,15 +7,18 @@ repo root.
 
 ## Auth & routing
 
-- `src/proxy.ts` (Next 16 name, not `middleware.ts`): `clerkMiddleware`. Protected:
-  `/home`, `/workout`, `/profile`, `/user`, `/post`. No route is explicitly public.
-  Signed-in users hitting any unprotected route are redirected to `/profile` (only
-  `pathname` is overwritten, so the query string survives), so `/` is effectively
-  signed-out-only. A new member-area route must be added to the protected matcher or
-  signed-out users can reach it while signed-in users are bounced away. The matcher
-  always runs for `/api|trpc`, so a signed-in `fetch` to `/api/*` receives a redirect
-  to `/profile`, not JSON; `.json` files are _not_ excluded from the matcher
-  (`js(?!on)` lookahead).
+- Auth is resource-based (no `createRouteMatcher`): every member-area page is a
+  server wrapper that calls `await auth.protect()` (`@clerk/nextjs/server`) and
+  renders the client UI from a sibling `page-client.tsx`. No route is explicitly
+  public. A new member-area route must be a server wrapper with `auth.protect()`
+  (client UI in `page-client.tsx`) or signed-out users can reach it.
+  `src/proxy.ts` (Next 16 name, not `middleware.ts`) only runs `clerkMiddleware`
+  for `authorizedParties` and a cheap early redirect: signed-in users hitting a
+  non-member route are redirected to `/profile` (only `pathname` is overwritten,
+  so the query string survives), so `/` is effectively signed-out-only. The
+  matcher always runs for `/api|trpc`, so a signed-in `fetch` to `/api/*`
+  receives a redirect to `/profile`, not JSON; `.json` files are _not_ excluded
+  from the matcher (`js(?!on)` lookahead).
 - Provider order in `src/app/providers.tsx` — preserve it: `ThemeProvider`
   (next-themes, `attribute="class"`, system, `scriptProps={{ "data-cfasync": "false" }}`)
   → `ThemeWrappedProviders` (calls `useTheme()`, must sit inside `ThemeProvider`;
@@ -25,7 +28,8 @@ repo root.
   `ClerkProvider` (`@clerk/react`) → `ConvexProviderWithClerk` (Clerk
   `useAuth`). The `ConvexReactClient` is a module-level singleton built from
   `NEXT_PUBLIC_CONVEX_URL as string` with no fallback — a missing env var crashes at
-  import time. No `SignedIn`/`SignedOut` components anywhere — gating is in `proxy.ts`.
+  import time. No `SignedIn`/`SignedOut` components anywhere — gating is
+  `auth.protect()` in each member-area page wrapper.
 - Clerk SDK split: client uses `@clerk/react` (Core 3; the old
   `@clerk/clerk-react` is deprecated); server uses `@clerk/nextjs/server`
   (`proxy.ts`, `utils/auth.ts`); the settings page uses `@clerk/nextjs`
@@ -38,12 +42,13 @@ repo root.
   `use(params)`. Note `user/[username]` types `username` as `Id<"users">` despite
   it being a username string — hrefs always use the username string, mutations/queries
   key by `_id`.
-- Only true server files: `src/app/layout.tsx` (the only file with
-  `metadata`/`viewport`), `(welcome-area)/page.tsx`, `manifest.ts`, `heroui.ts`.
-  No `loading.tsx`/`error.tsx`/`not-found.tsx` exist. One stray `"use server"` sits on
-  `profile/page.tsx` (async, no `await`, no server actions) — treat it as a server
-  shell; don't add hooks there. Absence of `"use client"` does **not** mean server
-  component; ~50 subcomponents inherit client-ness from a parent page.
+- Server files: `src/app/layout.tsx` (the only file with
+  `metadata`/`viewport`), `(welcome-area)/page.tsx`, `manifest.ts`, `heroui.ts`,
+  and every member-area `page.tsx` (server wrapper calling `auth.protect()`;
+  its client UI lives in the sibling `page-client.tsx`).
+  No `loading.tsx`/`error.tsx`/`not-found.tsx` exist. Absence of `"use client"`
+  does **not** mean server component; ~50 subcomponents inherit client-ness
+  from a parent `page-client.tsx`.
 
 ## Theme, styling & PWA shell
 

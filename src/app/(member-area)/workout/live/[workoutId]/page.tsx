@@ -1,24 +1,12 @@
-"use client";
-
-import Live from "@/app/(member-area)/workout/live/[workoutId]/live";
-import Navbar from "@/app/(member-area)/workout/live/[workoutId]/navbar";
-import ActiveWorkout from "@/components/active-workout/active-workout";
-import PageContainer from "@/components/page-container";
+import { auth } from "@clerk/nextjs/server";
 import { Id } from "@/convex/_generated/dataModel";
-import { use } from "react";
+import PageClient from "./page-client";
 
-export default function Page({
+export default async function Page({
   params,
 }: {
   params: Promise<{ workoutId: Id<"activeWorkouts"> }>;
 }) {
-  const { workoutId } = use(params);
-
-  return (
-    <ActiveWorkout workoutId={workoutId}>
-      <PageContainer topNavbar={<Navbar />}>
-        <Live />
-      </PageContainer>
-    </ActiveWorkout>
-  );
+  await auth.protect();
+  return <PageClient params={params} />;
 }

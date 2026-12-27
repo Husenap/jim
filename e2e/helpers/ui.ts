@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { installConsoleNoiseFilter } from "./browser-noise";
 
 /** Unique marker per run so created data never collides across runs. */
 export const runId = Date.now().toString(36);
@@ -138,6 +139,14 @@ export async function waitForLive(page: Page): Promise<string> {
  * so retry until the URL changes.
  */
 export async function startEmptyWorkout(page: Page): Promise<string> {
+  // A first click can fire before the Clerk token is attached, so
+  // `activeWorkouts:create` throws "Can't get current user" once
+  // before the retry succeeds. That error is expected here (the
+  // retry below is the handling), so swallow only those signatures.
+  await installConsoleNoiseFilter(page, [
+    "activeWorkouts:create",
+    "Can't get current user",
+  ]);
   await page.goto("/workout");
   const button = page.getByRole("button", { name: "Start Empty Workout" });
   await expect(button).toBeVisible({ timeout: 20_000 });

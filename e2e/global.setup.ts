@@ -1,5 +1,6 @@
 import { clerk, clerkSetup } from "@clerk/testing/playwright";
 import { expect, test as setup } from "@playwright/test";
+import { installConsoleNoiseFilter } from "./helpers/browser-noise";
 import { suppressClerkTeardownNoise } from "./helpers/clerk-noise";
 import { loadEnv, TEST_USERS } from "./helpers/env";
 import {
@@ -39,6 +40,7 @@ setup("global setup", async () => {
 });
 
 setup("authenticate as owner", async ({ page }) => {
+  await installConsoleNoiseFilter(page);
   await page.goto("/");
   await clerk.signIn({ page, emailAddress: TEST_USERS.owner.email });
   await page.goto("/profile");
@@ -49,6 +51,7 @@ setup("authenticate as owner", async ({ page }) => {
 });
 
 setup("authenticate as spectator", async ({ page }) => {
+  await installConsoleNoiseFilter(page);
   await page.goto("/");
   await clerk.signIn({ page, emailAddress: TEST_USERS.spectator.email });
   await page.goto("/profile");

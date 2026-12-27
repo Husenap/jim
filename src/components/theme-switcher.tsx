@@ -34,6 +34,7 @@ export function ThemeSwitcher() {
       <SelectItem
         startContent={<Sun />}
         key="light"
+        textValue="Light"
         onPress={() => setTheme("light")}
       >
         Light
@@ -41,6 +42,7 @@ export function ThemeSwitcher() {
       <SelectItem
         startContent={<Moon />}
         key="dark"
+        textValue="Dark"
         onPress={() => setTheme("dark")}
       >
         Dark
@@ -48,6 +50,7 @@ export function ThemeSwitcher() {
       <SelectItem
         startContent={<Computer />}
         key="system"
+        textValue="System"
         onPress={() => setTheme("system")}
       >
         System

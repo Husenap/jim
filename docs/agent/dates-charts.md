@@ -19,9 +19,10 @@ On-demand reference. Read before editing stats/calendar/measures pages,
   kept in `multi-year`. `activeWorkouts` has no time fields (it relies on
   `_creationTime`), and `workouts.endTime` is effectively dead downstream: no
   `measurements.*` query reads it and no view displays it (midnight-crossing
-  workouts bucket on start day). The finish form initializes pickers as local
-  `ZonedDateTime` but re-wraps `onChange` values as UTC, corrupting the displayed
-  wall time while `toDate("").getTime()` still recovers the instant.
+  workouts bucket on start day). The finish form initializes the start picker
+  as a local `ZonedDateTime` and `onChange` re-wraps values preserving
+  `v.timeZone`, so segment edits keep the wall time (an earlier UTC re-wrap
+  shifted the displayed day by one near midnight).
 
 ## Charts
 

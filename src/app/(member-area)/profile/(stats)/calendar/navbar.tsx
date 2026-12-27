@@ -91,6 +91,7 @@ export default function Navbar({
 
         <div>
           <Select
+            aria-label="Calendar range"
             variant="underlined"
             selectedKeys={category}
             onSelectionChange={setCategory}

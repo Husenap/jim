@@ -32,6 +32,7 @@ function CommentsBottomNavbar() {
       <Textarea
         isMultiline
         minRows={1}
+        aria-label="Write a comment"
         placeholder="Write a comment..."
         value={text}
         onValueChange={setText}

@@ -215,7 +215,7 @@ export default function CreateExerciseForm({
               maxValue={1.0}
               minValue={0.1}
               step={0.1}
-              value={muscleGroupWeight[mg]}
+              value={muscleGroupWeight[mg] ?? 0.5}
               onChange={(weight) =>
                 setMuscleGroupWeight({
                   ...muscleGroupWeight,

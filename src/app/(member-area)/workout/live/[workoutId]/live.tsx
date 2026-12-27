@@ -101,7 +101,13 @@ export default function Live() {
                       placement="left"
                       content="No Bodyweight"
                     >
-                      <TriangleAlert className="text-warning" />
+                      <Button
+                        isIconOnly
+                        variant="light"
+                        aria-label="No bodyweight set"
+                      >
+                        <TriangleAlert className="text-warning" />
+                      </Button>
                     </Tooltip>
                   )}
                 </>
@@ -111,6 +117,7 @@ export default function Live() {
             {isOwner ? (
               <DebouncedInput
                 size="sm"
+                aria-label="Exercise note"
                 placeholder={e.previous.note ?? "Add a note..."}
                 isMultiLine
                 value={e.note ?? ""}
@@ -260,6 +267,7 @@ function ExerciseSet({
           return (
             <DebouncedInput
               type="number"
+              aria-label={`${columnKey === "reps" ? "Reps" : "Weight"} for set ${item.index + 1}`}
               classNames={{
                 input: "font-black",
               }}
@@ -296,6 +304,7 @@ function ExerciseSet({
           return (
             <div className="flex justify-end">
               <Checkbox
+                aria-label={`Mark set ${item.index + 1} as done`}
                 isSelected={item.set.done}
                 size="lg"
                 color="success"

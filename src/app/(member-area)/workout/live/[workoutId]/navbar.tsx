@@ -110,6 +110,7 @@ function WorkoutDetailsNavbarSection() {
     <>
       <div className="-mx-2">
         <Progress
+          aria-label="Sets completed"
           size="sm"
           radius="none"
           value={finishedSets}
@@ -275,7 +276,13 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
                   Math.min(v?.toDate("").getTime() ?? Date.now(), Date.now()),
                   new Date("2020-01-01").getTime(),
                 ),
-                "utc",
+                // Preserve the value's zone: the initial value is in the
+                // local zone, and re-wrapping as "utc" flipped zones on
+                // the first edit, shifting the displayed day by one
+                // whenever the time was near midnight. ZonedDateTime
+                // carries its zone as `timeZone`; fall back to "utc"
+                // for zone-less values.
+                (v as { timeZone?: string } | undefined)?.timeZone ?? "utc",
               ),
             )
           }

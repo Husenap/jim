@@ -57,9 +57,10 @@ new bug), **BLOCKED** (environment/account problem, not app behaviour),
 
 ## 1. Auth & routing — P0
 
-Proxy rules (`src/proxy.ts`): no route is explicitly public; `/home`,
-`/workout`, `/profile`, `/user`, `/post` require sign-in; a signed-in user
-visiting any other route is redirected to `/profile`.
+Auth rules: no route is explicitly public; `/home`, `/workout`, `/profile`,
+`/user`, `/post` require sign-in (each page calls `await auth.protect()`;
+`src/proxy.ts` only does the early signed-in → `/profile` redirect and sets
+`authorizedParties`).
 
 - [x] **P0** Signed out: visiting `/` shows the welcome hero with Sign In. — E2E: `e2e/unauthenticated.spec.ts`
       No redirect loop.

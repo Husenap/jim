@@ -13,6 +13,7 @@ export default function Navbar({
     <div className="flex items-center gap-2 py-3">
       <BackButton />
       <Input
+        aria-label="Search users"
         placeholder="Type to search..."
         size="sm"
         startContent={<Search size={18} />}

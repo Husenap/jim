@@ -7,6 +7,7 @@ export default function RoutineTitle() {
   return (
     <Form validationErrors={errors}>
       <Input
+        aria-label="Routine title"
         name="title"
         placeholder="Routine title"
         size="lg"

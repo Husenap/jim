@@ -1,24 +1,12 @@
-"use client";
-
-import Navbar from "@/app/(member-area)/post/[postId]/navbar";
-import PostDetails from "@/app/(member-area)/post/[postId]/post-details";
-import PageContainer from "@/components/page-container";
-import Post from "@/components/post/post";
+import { auth } from "@clerk/nextjs/server";
 import { Id } from "@/convex/_generated/dataModel";
-import { use } from "react";
+import PageClient from "./page-client";
 
-export default function Page({
+export default async function Page({
   params,
 }: {
   params: Promise<{ postId: Id<"workouts"> }>;
 }) {
-  const { postId } = use(params);
-
-  return (
-    <Post workoutId={postId}>
-      <PageContainer topNavbar={<Navbar />}>
-        <PostDetails />
-      </PageContainer>
-    </Post>
-  );
+  await auth.protect();
+  return <PageClient params={params} />;
 }

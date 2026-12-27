@@ -21,6 +21,7 @@ export default function ExercisesFilter() {
   return (
     <div className="flex flex-col gap-2 py-3">
       <Input
+        aria-label="Search exercises"
         placeholder="Type to search..."
         size="sm"
         startContent={<Search size={18} />}
