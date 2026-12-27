@@ -74,8 +74,9 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   missing identity so a cold-start query (before the Clerk token loads) does
   not crash the page via `useQuery`.
 - Ownership-guard style varies: many mutations `throw new Error("You're not the owner!")`,
-  others silently return, and several queries do no auth check at all. `proxy.ts`
-  protects only Next routes — Convex functions are directly callable. Live
+  others silently return, and several queries do no auth check at all. Member
+  routes are gated per-page by `auth.protect()` in the server `page.tsx`
+  wrappers — Convex functions are directly callable. Live
   spectating is intentional: `activeWorkouts.get`/`exercises` have no auth check
   by design so followers can watch a live workout read-only in realtime — but the
   handlers don't distinguish follower vs anonymous/non-follower callers, and

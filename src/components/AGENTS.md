@@ -13,7 +13,7 @@ dates and zones likewise. The local superset-cleanup copy in
 - Data fetching: pages/components prefer `useQueryWithStatus`
   (`src/utils/use-query-with-status.ts`, `makeUseQueryWithStatus(useQueries)`)
   with the idiom `{isPending && <FullscreenSpinner/>}` + `{isSuccess && …}`.
-  Plain `useQuery` appears only inside feature hooks (and `home/search/page.tsx`);
+  Plain `useQuery` appears only inside feature hooks (and `home/search/page-client.tsx`);
   hooks are called unconditionally with possibly-`undefined` args — don't guard them.
   Context hooks use raw `useQuery`, so consumers must distinguish `undefined`
   (loading) from `null` (not found) themselves — only `live.tsx` and
@@ -22,7 +22,7 @@ dates and zones likewise. The local superset-cleanup copy in
   read-only); the server still throws on non-owners. `activeWorkouts.exercises`
   returns `[]` (not `null`) when missing, so `live.tsx` renders an empty list
   while loading. `isError` is handled in exactly one place
-  (`edit-routine/[routineId]/page.tsx`); most consumers render blank on error.
+  (`edit-routine/[routineId]/page-client.tsx`); most consumers render blank on error.
   `profile/edit` renders `{isSuccess}` as a bare boolean (no-op) and renders its
   form unguarded; `WorkoutForm.onSave` awaits `createWorkout` with no `try/catch`,
   leaving the drawer open silently on throw.
@@ -32,13 +32,12 @@ dates and zones likewise. The local superset-cleanup copy in
   `isPending`/`isError` survives into the context. `use-profile.ts` coerces loading
   with `?? false` (follow flags) and `?? []` (followers/followees), and
   `workouts.get` returns `[]` for a missing user too — "no workouts" and "unknown
-  user" are indistinguishable. `home/search/page.tsx` mirrors its raw query into
-  `useState` via `useEffect` that only writes truthy results, so after the first
-  success `users` is never `undefined` again and the spinner never reappears for
-  later loading/error states.
+  user" are indistinguishable. `home/search/page-client.tsx` is the exception: it
+  renders its raw `useQuery` result directly, showing a `FullscreenSpinner`
+  whenever `users === undefined` (so the spinner reappears on every search).
 - Mutations: `useMutation` from `convex/react`, usually fire-and-forget with no
   `await`/`try`/`catch`. Only two call sites use `addToast({ color: "danger" })` on
-  failure (`workout/page.tsx`, `routine-editor.tsx`). Optimistic updates via
+  failure (`workout/page-client.tsx`, `routine-editor.tsx`). Optimistic updates via
   `.withOptimisticUpdate(localStore…)` exist in only three places and must match the
   exact query + args — `use-active-workout.ts`'s `removeExercise`/`setBodyweight`
   deliberately translate mutation `{workoutId}` to query `{id: workoutId}` in the
@@ -76,7 +75,7 @@ dates and zones likewise. The local superset-cleanup copy in
   wraps the `Drawer` in `<Exercises>` but the form never calls `useExercisesContext`.
 - `immer`/`use-immer` are installed but unused — plain `useState` + `underscore`
   (`_`) chaining for data shaping. Only persistence is `use-local-storage` in
-  `create-routine/page.tsx` (`jim-create-routine-*` keys); `edit-routine` uses plain
+  `create-routine/page-client.tsx` (`jim-create-routine-*` keys); `edit-routine` uses plain
   `useState` plus a `useEffect` syncing from the query that can overwrite edits on
   any refetch.
 - Forms: no form/validation library. HeroUI `Form` with

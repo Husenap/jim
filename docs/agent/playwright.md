@@ -103,7 +103,7 @@ tests install it directly via `installAssetCache(page)`.
 console to the terminal as `[WebServer] [browser]`, so E2E runs filter
 known-benign noise in-page via `e2e/helpers/browser-noise.ts`
 (`installConsoleNoiseFilter`, an `addInitScript` installed by
-`signInAs` and the unauthenticated spec): Clerk's "loaded with
+`signInAs`, `global.setup.ts`, and the unauthenticated spec): Clerk's "loaded with
 development keys" warning, which fires on every page load because
 local and staging both use a `pk_test_` instance (there is no
 supported way to silence it in Clerk JS itself; the production remedy
@@ -116,8 +116,10 @@ The filter is installed as accessor properties on `console.warn` /
 `console.error` / `window.onerror`, which also blocks Next dev's
 `patchConsoleMethod` forwarder (it only patches data-descriptor
 methods), so browser warnings no longer reach the terminal during
-E2E runs at all; errors still do, and `page.on("console")` listeners
-still see everything. Real `pnpm dev` output is unaffected. The
+E2E runs at all; non-matching errors still do, and `page.on("console")`
+listeners still see those (swallowed signatures return before the
+native call, so no CDP console event is emitted for them either).
+Real `pnpm dev` output is unaffected. The
 `@react-aria` aria-label warnings were fixed by
 labelling every HeroUI control (including the live navbar `Progress`
 and the statistics `Table`); if one reappears, a control is missing

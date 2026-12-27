@@ -15,8 +15,8 @@ import type { Page } from "@playwright/test";
  *   asserts the UI reaction (toast / error page) and the underlying
  *   Convex error + React uncaught-error log is expected, not a bug.
  *
- * Only exact, known signatures are swallowed from `console.error`;
- * everything else still reaches the terminal and the
+ * Only known signatures (substring matches) are swallowed from
+ * `console.error`; everything else still reaches the terminal and the
  * `page.on("console")` listeners. (The accessor trick below also
  * stops Next dev forwarding *any* `console.warn`, not just Clerk's —
  * that forwarding is how browser warnings reached the terminal at

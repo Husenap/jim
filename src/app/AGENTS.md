@@ -9,9 +9,11 @@ repo root.
 
 - Auth is resource-based (no `createRouteMatcher`): every member-area page is a
   server wrapper that calls `await auth.protect()` (`@clerk/nextjs/server`) and
-  renders the client UI from a sibling `page-client.tsx`. No route is explicitly
-  public. A new member-area route must be a server wrapper with `auth.protect()`
-  (client UI in `page-client.tsx`) or signed-out users can reach it.
+  renders the client UI from a sibling `page-client.tsx` (exception:
+  `profile/page.tsx`, which renders client children directly). No route is
+  explicitly public. A new member-area route must be a server wrapper with
+  `auth.protect()` (client UI in `page-client.tsx`) or signed-out users can
+  reach it.
   `src/proxy.ts` (Next 16 name, not `middleware.ts`) only runs `clerkMiddleware`
   for `authorizedParties` and a cheap early redirect: signed-in users hitting a
   non-member route are redirected to `/profile` (only `pathname` is overwritten,
@@ -45,7 +47,8 @@ repo root.
 - Server files: `src/app/layout.tsx` (the only file with
   `metadata`/`viewport`), `(welcome-area)/page.tsx`, `manifest.ts`, `heroui.ts`,
   and every member-area `page.tsx` (server wrapper calling `auth.protect()`;
-  its client UI lives in the sibling `page-client.tsx`).
+  its client UI lives in the sibling `page-client.tsx`, except
+  `profile/page.tsx`, which renders client children directly).
   No `loading.tsx`/`error.tsx`/`not-found.tsx` exist. Absence of `"use client"`
   does **not** mean server component; ~50 subcomponents inherit client-ness
   from a parent `page-client.tsx`.

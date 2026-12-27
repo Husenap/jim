@@ -5,7 +5,7 @@ import { TEST_USERS } from "./helpers/env";
 
 /**
  * Phase 0 spike, consolidated into one flow: proves Playwright can
- * drive the real app and that the proxy (src/proxy.ts) protects
+ * drive the real app and that per-page `auth.protect()` gates
  * member-area routes when signed out. No Convex writes — signed-out
  * requests never reach a mutation.
  */
