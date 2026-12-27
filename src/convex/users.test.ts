@@ -636,3 +636,74 @@ test("purge/reset refuse unknown and non-E2E usernames", async () => {
   ).resolves.toBe(false);
   expect(await getDoc(t, "users", carolId)).not.toBeNull();
 });
+
+test("users.pruneWebhookEvents deletes only markers older than the cutoff", async () => {
+  const t = convexTest(schema, modules);
+
+  await t.run(async (ctx) => {
+    await ctx.db.insert("webhookEvents", {
+      eventId: "msg_old",
+      type: "user.created",
+    });
+  });
+  // _creationTime has millisecond resolution; separate the inserts so
+  // the two rows land on different timestamps.
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  await t.run(async (ctx) => {
+    await ctx.db.insert("webhookEvents", {
+      eventId: "msg_new",
+      type: "user.updated",
+    });
+  });
+
+  const rows = await collect(t, "webhookEvents");
+  const old = rows.find((r) => r.eventId === "msg_old")!;
+  const fresh = rows.find((r) => r.eventId === "msg_new")!;
+  expect(fresh._creationTime).toBeGreaterThan(old._creationTime);
+  // Cutoff straddles the two rows: only the earlier one is stale.
+  const cutoff = old._creationTime + 1;
+
+  await t.mutation(internal.users.pruneWebhookEvents, { cutoff });
+
+  const remaining = await collect(t, "webhookEvents");
+  expect(remaining).toHaveLength(1);
+  expect(remaining[0]?.eventId).toBe("msg_new");
+});
+
+test("users.pruneWebhookEvents deletes at most 500 markers per run", async () => {
+  const t = convexTest(schema, modules);
+
+  await t.run(async (ctx) => {
+    for (let i = 0; i < 501; i++) {
+      await ctx.db.insert("webhookEvents", {
+        eventId: `msg_${i}`,
+        type: "user.created",
+      });
+    }
+  });
+
+  const rows = await collect(t, "webhookEvents");
+  const cutoff = Math.max(...rows.map((r) => r._creationTime)) + 1;
+
+  await t.mutation(internal.users.pruneWebhookEvents, { cutoff });
+  expect(await collect(t, "webhookEvents")).toHaveLength(1);
+
+  await t.mutation(internal.users.pruneWebhookEvents, { cutoff });
+  expect(await collect(t, "webhookEvents")).toHaveLength(0);
+});
+
+test("users.pruneWebhookEvents keeps fresh markers with the default cutoff", async () => {
+  const t = convexTest(schema, modules);
+
+  await t.run(async (ctx) => {
+    await ctx.db.insert("webhookEvents", {
+      eventId: "msg_keep",
+      type: "user.created",
+    });
+  });
+
+  // The cron calls with no cutoff (7-day retention).
+  await t.mutation(internal.users.pruneWebhookEvents, {});
+
+  expect(await collect(t, "webhookEvents")).toHaveLength(1);
+});

@@ -1,3 +1,4 @@
+import { Doc } from "@/convex/_generated/dataModel";
 import { internalMutation, mutation, query } from "@/convex/functions";
 import { removeOrReturn } from "@/convex/immutableExercises";
 import { sendNotification } from "@/convex/notifications";
@@ -167,6 +168,27 @@ async function recordWebhookEventIfNew(
   return true;
 }
 
+/** Markers only matter while Clerk may still retry a delivery. */
+const WEBHOOK_EVENT_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Drop idempotency markers older than the retention window. */
+export const pruneWebhookEvents = internalMutation({
+  args: { cutoff: v.optional(v.number()) },
+  handler: async (ctx, { cutoff }) => {
+    const before = cutoff ?? Date.now() - WEBHOOK_EVENT_RETENTION_MS;
+    // One batch per run: a large backlog cannot blow the mutation's
+    // read/write budget, and leftover rows are picked up by the next
+    // daily run.
+    const stale = await ctx
+      .table("webhookEvents")
+      .filter((q) => q.lt(q.field("_creationTime"), before))
+      .take(500);
+    for (const marker of stale) {
+      await ctx.table("webhookEvents").getX(marker._id).delete();
+    }
+  },
+});
+
 export const upsertFromClerk = internalMutation({
   args: {
     data: clerkUserDataValidator,
@@ -180,7 +202,9 @@ export const upsertFromClerk = internalMutation({
       // Preserve pushSubscriptions: only the first insert initialises it.
       // Patch only fields Clerk actually sent: a null username/name must
       // not erase a previously set value.
-      const patch: Record<string, unknown> = { externalId: data.id };
+      const patch: Partial<
+        Pick<Doc<"users">, "username" | "imageURL" | "name">
+      > = {};
       if (typeof data.username === "string") patch.username = data.username;
       if (typeof data.image_url === "string") patch.imageURL = data.image_url;
       if (data.first_name || data.last_name) {
@@ -188,7 +212,9 @@ export const upsertFromClerk = internalMutation({
           .join(" ")
           .trim();
       }
-      await ctx.table("users").getX(existing._id).patch(patch);
+      if (Object.keys(patch).length > 0) {
+        await ctx.table("users").getX(existing._id).patch(patch);
+      }
     } else {
       await ctx.table("users").insert({
         username: data.username ?? "",

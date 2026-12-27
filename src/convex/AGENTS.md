@@ -18,6 +18,7 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   `sickLeaves`, `webhookEvents` (Clerk webhook idempotency markers), and
   `migrations` (the only plain `defineEntFromTable` table).
   Function modules are not tables: `measurements` and `pushNotifications` have no tables.
+  `crons.ts` is neither — it only schedules the daily `webhookEvents` prune.
 - Edge fields are invisible in field lists — `ownerId`, `userId`, `authorId`,
   `workoutId`, `likersId`, `likedWorkoutsId` exist only inside edge definitions, and
   bare `.edge("user")` / `{ ref: true }` shorthands imply the field name by library

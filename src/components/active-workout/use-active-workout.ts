@@ -1,5 +1,12 @@
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
+import {
+  expireViewerWindow,
+  initialViewerWindow,
+  isViewerUnknown,
+  viewerWindowFor,
+  type ViewerWindowState,
+} from "@/utils/viewer-window";
 import countSets, { updateSetData } from "@/utils/workout/sets";
 import calculateVolume from "@/utils/workout/volume";
 import {
@@ -43,23 +50,27 @@ export function useActiveWorkout({
   // suppression is time-boxed so a row that never lands surfaces the
   // error instead of spinning forever.
   // `null` when there is no error; otherwise the query's error message.
-  const [expiredWorkoutId, setExpiredWorkoutId] =
-    useState<Id<"activeWorkouts"> | null>(null);
   // The provider is not remounted when navigating between live workouts,
-  // so reset the expiry when workoutId changes (render-phase adjustment,
-  // so the window re-arms even when revisiting a workout: A -> B -> A).
-  const [prevWorkoutId, setPrevWorkoutId] = useState(workoutId);
-  if (prevWorkoutId !== workoutId) {
-    setPrevWorkoutId(workoutId);
-    setExpiredWorkoutId(null);
-  }
+  // so the window re-arms on every workoutId change (render-phase
+  // adjustment, so revisits A -> B -> A re-arm too) via
+  // `viewerWindowFor`; the timer records the expiry.
+  const [viewerWindow, setViewerWindow] = useState<
+    ViewerWindowState<Id<"activeWorkouts">>
+  >(() => initialViewerWindow(workoutId));
+  const reArmed = viewerWindowFor(viewerWindow, workoutId);
+  if (reArmed !== viewerWindow) setViewerWindow(reArmed);
   useEffect(() => {
-    const id = setTimeout(() => setExpiredWorkoutId(workoutId), 10_000);
+    const id = setTimeout(
+      () => setViewerWindow((prev) => expireViewerWindow(prev, workoutId)),
+      10_000,
+    );
     return () => clearTimeout(id);
   }, [workoutId]);
-  const viewerUnknown =
-    expiredWorkoutId !== workoutId &&
-    (isAuthLoading || user === undefined || (isAuthenticated && user === null));
+  const viewerUnknown = isViewerUnknown(viewerWindow, workoutId, {
+    isAuthLoading,
+    user,
+    isAuthenticated,
+  });
   const loadError = viewerUnknown
     ? null
     : workoutQuery.status === "error"

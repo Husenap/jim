@@ -23,6 +23,20 @@ http.route({
       return new Response("Error occured", { status: 400 });
     }
     const { event, eventId } = validated;
+    // Signature-verified does not mean well-shaped: a payload without
+    // `data.id` would throw out of the handler (500, Clerk retry loop)
+    // instead of being rejected as a bad request. Only the handled
+    // types need `data.id` — ignored events (e.g. `user.merged`, whose
+    // payload has no `id`) must still get a 200.
+    const dataId = (event.data as { id?: unknown } | undefined)?.id;
+    if (
+      (event.type === "user.created" ||
+        event.type === "user.updated" ||
+        event.type === "user.deleted") &&
+      typeof dataId !== "string"
+    ) {
+      return new Response("Error occured", { status: 400 });
+    }
     switch (event.type) {
       case "user.created": // intentional fallthrough
       case "user.updated":
@@ -37,9 +51,8 @@ http.route({
         break;
 
       case "user.deleted": {
-        const clerkUserId = event.data.id!;
         await ctx.runMutation(internal.users.deleteFromClerk, {
-          clerkUserId,
+          clerkUserId: dataId as string,
           eventId,
         });
         break;

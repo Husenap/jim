@@ -81,6 +81,25 @@ test("clerk webhook returns 400 for a bad signature", async () => {
   expect(await collect(t, "users")).toHaveLength(0);
 });
 
+test("clerk webhook returns 400 for a signed payload without data.id", async () => {
+  const t = convexTest(schema, modules);
+
+  const missingData = await t.fetch(
+    "/clerk-users-webhook",
+    signedInit("msg_no_data", { type: "user.created" }),
+  );
+  expect(missingData.status).toBe(400);
+
+  const missingId = await t.fetch(
+    "/clerk-users-webhook",
+    signedInit("msg_no_id", { type: "user.deleted", data: {} }),
+  );
+  expect(missingId.status).toBe(400);
+
+  expect(await collect(t, "users")).toHaveLength(0);
+  expect(await collect(t, "webhookEvents")).toHaveLength(0);
+});
+
 test("clerk webhook user.created picks only the fields upsertFromClerk reads", async () => {
   const t = convexTest(schema, modules);
 
@@ -151,6 +170,22 @@ test("clerk webhook user.deleted removes the user", async () => {
 
   expect(response.status).toBe(200);
   expect(await collect(t, "users")).toHaveLength(0);
+});
+
+test("clerk webhook ignores user.merged (no data.id) with 200", async () => {
+  const t = convexTest(schema, modules);
+
+  const response = await t.fetch(
+    "/clerk-users-webhook",
+    signedInit("msg_merged", {
+      type: "user.merged",
+      data: { user: { id: "user_123" }, deleted_user: { id: "user_999" } },
+    }),
+  );
+
+  expect(response.status).toBe(200);
+  expect(await collect(t, "users")).toHaveLength(0);
+  expect(await collect(t, "webhookEvents")).toHaveLength(0);
 });
 
 test("clerk webhook ignores unhandled event types with 200", async () => {

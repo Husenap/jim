@@ -11,6 +11,7 @@
 import type * as actions from "../actions.js";
 import type * as activeWorkouts from "../activeWorkouts.js";
 import type * as comments from "../comments.js";
+import type * as crons from "../crons.js";
 import type * as exercises from "../exercises.js";
 import type * as functions from "../functions.js";
 import type * as http from "../http.js";
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   actions: typeof actions;
   activeWorkouts: typeof activeWorkouts;
   comments: typeof comments;
+  crons: typeof crons;
   exercises: typeof exercises;
   functions: typeof functions;
   http: typeof http;

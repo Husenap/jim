@@ -54,8 +54,8 @@ Validator<PushSubscription>` everywhere (schema, `pushNotifications.ts` ×3,
   `eventId` into `upsertFromClerk`/`deleteFromClerk`, which record it in the
   `webhookEvents` table in the same transaction as the apply (a failed apply
   rolls the marker back; a repeat delivery is a no-op). The marker table
-  grows unbounded — one small row per accepted delivery, never pruned, with
-  no retention policy (same treatment as `pushSubscriptions` above). `upsertFromClerk`
+  is pruned daily by `crons.ts` (`users.pruneWebhookEvents`, batched at
+  500 rows) to markers older than 7 days — long past Clerk's retry window. `upsertFromClerk`
   validates the Clerk payload with a real object validator (id required,
   username/first_name/last_name/image_url optional/nullable), preserves
   `pushSubscriptions` on patches and initialises it to `[]` only on insert.
