@@ -8,7 +8,7 @@ import {
   useQuery,
   useQuery_experimental,
 } from "convex/react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export function useActiveWorkout({
   workoutId,
@@ -16,7 +16,7 @@ export function useActiveWorkout({
   workoutId: Id<"activeWorkouts">;
 }) {
   const user = useQuery(api.users.current);
-  const { isLoading: isAuthLoading } = useConvexAuth();
+  const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
   // `get`/`exercises` throw for callers who are neither the owner nor a
   // follower (#110). `useQuery` would re-throw during render and crash
   // the page; use the experimental variant so the error surfaces as a
@@ -35,11 +35,23 @@ export function useActiveWorkout({
     workoutQuery.status === "success" ? workoutQuery.data : undefined;
   const exercises =
     exercisesQuery.status === "success" ? exercisesQuery.data : undefined;
-  // Suppressed while the Clerk token is still loading: both queries
-  // throw (no current user) on cold start, which would flash the
-  // access-denied view at authorized viewers until auth resolves.
+  // Suppressed until the viewer is known: both queries throw (no
+  // current user) while the Clerk token is loading, and still throw
+  // in the first-query race where the token is valid but the `users`
+  // row has not synced yet (`users.current` returns `null`). Either
+  // would flash the access-denied view at authorized viewers. The
+  // suppression is time-boxed so a row that never lands surfaces the
+  // error instead of spinning forever.
   // `null` when there is no error; otherwise the query's error message.
-  const loadError = isAuthLoading
+  const [viewerWaitExpired, setViewerWaitExpired] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setViewerWaitExpired(true), 10_000);
+    return () => clearTimeout(id);
+  }, []);
+  const viewerUnknown =
+    !viewerWaitExpired &&
+    (isAuthLoading || user === undefined || (isAuthenticated && user === null));
+  const loadError = viewerUnknown
     ? null
     : workoutQuery.status === "error"
       ? workoutQuery.error.message

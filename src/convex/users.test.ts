@@ -339,6 +339,28 @@ test("users.deleteFromClerk is idempotent for a repeated eventId", async () => {
   expect(await collect(t, "users")).toHaveLength(0);
 });
 
+test("users.deleteFromClerk for an unknown id does not consume the eventId", async () => {
+  const t = convexTest(schema, modules);
+
+  // A delete for a not-yet-synced user must not record the idempotency
+  // marker: if the user row lands afterwards and the delivery is
+  // replayed, the delete still applies.
+  await t.mutation(internal.users.deleteFromClerk, {
+    clerkUserId: "clerk-late",
+    eventId: "evt_del_late",
+  });
+  expect(await collect(t, "webhookEvents")).toHaveLength(0);
+
+  await seedUser(t, { externalId: "clerk-late" });
+  await t.mutation(internal.users.deleteFromClerk, {
+    clerkUserId: "clerk-late",
+    eventId: "evt_del_late",
+  });
+
+  expect(await collect(t, "users")).toHaveLength(0);
+  expect(await collect(t, "webhookEvents")).toHaveLength(1);
+});
+
 test("users.deleteFromClerk purges owned data and refcounts instead of orphaning rows", async () => {
   const t = convexTest(schema, modules);
   const aliceId = await seedUser(t, { externalId: "clerk-alice" });
@@ -387,6 +409,12 @@ test("users.deleteFromClerk purges owned data and refcounts instead of orphaning
   expect(await collect(t, "comments")).toHaveLength(0);
   expect(await collect(t, "pastExerciseSets")).toHaveLength(0);
   expect(await collect(t, "immutableExercises")).toHaveLength(0);
+  // The follow edge between Bob and Alice is gone.
+  expect(
+    await asUser(t, "clerk-bob").query(api.users.isFollowee, {
+      userId: aliceId,
+    }),
+  ).toBe(false);
 });
 
 test("users.search with an empty query returns the caller's followees", async () => {

@@ -207,8 +207,8 @@ export const upsertFromClerk = internalMutation({
 export const deleteFromClerk = internalMutation({
   args: { clerkUserId: v.string(), eventId: v.optional(v.string()) },
   async handler(ctx, { clerkUserId, eventId }) {
-    if (!(await recordWebhookEventIfNew(ctx, eventId, "user.deleted"))) return;
-
+    // Existence first: an unknown id must not consume the eventId, or a
+    // replayed delivery after the user row lands would be a no-op.
     const user = await userByExternalIdMaybe(ctx, clerkUserId);
     if (!user) {
       console.warn(
@@ -216,6 +216,7 @@ export const deleteFromClerk = internalMutation({
       );
       return;
     }
+    if (!(await recordWebhookEventIfNew(ctx, eventId, "user.deleted"))) return;
     // Cascade instead of leaving orphaned workouts/comments behind.
     await purgeUserData(ctx, user);
     await clearFollowEdges(ctx, user);

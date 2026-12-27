@@ -25,7 +25,9 @@ dates and zones likewise. The local superset-cleanup copy in
   (`edit-routine/[routineId]/page-client.tsx`); most consumers render blank on error.
   Exception: `use-active-workout.ts` reads `activeWorkouts.get`/`exercises`
   via `useQuery_experimental` (`throwOnError: false`) and exposes a
-  `loadError` error-message string (null while auth is loading), because
+  `loadError` error-message string (null for up to 10s after mount until
+  the viewer is known — auth loading, `users.current` pending, or an
+  authenticated viewer whose `users` row has not synced yet), because
   those queries throw for non-followers (#110)
   and plain `useQuery` would crash `live.tsx` on render.
   `profile/edit` renders `{isSuccess}` as a bare boolean (no-op) and renders its
