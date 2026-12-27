@@ -45,9 +45,14 @@ export function useActiveWorkout({
   // `null` when there is no error; otherwise the query's error message.
   const [expiredWorkoutId, setExpiredWorkoutId] =
     useState<Id<"activeWorkouts"> | null>(null);
-  // Keyed by workoutId: the provider is not remounted when navigating
-  // between live workouts, so the suppression window must re-arm per
-  // workout or a later first-query race would flash the modal.
+  // The provider is not remounted when navigating between live workouts,
+  // so reset the expiry when workoutId changes (render-phase adjustment,
+  // so the window re-arms even when revisiting a workout: A -> B -> A).
+  const [prevWorkoutId, setPrevWorkoutId] = useState(workoutId);
+  if (prevWorkoutId !== workoutId) {
+    setPrevWorkoutId(workoutId);
+    setExpiredWorkoutId(null);
+  }
   useEffect(() => {
     const id = setTimeout(() => setExpiredWorkoutId(workoutId), 10_000);
     return () => clearTimeout(id);

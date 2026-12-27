@@ -25,7 +25,7 @@ dates and zones likewise. The local superset-cleanup copy in
   (`edit-routine/[routineId]/page-client.tsx`); most consumers render blank on error.
   Exception: `use-active-workout.ts` reads `activeWorkouts.get`/`exercises`
   via `useQuery_experimental` (`throwOnError: false`) and exposes a
-  `loadError` error-message string (null for up to 10s after mount until
+  `loadError` error-message string (null for up to 10s after navigating to a workout until
   the viewer is known — auth loading, `users.current` pending, or an
   authenticated viewer whose `users` row has not synced yet), because
   those queries throw for non-followers (#110)
