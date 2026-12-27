@@ -45,7 +45,9 @@ setup("authenticate as owner", async ({ page }) => {
   await clerk.signIn({ page, emailAddress: TEST_USERS.owner.email });
   await page.goto("/profile");
   // Heading, not getByText: a leftover post card can repeat the name.
-  await expect(page.getByRole("heading", { name: "E2E Owner" })).toBeVisible({
+  await expect(
+    page.getByRole("heading", { name: "E2E Owner", exact: true }),
+  ).toBeVisible({
     timeout: 20_000,
   });
 });
@@ -56,7 +58,7 @@ setup("authenticate as spectator", async ({ page }) => {
   await clerk.signIn({ page, emailAddress: TEST_USERS.spectator.email });
   await page.goto("/profile");
   await expect(
-    page.getByRole("heading", { name: "E2E Spectator" }),
+    page.getByRole("heading", { name: "E2E Spectator", exact: true }),
   ).toBeVisible({
     timeout: 20_000,
   });

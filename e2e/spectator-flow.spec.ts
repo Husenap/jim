@@ -342,9 +342,12 @@ test("spectator flow: search, profile, follow, settings, sign-out", async ({
     await page.goto(`/user/${TEST_USERS.owner.username}`, {
       waitUntil: "domcontentloaded",
     });
-    await expect(page.getByText("E2E Owner")).toBeVisible({
-      timeout: 20_000,
-    });
+    // Heading, not getByText: the profile also renders the owner's
+    // workout cards (with their name), which made getByText ambiguous
+    // whenever they had a fresh post (same latent bug as signed-in).
+    await expect(
+      page.getByRole("heading", { name: "E2E Owner", exact: true }),
+    ).toBeVisible({ timeout: 20_000 });
     await expect(
       page.getByRole("button", { name: "Edit Profile" }),
     ).toHaveCount(0);

@@ -81,26 +81,35 @@ test("signed-in flow: home, profile, routing and clean console", async ({
     await page.goto("/profile");
 
     await expect(page).toHaveURL(/\/profile$/);
-    await expect(page.getByText(expectedName)).toBeVisible({
-      timeout: 20_000,
-    });
+    // Heading, not getByText: the profile also renders the user's
+    // own workout cards (with their name), which made getByText
+    // ambiguous whenever a fresh post existed.
+    await expect(
+      page.getByRole("heading", { name: expectedName, exact: true }),
+    ).toBeVisible({ timeout: 20_000 });
   });
 
   await test.step("user can view the other test user's profile", async () => {
     await page.goto(`/user/${other.username}`);
 
     await expect(page).toHaveURL(new RegExp(`/user/${other.username}$`));
+    // Heading, not getByText: the profile also renders the other
+    // user's workout cards (with their name), which made getByText
+    // ambiguous whenever they had a fresh post (staging failure).
     await expect(
-      page.getByText(`${other.firstName} ${other.lastName}`),
+      page.getByRole("heading", {
+        name: `${other.firstName} ${other.lastName}`,
+        exact: true,
+      }),
     ).toBeVisible({ timeout: 20_000 });
   });
 
   await test.step("visit to / redirects to /profile", async () => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/profile$/, { timeout: 20_000 });
-    await expect(page.getByRole("heading", { name: expectedName })).toBeVisible(
-      { timeout: 20_000 },
-    );
+    await expect(
+      page.getByRole("heading", { name: expectedName, exact: true }),
+    ).toBeVisible({ timeout: 20_000 });
   });
 
   // TODO (#157): malformed ids crash instead of reaching the graceful
