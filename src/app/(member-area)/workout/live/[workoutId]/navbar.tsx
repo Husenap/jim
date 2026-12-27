@@ -30,7 +30,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 export default function Navbar() {
-  const { activeWorkout, isOwner } = useActiveWorkoutContext();
+  const { activeWorkout, isOwner, loadError } = useActiveWorkoutContext();
 
   return (
     <>
@@ -45,7 +45,8 @@ export default function Navbar() {
           </>
         )}
       </div>
-      <WorkoutDetailsNavbarSection />
+      {/* Hide the ticking details behind the load-error modal. */}
+      {!loadError && <WorkoutDetailsNavbarSection />}
     </>
   );
 }

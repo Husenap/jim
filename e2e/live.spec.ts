@@ -42,6 +42,34 @@ test("live spectating: realtime, non-follower, and Home strip", async ({
       await signInAs(owner, TEST_USERS.owner);
       await signInAs(spectator, TEST_USERS.spectator);
 
+      // Live reads are owner-or-follower only (#110): the spectator
+      // must follow the owner to view the workout.
+      await spectator.goto(`/user/${TEST_USERS.owner.username}`, {
+        waitUntil: "domcontentloaded",
+      });
+      await expect(async () => {
+        expect(
+          (await spectator
+            .getByRole("button", { name: "Follow", exact: true })
+            .isVisible()
+            .catch(() => false)) ||
+            (await spectator
+              .getByRole("button", { name: "Following", exact: true })
+              .isVisible()
+              .catch(() => false)),
+        ).toBe(true);
+      }).toPass({ timeout: 20_000 });
+      const following = spectator.getByRole("button", {
+        name: "Following",
+        exact: true,
+      });
+      if (!(await following.isVisible().catch(() => false))) {
+        await spectator
+          .getByRole("button", { name: "Follow", exact: true })
+          .click();
+        await expect(following).toBeVisible({ timeout: 20_000 });
+      }
+
       const workoutUrl = await startEmptyWorkout(owner);
       await addExercise(owner, "Bench Press (Barbell)", EXERCISE);
 
@@ -107,12 +135,11 @@ test("live spectating: realtime, non-follower, and Home strip", async ({
   });
 
   /**
-   * Non-follower direct URL (smoke §9): pin current behaviour (#110) —
-   * a non-follower opening the live URL directly still gets the
-   * read-only spectate view (no Finish button, no edit access).
-   * TODO: confirm this is the intended policy vs. blocking.
+   * Non-follower direct URL (smoke §9): live reads are owner-or-follower
+   * only (#110), so a non-follower opening the live URL directly gets
+   * the access-denied view instead of the workout.
    */
-  await test.step("non-follower opening the live URL gets read-only spectate view", async () => {
+  await test.step("non-follower opening the live URL gets the access-denied view", async () => {
     const ownerCtx = await browser.newContext();
     const spectatorCtx = await browser.newContext();
     const owner = await ownerCtx.newPage();
@@ -156,35 +183,14 @@ test("live spectating: realtime, non-follower, and Home strip", async ({
 
       await spectator.goto(workoutUrl);
       await expect(
-        spectator.getByText("Spectate Workout", { exact: true }).last(),
+        spectator.getByText("You don't have access to this workout", {
+          exact: true,
+        }),
       ).toBeVisible({ timeout: 20_000 });
-      await expect(setTable(spectator, EXERCISE)).toBeVisible({
-        timeout: 20_000,
-      });
       await expect(
-        spectator.getByRole("button", { name: "Finish", exact: true }),
+        spectator.getByText("Spectate Workout", { exact: true }),
       ).toHaveCount(0);
-      // No exercise-menu trigger next to the exercise name for spectators.
-      await expect(
-        spectator
-          .getByText(EXERCISE, { exact: true })
-          .locator("xpath=ancestor::div[1]//button"),
-      ).toHaveCount(0, { timeout: 10_000 });
-      await expect(
-        spectator.getByRole("button", { name: "Add exercise" }),
-      ).toHaveCount(0);
-      // Set inputs are read-only for spectators (KG is the third cell).
-      const spectatorInput = setTable(spectator, EXERCISE)
-        .getByRole("row")
-        .nth(1)
-        .locator(":scope > *")
-        .nth(2)
-        .locator("input");
-      await expect(spectatorInput)
-        .toBeDisabled()
-        .catch(async () => {
-          await expect(spectatorInput).toHaveAttribute("readonly", "");
-        });
+      await expect(setTable(spectator, EXERCISE)).toHaveCount(0);
 
       // Set is undone, so Finish is disabled; discard via the banner.
       await discardFromBanner(owner);

@@ -81,6 +81,10 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   spectating is intentional: `activeWorkouts.get`/`exercises` allow the owner
   and followers only (anonymous/non-follower callers throw), and `exercises`
   returns the owner's `previous` sets (`pastExerciseSets`) to the owner only.
+  The live page consumes those two queries via `useQuery_experimental`
+  (`throwOnError: false`) and renders an access-denied modal for
+  authorization errors (and a generic load-error modal otherwise), so
+  the throw does not crash the page.
   Other no-auth-check reads: `workouts.get`/`details`, `users.byUsername`/`followers`/
   `followees`, `exercises.builtin`. Write-side ownership/existence is enforced:
   `activeWorkouts.create` verifies `routine.ownerId` and re-asserts every

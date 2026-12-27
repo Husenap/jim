@@ -35,22 +35,45 @@ export function updateSetData(
 
   const setData = { ...setDataPatch };
 
-  // A defined-but-non-finite value means "no change": drop it from the
-  // patch so the stored value is preserved instead of overwritten with
-  // undefined.
-  if (setData.weight !== undefined && !Number.isFinite(setData.weight))
-    delete setData.weight;
-  if (setData.reps !== undefined && !Number.isFinite(setData.reps))
-    delete setData.reps;
+  // A `null` value explicitly clears the stored field: delete it from the
+  // merged set below. An omitted (`undefined`) value leaves the stored
+  // field unchanged.
+  const cleared = new Set<keyof SetDataPatch>();
+  if (setData.weight === null) cleared.add("weight");
+  if (setData.reps === null) cleared.add("reps");
+
+  // Build the patch from finite numbers only: a defined-but-non-finite
+  // value means "no change", so it is dropped and the stored value is
+  // preserved instead of overwritten.
+  const patch: Partial<SetDataType> = {};
+  if (setData.type !== undefined) patch.type = setData.type;
+  if (setData.done !== undefined) patch.done = setData.done;
+  if (typeof setData.weight === "number" && Number.isFinite(setData.weight)) {
+    patch.weight = setData.weight;
+  }
+  if (typeof setData.reps === "number" && Number.isFinite(setData.reps)) {
+    patch.reps = setData.reps;
+  }
 
   sets[setIndex] = {
     ...sets[setIndex],
-    ...setData,
+    ...patch,
   };
-  if (setData.done === true && sets[setIndex].weight === undefined) {
+  if (cleared.has("weight")) delete sets[setIndex].weight;
+  if (cleared.has("reps")) delete sets[setIndex].reps;
+  // An explicit clear wins over the done backfill for the cleared field.
+  if (
+    setData.done === true &&
+    !cleared.has("weight") &&
+    sets[setIndex].weight === undefined
+  ) {
     sets[setIndex].weight = sets[setIndex - 1]?.weight ?? 0;
   }
-  if (setData.done === true && sets[setIndex].reps === undefined) {
+  if (
+    setData.done === true &&
+    !cleared.has("reps") &&
+    sets[setIndex].reps === undefined
+  ) {
     sets[setIndex].reps = sets[setIndex - 1]?.reps ?? 0;
   }
 }

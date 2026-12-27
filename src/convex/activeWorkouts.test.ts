@@ -174,6 +174,51 @@ test("activeWorkouts.updateSet preserves stored values for non-finite input", as
   expect(workout?.exercises[0]?.sets[0]?.weight).toBe(100);
 });
 
+test("activeWorkouts.updateSet clears a stored value when the patch carries null", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const workoutId = await startWorkout(t, "clerk-alice");
+  const alice = asUser(t, "clerk-alice");
+
+  await alice.mutation(api.activeWorkouts.addExercise, {
+    workoutId,
+    exerciseId: bench,
+  });
+  await alice.mutation(api.activeWorkouts.updateSet, {
+    id: workoutId,
+    exerciseIndex: 0,
+    setIndex: 0,
+    setData: { reps: 10, weight: 60, done: true },
+  });
+  await alice.mutation(api.activeWorkouts.updateSet, {
+    id: workoutId,
+    exerciseIndex: 0,
+    setIndex: 0,
+    setData: { weight: null },
+  });
+
+  let workout = await getDoc(t, "activeWorkouts", workoutId);
+  expect(workout?.exercises[0]?.sets[0]).toEqual({
+    type: "normal",
+    reps: 10,
+    done: true,
+  });
+
+  await alice.mutation(api.activeWorkouts.updateSet, {
+    id: workoutId,
+    exerciseIndex: 0,
+    setIndex: 0,
+    setData: { reps: null },
+  });
+
+  workout = await getDoc(t, "activeWorkouts", workoutId);
+  expect(workout?.exercises[0]?.sets[0]).toEqual({
+    type: "normal",
+    done: true,
+  });
+});
+
 test("activeWorkouts.updateSet throws for a non-owner", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });

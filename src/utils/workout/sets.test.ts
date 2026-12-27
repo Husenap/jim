@@ -130,6 +130,61 @@ describe("updateSetData", () => {
     expect(sets[1]?.weight).toBe(50);
   });
 
+  test("clears stored weight and reps when the patch carries null", () => {
+    const sets = [makeSet({ reps: 10, weight: 60, done: true })];
+    updateSetData(sets, 0, { weight: null });
+    expect(sets[0]).toEqual({
+      type: "normal",
+      reps: 10,
+      done: true,
+    });
+    updateSetData(sets, 0, { reps: null });
+    expect(sets[0]).toEqual({ type: "normal", done: true });
+  });
+
+  test("clearing a field that has no stored value adds no key", () => {
+    const sets = [makeSet()];
+    updateSetData(sets, 0, { weight: null, reps: null });
+    expect(sets[0]).toEqual({ type: "normal", done: false });
+  });
+
+  test("an explicit clear wins over done backfill for the cleared field", () => {
+    const sets = [
+      makeSet({ reps: 12, weight: 50, done: true }),
+      makeSet({ reps: 9, weight: 55 }),
+    ];
+    updateSetData(sets, 1, { weight: null, done: true });
+    expect(sets[1]).toEqual({
+      type: "normal",
+      reps: 9,
+      done: true,
+    });
+  });
+
+  test("an explicit clear of reps wins over done backfill too", () => {
+    const sets = [
+      makeSet({ reps: 12, weight: 50, done: true }),
+      makeSet({ reps: 9, weight: 55 }),
+    ];
+    updateSetData(sets, 1, { reps: null, done: true });
+    expect(sets[1]).toEqual({
+      type: "normal",
+      weight: 55,
+      done: true,
+    });
+  });
+
+  test("explicitly undefined reps and weight preserve the stored values", () => {
+    const sets = [makeSet({ reps: 10, weight: 60, done: true })];
+    updateSetData(sets, 0, { reps: undefined, weight: undefined });
+    expect(sets[0]).toEqual({
+      type: "normal",
+      reps: 10,
+      weight: 60,
+      done: true,
+    });
+  });
+
   test.each([-1, 99, 1.5])(
     "throws for an out-of-range setIndex (%s)",
     (setIndex) => {

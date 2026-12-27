@@ -300,8 +300,10 @@ export const updateSet = mutation({
     setIndex: v.number(),
     setData: v.object({
       type: v.optional(SetTypeValidator),
-      reps: v.optional(v.number()),
-      weight: v.optional(v.number()),
+      // `null` explicitly clears a stored value; `undefined` (omitted)
+      // leaves it unchanged.
+      reps: v.optional(v.union(v.number(), v.null())),
+      weight: v.optional(v.union(v.number(), v.null())),
       done: v.optional(v.boolean()),
     }),
   },

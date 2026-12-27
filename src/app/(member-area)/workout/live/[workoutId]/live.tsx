@@ -39,9 +39,50 @@ import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 
 export default function Live() {
-  const { activeWorkout, exercises, isOwner, updateNote, addExercise } =
-    useActiveWorkoutContext();
+  const {
+    activeWorkout,
+    loadError,
+    exercises,
+    isOwner,
+    updateNote,
+    addExercise,
+  } = useActiveWorkoutContext();
   const { replace } = useRouter();
+
+  if (loadError) {
+    // The queries report errors as state instead of throwing; only
+    // the owner-or-follower gate (#110) is an access problem — any
+    // other failure is a generic load error.
+    const unauthorized = /not authorized/i.test(loadError);
+    return (
+      <Modal
+        placement="center"
+        isDismissable={false}
+        hideCloseButton
+        isOpen={true}
+      >
+        <ModalContent>
+          {() => (
+            <>
+              <ModalHeader>
+                {unauthorized
+                  ? "You don&apos;t have access to this workout"
+                  : "Something went wrong"}
+              </ModalHeader>
+              <ModalBody>
+                {!unauthorized && (
+                  <p>This workout couldn&apos;t be loaded. Please try again.</p>
+                )}
+                <Button onPress={() => replace("/home")} color="primary">
+                  Exit
+                </Button>
+              </ModalBody>
+            </>
+          )}
+        </ModalContent>
+      </Modal>
+    );
+  }
 
   if (activeWorkout === undefined) {
     return <FullscreenSpinner />;
@@ -285,8 +326,15 @@ function ExerciseSet({
                         exerciseIndex,
                         setIndex: item.index,
                         setData: {
+                          // An emptied cell clears the stored value
+                          // (`null`); parsing it would yield `NaN`,
+                          // which updateSetData treats as "no change".
                           [columnKey]:
-                            columnKey === "reps" ? parseInt(v) : parseFloat(v),
+                            v.trim() === ""
+                              ? null
+                              : columnKey === "reps"
+                                ? parseInt(v)
+                                : parseFloat(v),
                         },
                       });
                     }

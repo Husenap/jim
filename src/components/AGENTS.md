@@ -23,13 +23,19 @@ dates and zones likewise. The local superset-cleanup copy in
   returns `[]` (not `null`) when missing, so `live.tsx` renders an empty list
   while loading. `isError` is handled in exactly one place
   (`edit-routine/[routineId]/page-client.tsx`); most consumers render blank on error.
+  Exception: `use-active-workout.ts` reads `activeWorkouts.get`/`exercises`
+  via `useQuery_experimental` (`throwOnError: false`) and exposes a
+  `loadError` error-message string (null while auth is loading), because
+  those queries throw for non-followers (#110)
+  and plain `useQuery` would crash `live.tsx` on render.
   `profile/edit` renders `{isSuccess}` as a bare boolean (no-op) and renders its
   form unguarded; `WorkoutForm.onSave` awaits `createWorkout` with no `try/catch`,
   leaving the drawer open silently on throw.
   The only pagination is `usePaginatedQuery` in `workout-feed.tsx` (`initialNumItems: 5`)
   with `react-intersection-observer` `InView` + `loadMore`.
 - Context hooks collapse raw `useQuery` results into a `useMemo`'d object, so no
-  `isPending`/`isError` survives into the context. `use-profile.ts` coerces loading
+  `isPending`/`isError` survives into the context — except `use-active-workout.ts`,
+  which exposes a `loadError` string (see the exception above). `use-profile.ts` coerces loading
   with `?? false` (follow flags) and `?? []` (followers/followees), and
   `workouts.get` returns `[]` for a missing user too — "no workouts" and "unknown
   user" are indistinguishable. `home/search/page-client.tsx` is the exception: it

@@ -2,7 +2,12 @@ import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import countSets, { updateSetData } from "@/utils/workout/sets";
 import calculateVolume from "@/utils/workout/volume";
-import { useMutation, useQuery } from "convex/react";
+import {
+  useConvexAuth,
+  useMutation,
+  useQuery,
+  useQuery_experimental,
+} from "convex/react";
 import { useMemo } from "react";
 
 export function useActiveWorkout({
@@ -11,12 +16,36 @@ export function useActiveWorkout({
   workoutId: Id<"activeWorkouts">;
 }) {
   const user = useQuery(api.users.current);
-  const activeWorkout = useQuery(api.activeWorkouts.get, {
-    id: workoutId,
+  const { isLoading: isAuthLoading } = useConvexAuth();
+  // `get`/`exercises` throw for callers who are neither the owner nor a
+  // follower (#110). `useQuery` would re-throw during render and crash
+  // the page; use the experimental variant so the error surfaces as a
+  // state `live.tsx` can render instead.
+  const workoutQuery = useQuery_experimental({
+    query: api.activeWorkouts.get,
+    args: { id: workoutId },
+    throwOnError: false,
   });
-  const exercises = useQuery(api.activeWorkouts.exercises, {
-    id: workoutId,
+  const exercisesQuery = useQuery_experimental({
+    query: api.activeWorkouts.exercises,
+    args: { id: workoutId },
+    throwOnError: false,
   });
+  const activeWorkout =
+    workoutQuery.status === "success" ? workoutQuery.data : undefined;
+  const exercises =
+    exercisesQuery.status === "success" ? exercisesQuery.data : undefined;
+  // Suppressed while the Clerk token is still loading: both queries
+  // throw (no current user) on cold start, which would flash the
+  // access-denied view at authorized viewers until auth resolves.
+  // `null` when there is no error; otherwise the query's error message.
+  const loadError = isAuthLoading
+    ? null
+    : workoutQuery.status === "error"
+      ? workoutQuery.error.message
+      : exercisesQuery.status === "error"
+        ? exercisesQuery.error.message
+        : null;
 
   const updateNote = useMutation(api.activeWorkouts.updateNote);
   const updateSuperset = useMutation(api.activeWorkouts.updateSuperset);
@@ -132,6 +161,7 @@ export function useActiveWorkout({
   const context = useMemo(
     () => ({
       activeWorkout,
+      loadError,
       user,
       isOwner,
       isSpectate: !isOwner,
@@ -151,6 +181,7 @@ export function useActiveWorkout({
     }),
     [
       activeWorkout,
+      loadError,
       user,
       exercises,
       updateNote,
