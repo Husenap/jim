@@ -36,13 +36,14 @@ pnpm verify            # typecheck + lint + format:check + vitest run
 - Scripts: `dev`/`build`/`start`, `typecheck`/`lint`/`format`/`format:check`/`verify`,
   `test*` (Vitest), `test:e2e*` (Playwright). ESLint is flat config (`eslint.config.mjs`:
   `eslint-config-next/core-web-vitals` + `typescript` + `eslint-config-prettier`, ESLint 9
-  pinned; ESLint 10 trips peer warnings). The three ignore lists differ:
-  `tsconfig.json` excludes only `node_modules`, `public/sw.js`, and
-  `./src/convex/_generated`; ESLint's `globalIgnores` adds `.next/**`,
-  `next-env.d.ts`, `coverage/`, and the `out/`/`build/` dirs (plus
-  `src/convex/_generated/**` and `public/sw.js`); `.prettierignore` adds
-  `coverage/` and `pnpm-lock.yaml` (and does not ignore `next-env.d.ts` or
-  `public/sw.js`).
+  pinned; ESLint 10 trips peer warnings). The three ignore lists differ
+  (exhaustive): `tsconfig.json` excludes only `node_modules`,
+  `public/sw.js`, and `./src/convex/_generated`; ESLint's `globalIgnores`
+  is `.next/**`, `out/**`, `build/**`, `coverage/**`, `next-env.d.ts`,
+  `src/convex/_generated/**`, and `public/sw.js`; `.prettierignore` is
+  `.next/`, `node_modules/`, `out/`, `build/`, `coverage/`,
+  `pnpm-lock.yaml`, and `src/convex/_generated/**` (no `next-env.d.ts`
+  or `public/sw.js`).
 - pnpm only, pinned via `"packageManager": "pnpm@11.3.0"` — `npm`/`yarn` break the
   lockfile. No `engines` pin; the only Node pin is Convex's `"nodeVersion": "22"`.
   Don't hand-edit `pnpm-lock.yaml` (v9). `pnpm-workspace.yaml` has no `packages:`
