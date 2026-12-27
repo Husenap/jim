@@ -19,10 +19,12 @@ dates and zones likewise. The local superset-cleanup copy in
   (loading) from `null` (not found) themselves — only `live.tsx` and
   `post-details.tsx` do. `isOwner` is `false` while loading, so `isVisitor` /
   `isSpectate` read `true` (a pending `users.current` renders `live.tsx`
-  read-only); the server still throws on non-owners. `activeWorkouts.exercises`
-  returns `[]` (not `null`) when missing, so `live.tsx` renders an empty list
-  while loading. `isError` is handled in exactly one place
-  (`edit-routine/[routineId]/page-client.tsx`); most consumers render blank on error.
+  read-only); the server still throws on non-owners. `live.tsx` shows a
+  `FullscreenSpinner` while `activeWorkout` is `undefined` (loading) and a
+  "Workout is finished!" modal when it is `null`. `isError` is handled in
+  exactly one place (`edit-routine/[routineId]/page-client.tsx`); most
+  consumers render blank on error — `live.tsx` is the exception, via
+  `use-active-workout.ts`'s `loadError` (see below).
   Exception: `use-active-workout.ts` reads `activeWorkouts.get`/`exercises`
   via `useQuery_experimental` (`throwOnError: false`) and exposes a
   `loadError` error-message string (null for up to 10s after navigating to a workout until
@@ -49,8 +51,9 @@ dates and zones likewise. The local superset-cleanup copy in
   `.withOptimisticUpdate(localStore…)` exist in only three files (seven sites) and must match the
   exact query + args — `use-active-workout.ts`'s `removeExercise`/`setBodyweight`
   deliberately translate mutation `{workoutId}` to query `{id: workoutId}` in the
-  updater (correct re-keying; `if (exercises)` guards silently skip the patch on a
-  cache miss). `use-post.ts`'s `toggleLike` branches on `queriedWorkoutDetails`
+  updater (correct re-keying; the index guards from
+  `src/utils/workout/optimistic-guards.ts` silently skip the patch when the
+  cached exercise/set indices are stale). `use-post.ts`'s `toggleLike` branches on `queriedWorkoutDetails`
   truthiness, not the args: a `null` `details` result falls through to the
   `paginatedWorkouts` branch and silently no-ops, and `if (!currentUser) return`
   skips the patch while `users.current` loads. `removeWorkout` filters only

@@ -11,6 +11,7 @@ import ExercisesDrawer from "@/components/exercise-list/exercises-drawer";
 import FullscreenSpinner from "@/components/fullscreen-spinner";
 import DebouncedInput from "@/components/input/debounced-input";
 import { ExerciseFieldsType, ExerciseSetType } from "@/convex/schema";
+import { classifyLiveLoadError } from "@/utils/live-load-error";
 import { zap } from "@/utils/vibration";
 import {
   isBodyweightExercise,
@@ -53,7 +54,7 @@ export default function Live() {
     // The queries report errors as state instead of throwing; only
     // the owner-or-follower gate (#110) is an access problem — any
     // other failure is a generic load error.
-    const unauthorized = /not authorized/i.test(loadError);
+    const unauthorized = classifyLiveLoadError(loadError) === "unauthorized";
     return (
       <Modal
         placement="center"
@@ -70,12 +71,24 @@ export default function Live() {
                   : "Something went wrong"}
               </ModalHeader>
               <ModalBody>
-                {!unauthorized && (
+                {unauthorized ? (
+                  <p>
+                    Live workouts are only visible to the owner and their
+                    followers. Follow the workout&apos;s owner to watch it here.
+                  </p>
+                ) : (
                   <p>This workout couldn&apos;t be loaded. Please try again.</p>
                 )}
-                <Button onPress={() => replace("/home")} color="primary">
-                  Exit
-                </Button>
+                <div className="flex gap-2">
+                  {!unauthorized && (
+                    <Button onPress={() => window.location.reload()}>
+                      Try again
+                    </Button>
+                  )}
+                  <Button onPress={() => replace("/home")} color="primary">
+                    Exit
+                  </Button>
+                </div>
               </ModalBody>
             </>
           )}

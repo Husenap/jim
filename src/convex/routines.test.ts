@@ -161,6 +161,42 @@ test("routines.create rejects another user's private exercise and accepts own an
   expect(await collect(t, "routines")).toHaveLength(1);
 });
 
+test("routines.update rejects another user's private exercise", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  const bobId = await seedUser(t, {
+    externalId: "clerk-bob",
+    username: "bob",
+    name: "Bob",
+  });
+  const privateExercise = await seedExercise(t, {
+    name: "Secret Curl",
+    ownerId: aliceId,
+  });
+  const own = await seedExercise(t, { name: "Bob's Curl", ownerId: bobId });
+  const bob = asUser(t, "clerk-bob");
+  const routineId = await bob.mutation(api.routines.create, {
+    name: "Mine",
+    exercises: [own],
+    exercisesData: [{}],
+  });
+
+  await expect(
+    bob.mutation(api.routines.update, {
+      routineId,
+      name: "Hijacked",
+      exercises: [privateExercise],
+      exercisesData: [{}],
+    }),
+  ).rejects.toThrow(/not.*owner|private|builtin/i);
+
+  // The failed update leaves the routine untouched.
+  const routines = await collect(t, "routines");
+  expect(routines).toHaveLength(1);
+  expect(routines[0]?.name).toBe("Mine");
+  expect(routines[0]?.exercises).toEqual([own]);
+});
+
 test("routines.create and update reject a nonexistent exercise id", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });

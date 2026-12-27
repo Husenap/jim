@@ -111,6 +111,21 @@ test("live spectating: realtime, non-follower, and Home strip", async ({
           await expect(spectatorInput).toHaveAttribute("readonly", "");
         });
 
+      // Spectators get no owner controls: no Finish, no Add exercise,
+      // no per-exercise menu, and no done checkboxes.
+      await expect(
+        spectator.getByRole("button", { name: "Finish", exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        spectator.getByRole("button", { name: "Add exercise", exact: true }),
+      ).toHaveCount(0);
+      await expect(
+        spectator.getByRole("button", { name: "Exercise menu" }),
+      ).toHaveCount(0);
+      await expect(
+        spectator.getByRole("checkbox", { name: /^Mark set .* as done$/ }),
+      ).toHaveCount(0);
+
       // Marking the set done propagates: spectator navbar shows 1/1
       // and the volume (60 kg × 10 reps) without reloading.
       await toggleSetDone(owner, EXERCISE, 0);

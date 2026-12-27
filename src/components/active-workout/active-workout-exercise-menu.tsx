@@ -40,7 +40,12 @@ export default function ExerciseMenu({
     <>
       <DrawerMenu>
         <DrawerMenuTrigger>
-          <Button isIconOnly variant="light" size="md">
+          <Button
+            isIconOnly
+            variant="light"
+            size="md"
+            aria-label="Exercise menu"
+          >
             <Ellipsis size={20} />
           </Button>
         </DrawerMenuTrigger>

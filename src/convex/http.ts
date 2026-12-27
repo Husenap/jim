@@ -23,17 +23,28 @@ http.route({
       return new Response("Error occured", { status: 400 });
     }
     const { event, eventId } = validated;
-    // Signature-verified does not mean well-shaped: a payload without
-    // `data.id` would throw out of the handler (500, Clerk retry loop)
-    // instead of being rejected as a bad request. Only the handled
-    // types need `data.id` — ignored events (e.g. `user.merged`, whose
-    // payload has no `id`) must still get a 200.
+    // Signature-verified does not mean well-shaped: a payload missing
+    // the id its handler needs would throw out of the handler (500,
+    // Clerk retry loop) instead of being rejected as a bad request.
+    // Only the handled types need an id — ignored events must still
+    // get a 200.
     const dataId = (event.data as { id?: unknown } | undefined)?.id;
     if (
       (event.type === "user.created" ||
         event.type === "user.updated" ||
         event.type === "user.deleted") &&
-      typeof dataId !== "string"
+      (typeof dataId !== "string" || dataId === "")
+    ) {
+      return new Response("Error occured", { status: 400 });
+    }
+    // `user.merged` carries no top-level `data.id`: the surviving user
+    // is `data.user` and the removed account is `data.deleted_user`.
+    const deletedUserId = (
+      event.data as { deleted_user?: { id?: unknown } } | undefined
+    )?.deleted_user?.id;
+    if (
+      event.type === "user.merged" &&
+      (typeof deletedUserId !== "string" || deletedUserId === "")
     ) {
       return new Response("Error occured", { status: 400 });
     }
@@ -54,6 +65,22 @@ http.route({
         await ctx.runMutation(internal.users.deleteFromClerk, {
           clerkUserId: dataId as string,
           eventId,
+          eventType: "user.deleted",
+        });
+        break;
+      }
+
+      case "user.merged": {
+        // Purge only the merged-away account; the surviving user is
+        // synced by the separate `user.updated` delivery Clerk also
+        // sends for a merge. The `user.deleted` delivery for the same
+        // removed account is a distinct event that arrives in either
+        // order — the delete tombstone in `deleteFromClerk` makes it a
+        // no-op instead of a throw.
+        await ctx.runMutation(internal.users.deleteFromClerk, {
+          clerkUserId: deletedUserId as string,
+          eventId,
+          eventType: "user.merged",
         });
         break;
       }

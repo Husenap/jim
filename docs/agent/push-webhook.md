@@ -47,7 +47,17 @@ Validator<PushSubscription>` everywhere (schema, `pushNotifications.ts` ×3,
 ## Clerk webhook
 
 - `POST /clerk-users-webhook` in `http.ts` (svix-verified); handles
-  only `user.created`/`user.updated`/`user.deleted` (others are `console.log`-ignored).
+  `user.created`/`user.updated`/`user.deleted` and `user.merged` (others
+  are `console.log`-ignored). `user.merged` carries no top-level `data.id`:
+  `data.user` is the survivor and `data.deleted_user` the removed account,
+  so the handler purges only `deleted_user` via `deleteFromClerk` — the
+  survivor is synced by the separate `user.updated` delivery Clerk also
+  sends for a merge. The `user.deleted` delivery for the same removed
+  account is a distinct event that arrives in either order; the
+  already-deleted tombstone in `deleteFromClerk` makes the second
+  delivery a no-op. The `data.id`/`deleted_user.id` shape guards (non-empty
+  strings) reject signed but malformed payloads with 400 instead of
+  throwing (500) into a Clerk retry loop.
   `validateRequest` checks the secret first (missing → the caller returns 500),
   then constructs `Webhook` inside a `try` (bad/missing headers or signatures
   return 400); a `runMutation` throw propagates for Clerk to retry. Idempotency: the `svix-id` is passed as
@@ -55,13 +65,24 @@ Validator<PushSubscription>` everywhere (schema, `pushNotifications.ts` ×3,
   `webhookEvents` table in the same transaction as the apply (a failed apply
   rolls the marker back; a repeat delivery is a no-op). The marker table
   is pruned daily by `crons.ts` (`users.pruneWebhookEvents`, batched at
-  500 rows) to markers older than 7 days — long past Clerk's retry window. `upsertFromClerk`
+  500 rows) to markers older than 7 days — long past Clerk's automatic
+  retry window (~32 hours); a manual dashboard replay older than 7 days
+  would find no marker or tombstone and throw, a pre-existing exposure
+  shared with the delivery markers. `upsertFromClerk`
   validates the Clerk payload with a real object validator (id required,
   username/first_name/last_name/image_url optional/nullable), preserves
   `pushSubscriptions` on patches and initialises it to `[]` only on insert.
-  `deleteFromClerk` is idempotent for unknown ids and cascades via
-  `purgeUserData` + `clearFollowEdges` before deleting the user row, so no
-  orphaned workouts/comments remain. First-query
+  `deleteFromClerk` cascades via `purgeUserData` + `clearFollowEdges`
+  before deleting the user row, so no orphaned workouts/comments remain.
+  It checks the `eventId` marker first (an already-applied delete is a
+  no-op even once the user row is gone), then the already-deleted
+  tombstone (a second distinct delivery — e.g. `user.deleted` after
+  `user.merged` — for an already-purged id is also a no-op), then
+  throws for an unknown id without consuming the marker: the webhook
+  surfaces 500 so Clerk retries until the user row lands instead of a
+  200 ending delivery and leaving a zombie profile when a late
+  `user.created` arrives. The tombstone is recorded in the same
+  transaction as the purge and cleared if the id is upserted again. First-query
   race: Clerk issues a session before the webhook upsert lands, so `getCurrentUser`
   returns `null` and non-throwing callers silently return empty while mutations
   in that window are lost or throw (reactive queries self-heal once it lands).

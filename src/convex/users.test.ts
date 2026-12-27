@@ -314,12 +314,14 @@ test("users.deleteFromClerk deletes the user for a known Clerk id", async () => 
   expect(await collect(t, "users")).toHaveLength(0);
 });
 
-test("users.deleteFromClerk is a no-op for an unknown Clerk id", async () => {
+test("users.deleteFromClerk throws for an unknown Clerk id", async () => {
   const t = convexTest(schema, modules);
 
+  // Throwing surfaces as a 500 from the webhook, so Clerk retries until
+  // the user row lands instead of the delete being lost on a 200.
   await expect(
     t.mutation(internal.users.deleteFromClerk, { clerkUserId: "nope" }),
-  ).resolves.toBeNull();
+  ).rejects.toThrow(/no user|none for Clerk user ID/i);
 });
 
 test("users.deleteFromClerk is idempotent for a repeated eventId", async () => {
@@ -345,10 +347,12 @@ test("users.deleteFromClerk for an unknown id does not consume the eventId", asy
   // A delete for a not-yet-synced user must not record the idempotency
   // marker: if the user row lands afterwards and the delivery is
   // replayed, the delete still applies.
-  await t.mutation(internal.users.deleteFromClerk, {
-    clerkUserId: "clerk-late",
-    eventId: "evt_del_late",
-  });
+  await expect(
+    t.mutation(internal.users.deleteFromClerk, {
+      clerkUserId: "clerk-late",
+      eventId: "evt_del_late",
+    }),
+  ).rejects.toThrow();
   expect(await collect(t, "webhookEvents")).toHaveLength(0);
 
   await seedUser(t, { externalId: "clerk-late" });
@@ -358,7 +362,66 @@ test("users.deleteFromClerk for an unknown id does not consume the eventId", asy
   });
 
   expect(await collect(t, "users")).toHaveLength(0);
-  expect(await collect(t, "webhookEvents")).toHaveLength(1);
+  // The delivery marker plus the already-deleted tombstone.
+  expect(await collect(t, "webhookEvents")).toHaveLength(2);
+});
+
+test("users.deleteFromClerk is a no-op for a distinct eventId after a successful delete", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+
+  // A merge yields both a user.merged and a user.deleted delivery for
+  // the same account, each with its own svix-id: the second must not
+  // throw once the first has purged the account.
+  await t.mutation(internal.users.deleteFromClerk, {
+    clerkUserId: "clerk-alice",
+    eventId: "evt_del_first",
+  });
+  await expect(
+    t.mutation(internal.users.deleteFromClerk, {
+      clerkUserId: "clerk-alice",
+      eventId: "evt_del_second",
+    }),
+  ).resolves.toBeNull();
+  expect(await collect(t, "users")).toHaveLength(0);
+});
+
+test("users.deleteFromClerk applies again after an upsert re-creates the user", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+
+  await t.mutation(internal.users.deleteFromClerk, {
+    clerkUserId: "clerk-alice",
+    eventId: "evt_del_1",
+  });
+  // The same external id comes back (e.g. a re-created account): the
+  // "already deleted" marker must not suppress the next real delete.
+  await t.mutation(internal.users.upsertFromClerk, {
+    data: clerkData({ id: "clerk-alice", username: "alice-again" }),
+    eventId: "evt_upsert_again",
+  });
+  expect(await collect(t, "users")).toHaveLength(1);
+
+  await t.mutation(internal.users.deleteFromClerk, {
+    clerkUserId: "clerk-alice",
+    eventId: "evt_del_2",
+  });
+  expect(await collect(t, "users")).toHaveLength(0);
+});
+
+test("users.deleteFromClerk records the source eventType and a tombstone", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+
+  await t.mutation(internal.users.deleteFromClerk, {
+    clerkUserId: "clerk-alice",
+    eventId: "evt_merged_1",
+    eventType: "user.merged",
+  });
+
+  expect(
+    (await collect(t, "webhookEvents")).map((marker) => marker.type).sort(),
+  ).toEqual(["user.deleted.tombstone", "user.merged"]);
 });
 
 test("users.deleteFromClerk purges owned data and refcounts instead of orphaning rows", async () => {
@@ -415,6 +478,69 @@ test("users.deleteFromClerk purges owned data and refcounts instead of orphaning
       userId: aliceId,
     }),
   ).toBe(false);
+});
+
+test("users.deleteFromClerk purges an active workout and outgoing likes", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  const bobId = await seedUser(t, {
+    externalId: "clerk-bob",
+    username: "bob",
+    name: "Bob",
+  });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const alice = asUser(t, "clerk-alice");
+  const bob = asUser(t, "clerk-bob");
+
+  // Bob finishes a workout; Alice likes it (outgoing like) and still has
+  // an active workout of her own when the delete arrives.
+  const bobActiveId = await bob.mutation(api.activeWorkouts.create, {});
+  await bob.mutation(api.activeWorkouts.addExercise, {
+    workoutId: bobActiveId,
+    exerciseId: bench,
+  });
+  await bob.mutation(api.activeWorkouts.updateSet, {
+    id: bobActiveId,
+    exerciseIndex: 0,
+    setIndex: 0,
+    setData: { reps: 10, weight: 60, done: true },
+  });
+  await bob.mutation(api.workouts.create, {
+    activeWorkoutId: bobActiveId,
+    title: "Bob day",
+    startTime: 1_000,
+    endTime: 2_000,
+  });
+  const bobWorkout = (await collect(t, "workouts"))[0]!;
+  await alice.mutation(api.workouts.toggleLike, { workoutId: bobWorkout._id });
+
+  const aliceActiveId = await alice.mutation(api.activeWorkouts.create, {});
+  await alice.mutation(api.activeWorkouts.addExercise, {
+    workoutId: aliceActiveId,
+    exerciseId: bench,
+  });
+
+  expect(await collect(t, "activeWorkouts")).toHaveLength(1);
+  expect(
+    (
+      await t.query(api.workouts.details, { workoutId: bobWorkout._id })
+    )?.workout.likers.map((liker) => liker._id),
+  ).toEqual([aliceId]);
+
+  await t.mutation(internal.users.deleteFromClerk, {
+    clerkUserId: "clerk-alice",
+  });
+
+  // Alice's active workout is gone and the immutable exercise refcount
+  // drops back to the one Bob's finished workout still holds.
+  expect(await collect(t, "activeWorkouts")).toHaveLength(0);
+  expect(await collect(t, "users")).toHaveLength(1);
+  const surviving = await t.query(api.workouts.details, {
+    workoutId: bobWorkout._id,
+  });
+  expect(surviving?.workout.likers).toEqual([]);
+  expect(surviving?.workout.userId).toBe(bobId);
+  expect((await collect(t, "immutableExercises"))[0]!.refCount).toBe(1);
 });
 
 test("users.search with an empty query returns the caller's followees", async () => {

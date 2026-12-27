@@ -7,6 +7,10 @@ import {
   viewerWindowFor,
   type ViewerWindowState,
 } from "@/utils/viewer-window";
+import {
+  isExerciseIndexInRange,
+  isSetIndexInRange,
+} from "@/utils/workout/optimistic-guards";
 import countSets, { updateSetData } from "@/utils/workout/sets";
 import calculateVolume from "@/utils/workout/volume";
 import {
@@ -90,15 +94,7 @@ export function useActiveWorkout({
       });
       // A stale optimistic cache may no longer hold these indices; the
       // mutation re-validates server-side, so skip rather than throw.
-      if (
-        exercises &&
-        Number.isInteger(exerciseIndex) &&
-        exerciseIndex >= 0 &&
-        exerciseIndex < exercises.length &&
-        Number.isInteger(setIndex) &&
-        setIndex >= 0 &&
-        setIndex < (exercises[exerciseIndex]?.sets.length ?? 0)
-      ) {
+      if (exercises && isSetIndexInRange(exercises, exerciseIndex, setIndex)) {
         updateSetData(exercises[exerciseIndex].sets, setIndex, setData);
 
         localStore.setQuery(api.activeWorkouts.exercises, { id }, exercises);
@@ -111,12 +107,7 @@ export function useActiveWorkout({
         id,
       });
       // Stale optimistic cache: skip rather than throw on bad indices.
-      if (
-        exercises &&
-        Number.isInteger(exerciseIndex) &&
-        exerciseIndex >= 0 &&
-        exerciseIndex < exercises.length
-      ) {
+      if (exercises && isExerciseIndexInRange(exercises, exerciseIndex)) {
         exercises[exerciseIndex]!.sets.push({
           type: "normal",
           done: false,
@@ -129,15 +120,7 @@ export function useActiveWorkout({
     api.activeWorkouts.removeSet,
   ).withOptimisticUpdate((localStore, { id, exerciseIndex, setIndex }) => {
     const exercises = localStore.getQuery(api.activeWorkouts.exercises, { id });
-    if (
-      exercises &&
-      Number.isInteger(exerciseIndex) &&
-      exerciseIndex >= 0 &&
-      exerciseIndex < exercises.length &&
-      Number.isInteger(setIndex) &&
-      setIndex >= 0 &&
-      setIndex < (exercises[exerciseIndex]?.sets.length ?? 0)
-    ) {
+    if (exercises && isSetIndexInRange(exercises, exerciseIndex, setIndex)) {
       exercises[exerciseIndex]!.sets.splice(setIndex, 1);
       localStore.setQuery(api.activeWorkouts.exercises, { id }, exercises);
     }
@@ -150,12 +133,7 @@ export function useActiveWorkout({
     const exercises = localStore.getQuery(api.activeWorkouts.exercises, {
       id: workoutId,
     });
-    if (
-      exercises &&
-      Number.isInteger(exerciseIndex) &&
-      exerciseIndex >= 0 &&
-      exerciseIndex < exercises.length
-    ) {
+    if (exercises && isExerciseIndexInRange(exercises, exerciseIndex)) {
       exercises.splice(exerciseIndex, 1);
       localStore.setQuery(
         api.activeWorkouts.exercises,

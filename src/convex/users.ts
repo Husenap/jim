@@ -154,18 +154,61 @@ const clerkUserDataValidator = v.object({
  * transaction, so a throw while applying rolls it back and a retry
  * still takes effect.
  */
+async function webhookEventSeen(
+  ctx: MutationCtx,
+  eventId: string,
+): Promise<boolean> {
+  return (
+    (await ctx
+      .table("webhookEvents", "eventId", (q) => q.eq("eventId", eventId))
+      .first()) !== null
+  );
+}
+
 async function recordWebhookEventIfNew(
   ctx: MutationCtx,
   eventId: string | undefined,
   type: string,
 ): Promise<boolean> {
   if (!eventId) return true;
-  const seen = await ctx
-    .table("webhookEvents", "eventId", (q) => q.eq("eventId", eventId))
-    .first();
-  if (seen) return false;
-  await ctx.table("webhookEvents").insert({ eventId, type });
+  if (await webhookEventSeen(ctx, eventId)) return false;
+  await insertWebhookMarker(ctx, eventId, type);
   return true;
+}
+
+async function insertWebhookMarker(
+  ctx: MutationCtx,
+  eventId: string,
+  type: string,
+): Promise<void> {
+  await ctx.table("webhookEvents").insert({ eventId, type });
+}
+
+/**
+ * "Already deleted" marker keyed by Clerk id, stored in the same
+ * `webhookEvents` table as delivery markers. A merge yields both a
+ * `user.merged` and a `user.deleted` delivery for the removed account
+ * (distinct svix-ids, no order guarantee), so keying idempotency on
+ * the delivery `eventId` alone would make the second delivery throw
+ * forever. The tombstone distinguishes "already purged" from "never
+ * synced" — the latter must still throw so Clerk retries. Cleared
+ * when the id is upserted again.
+ */
+const deletedTombstoneKey = (clerkUserId: string) =>
+  `__deleted__:${clerkUserId}`;
+
+async function clearDeletedTombstone(
+  ctx: MutationCtx,
+  clerkUserId: string,
+): Promise<void> {
+  const tombstones = await ctx
+    .table("webhookEvents", "eventId", (q) =>
+      q.eq("eventId", deletedTombstoneKey(clerkUserId)),
+    )
+    .docs();
+  for (const tombstone of tombstones) {
+    await ctx.table("webhookEvents").getX(tombstone._id).delete();
+  }
 }
 
 /** Markers only matter while Clerk may still retry a delivery. */
@@ -196,6 +239,12 @@ export const upsertFromClerk = internalMutation({
   },
   async handler(ctx, { data, eventId }) {
     if (!(await recordWebhookEventIfNew(ctx, eventId, "user.upsert"))) return;
+
+    // A live row for this id means the delete is over: drop any
+    // already-deleted tombstone so a later delete is not suppressed.
+    // Unconditional (not insert-only) so the invariant holds whichever
+    // branch applies.
+    await clearDeletedTombstone(ctx, data.id);
 
     const existing = await userByExternalIdMaybe(ctx, data.id);
     if (existing) {
@@ -231,18 +280,38 @@ export const upsertFromClerk = internalMutation({
 });
 
 export const deleteFromClerk = internalMutation({
-  args: { clerkUserId: v.string(), eventId: v.optional(v.string()) },
-  async handler(ctx, { clerkUserId, eventId }) {
-    // Existence first: an unknown id must not consume the eventId, or a
-    // replayed delivery after the user row lands would be a no-op.
+  args: {
+    clerkUserId: v.string(),
+    eventId: v.optional(v.string()),
+    eventType: v.optional(v.string()),
+  },
+  async handler(ctx, { clerkUserId, eventId, eventType }) {
+    // Already-applied deliveries are no-ops even when the user row is
+    // already gone: a repeat of an applied delete must not throw and
+    // keep Clerk retrying forever.
+    if (eventId && (await webhookEventSeen(ctx, eventId))) return;
+    if (await webhookEventSeen(ctx, deletedTombstoneKey(clerkUserId))) return;
     const user = await userByExternalIdMaybe(ctx, clerkUserId);
     if (!user) {
-      console.warn(
+      // Throw (not a silent 200) so the webhook returns 500 and Clerk
+      // retries until the user row lands — a 200 ends delivery and a
+      // late `user.created` would resurrect a zombie profile. The
+      // eventId is not consumed, so the retry still applies.
+      throw new Error(
         `Can't delete user, there is none for Clerk user ID: ${clerkUserId}`,
       );
-      return;
     }
-    if (!(await recordWebhookEventIfNew(ctx, eventId, "user.deleted"))) return;
+    // Record the delivery and the "already deleted" tombstone in the
+    // same transaction as the purge below, so a failed purge rolls
+    // both back and a retry still applies.
+    if (eventId) {
+      await insertWebhookMarker(ctx, eventId, eventType ?? "user.deleted");
+    }
+    await insertWebhookMarker(
+      ctx,
+      deletedTombstoneKey(clerkUserId),
+      "user.deleted.tombstone",
+    );
     // Cascade instead of leaving orphaned workouts/comments behind.
     await purgeUserData(ctx, user);
     await clearFollowEdges(ctx, user);
