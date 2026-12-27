@@ -37,7 +37,7 @@ Validator<PushSubscription>` everywhere (schema, `pushNotifications.ts` ×3,
 - The service-worker hook has no `try`/`catch` and
   no `Notification.permission` pre-check, so subscribe failures become unhandled
   rejections with nothing surfaced; it reads state only from `pushManager`, so
-  server-side wipes (e.g. a `user.updated` upsert) are invisible to the UI. The
+  server-side changes (e.g. a `deleteFromClerk` purge) are invisible to the UI. The
   `userId` enrichment is load-bearing only for 410 cleanup — omit it and the
   un-awaited cleanup calls `getX(undefined)`. The frontend subscribes with
   `NEXT_PUBLIC_VAPID_PUBLIC_KEY` while delivery reads non-prefixed
@@ -48,15 +48,18 @@ Validator<PushSubscription>` everywhere (schema, `pushNotifications.ts` ×3,
 
 - `POST /clerk-users-webhook` in `http.ts` (svix-verified); handles
   only `user.created`/`user.updated`/`user.deleted` (others are `console.log`-ignored).
-  `new Webhook(...)` is constructed _outside_ the `try`, so a missing secret throws
-  a 500 (a missing header goes through `verify`, is caught, and returns 400);
-  there is no idempotency/dedup and a
-  `runMutation` throw propagates for Clerk to retry. `upsertFromClerk` trusts Clerk
-  (`v.any() as Validator<UserJSON>`), resets `pushSubscriptions: []` on **every**
-  upsert, and its catch-all falls back to `insert` on _any_ error, not just a missing
-  row. `deleteFromClerk`'s `null` branch is effectively dead — `getX` throws on
-  unknown users instead of being idempotent, and it deletes only the user row,
-  leaving orphaned workouts/comments whose `getX` lookups then throw. First-query
+  `validateRequest` checks the secret first (missing → the caller returns 500),
+  then constructs `Webhook` inside a `try` (bad/missing headers or signatures
+  return 400); a `runMutation` throw propagates for Clerk to retry. Idempotency: the `svix-id` is passed as
+  `eventId` into `upsertFromClerk`/`deleteFromClerk`, which record it in the
+  `webhookEvents` table in the same transaction as the apply (a failed apply
+  rolls the marker back; a repeat delivery is a no-op). `upsertFromClerk`
+  validates the Clerk payload with a real object validator (id required,
+  username/first_name/last_name/image_url optional/nullable), preserves
+  `pushSubscriptions` on patches and initialises it to `[]` only on insert.
+  `deleteFromClerk` is idempotent for unknown ids and cascades via
+  `purgeUserData` + `clearFollowEdges` before deleting the user row, so no
+  orphaned workouts/comments remain. First-query
   race: Clerk issues a session before the webhook upsert lands, so `getCurrentUser`
   returns `null` and non-throwing callers silently return empty while mutations
   in that window are lost or throw (reactive queries self-heal once it lands).

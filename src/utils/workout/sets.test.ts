@@ -96,16 +96,48 @@ describe("updateSetData", () => {
     expect(sets[1]?.weight).toBeUndefined();
   });
 
-  test("sanitises non-finite reps and weight to undefined, overwriting stored values", () => {
+  test("preserves stored reps and weight when the patch carries non-finite values", () => {
     const sets = [makeSet({ reps: 10, weight: 60, done: true })];
-    // TODO: pinning current behaviour — a defined-but-non-finite value is
-    // sanitised to undefined and overwrites the stored value instead of
-    // preserving it.
     updateSetData(sets, 0, {
       reps: Number.NaN,
       weight: Number.POSITIVE_INFINITY,
     });
-    expect(sets[0]?.reps).toBeUndefined();
-    expect(sets[0]?.weight).toBeUndefined();
+    expect(sets[0]?.reps).toBe(10);
+    expect(sets[0]?.weight).toBe(60);
   });
+
+  test("preserves only the non-finite field while patching the other", () => {
+    const sets = [makeSet({ reps: 10, weight: 60, done: true })];
+    updateSetData(sets, 0, { reps: Number.NaN, weight: 65 });
+    expect(sets[0]?.reps).toBe(10);
+    expect(sets[0]?.weight).toBe(65);
+  });
+
+  test("does not backfill a preserved value when marking done with non-finite input", () => {
+    const sets = [
+      makeSet({ reps: 12, weight: 50, done: true }),
+      makeSet({ reps: 9, weight: 55 }),
+    ];
+    updateSetData(sets, 1, { reps: Number.NaN, done: true });
+    expect(sets[1]?.reps).toBe(9);
+    expect(sets[1]?.weight).toBe(55);
+  });
+
+  test("still backfills when a non-finite patch leaves no stored value", () => {
+    const sets = [makeSet({ reps: 12, weight: 50, done: true }), makeSet()];
+    updateSetData(sets, 1, { reps: Number.NaN, done: true });
+    expect(sets[1]?.reps).toBe(12);
+    expect(sets[1]?.weight).toBe(50);
+  });
+
+  test.each([-1, 99, 1.5])(
+    "throws for an out-of-range setIndex (%s)",
+    (setIndex) => {
+      const sets = [makeSet()];
+      expect(() => updateSetData(sets, setIndex, { done: true })).toThrow(
+        /setIndex.*out of range/,
+      );
+      expect(sets).toEqual([makeSet()]);
+    },
+  );
 });

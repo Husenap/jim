@@ -116,8 +116,9 @@ test("users.updateProfile patches the authenticated user and ignores guests", as
 });
 
 // The handler only reads id/username/image_url/first_name/last_name, and
-// the arg validator is v.any(), but the generated types demand a full
-// UserJSON — cast the partial payload.
+// the strict v.object validator rejects extra Clerk properties (http.ts
+// picks the five fields before calling), but the generated types demand a
+// full UserJSON — cast the partial payload.
 function clerkData(data: Record<string, unknown>): UserJSON {
   return data as unknown as UserJSON;
 }
@@ -146,7 +147,7 @@ test("users.upsertFromClerk inserts a new user from Clerk data", async () => {
   });
 });
 
-test("users.upsertFromClerk patches an existing user and resets pushSubscriptions", async () => {
+test("users.upsertFromClerk patches an existing user and preserves pushSubscriptions", async () => {
   const t = convexTest(schema, modules);
   const userId = await seedUser(t, {
     externalId: "clerk-alice",
@@ -161,8 +162,6 @@ test("users.upsertFromClerk patches an existing user and resets pushSubscription
   });
   expect((await getDoc(t, "users", userId))?.pushSubscriptions).toHaveLength(1);
 
-  // TODO: pinning current behaviour — every upsert wipes stored push
-  // subscriptions, not just on first creation.
   await t.mutation(internal.users.upsertFromClerk, {
     data: clerkData({
       id: "clerk-alice",
@@ -179,8 +178,129 @@ test("users.upsertFromClerk patches an existing user and resets pushSubscription
     _id: userId,
     username: "alice2",
     name: "Alicia Smith",
-    pushSubscriptions: [],
   });
+  expect(users[0]?.pushSubscriptions).toHaveLength(1);
+  expect(users[0]?.pushSubscriptions[0]).toMatchObject({
+    endpoint: "https://push.example/1",
+  });
+});
+
+test("users.upsertFromClerk is idempotent for a repeated eventId", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, {
+    externalId: "clerk-alice",
+    username: "alice",
+    name: "Alice",
+  });
+
+  const data = clerkData({
+    id: "clerk-alice",
+    username: "alice2",
+    first_name: "Alicia",
+    last_name: "Smith",
+    image_url: "https://example.com/alicia.png",
+  });
+  await t.mutation(internal.users.upsertFromClerk, {
+    data,
+    eventId: "evt_1",
+  });
+  // The duplicate delivery must not re-apply (here: rename back via a
+  // different payload under the same event id).
+  await t.mutation(internal.users.upsertFromClerk, {
+    data: clerkData({
+      id: "clerk-alice",
+      username: "renamed-again",
+      first_name: "Changed",
+      last_name: "Name",
+      image_url: "https://example.com/changed.png",
+    }),
+    eventId: "evt_1",
+  });
+
+  const users = await collect(t, "users");
+  expect(users).toHaveLength(1);
+  expect(users[0]).toMatchObject({ username: "alice2", name: "Alicia Smith" });
+  expect(await collect(t, "webhookEvents")).toHaveLength(1);
+});
+
+test("users.upsertFromClerk applies a new eventId", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice", username: "alice" });
+
+  await t.mutation(internal.users.upsertFromClerk, {
+    data: clerkData({
+      id: "clerk-alice",
+      username: "alice2",
+      first_name: "Alicia",
+      last_name: "",
+      image_url: null,
+    }),
+    eventId: "evt_1",
+  });
+  await t.mutation(internal.users.upsertFromClerk, {
+    data: clerkData({
+      id: "clerk-alice",
+      username: "alice3",
+      first_name: "Alicia",
+      last_name: "Smith",
+      image_url: null,
+    }),
+    eventId: "evt_2",
+  });
+
+  const users = await collect(t, "users");
+  expect(users[0]).toMatchObject({ username: "alice3", name: "Alicia Smith" });
+  expect(await collect(t, "webhookEvents")).toHaveLength(2);
+});
+
+test("users.upsertFromClerk patch preserves username and name when Clerk sends nulls", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, {
+    externalId: "clerk-alice",
+    username: "alice",
+    name: "Alice Smith",
+  });
+
+  await t.mutation(internal.users.upsertFromClerk, {
+    data: clerkData({
+      id: "clerk-alice",
+      username: null,
+      first_name: null,
+      last_name: null,
+      image_url: null,
+    }),
+  });
+
+  const users = await collect(t, "users");
+  expect(users[0]).toMatchObject({ username: "alice", name: "Alice Smith" });
+});
+
+test("users.upsertFromClerk rejects a payload with undeclared Clerk properties", async () => {
+  const t = convexTest(schema, modules);
+
+  await expect(
+    t.mutation(internal.users.upsertFromClerk, {
+      data: clerkData({
+        id: "clerk-alice",
+        username: "alice",
+        object: "user",
+        has_image: false,
+        email_addresses: [],
+      }),
+    }),
+  ).rejects.toThrow();
+  expect(await collect(t, "users")).toHaveLength(0);
+});
+
+test("users.upsertFromClerk rejects a payload without a Clerk id", async () => {
+  const t = convexTest(schema, modules);
+
+  await expect(
+    t.mutation(internal.users.upsertFromClerk, {
+      data: clerkData({ username: "no-id" }),
+    }),
+  ).rejects.toThrow();
+  expect(await collect(t, "users")).toHaveLength(0);
 });
 
 test("users.deleteFromClerk deletes the user for a known Clerk id", async () => {
@@ -194,14 +314,79 @@ test("users.deleteFromClerk deletes the user for a known Clerk id", async () => 
   expect(await collect(t, "users")).toHaveLength(0);
 });
 
-test("users.deleteFromClerk throws for an unknown Clerk id", async () => {
+test("users.deleteFromClerk is a no-op for an unknown Clerk id", async () => {
   const t = convexTest(schema, modules);
 
-  // TODO: pinning current behaviour — userByExternalId uses getX, so the
-  // null branch in deleteFromClerk is unreachable and unknown ids throw.
   await expect(
     t.mutation(internal.users.deleteFromClerk, { clerkUserId: "nope" }),
-  ).rejects.toThrow();
+  ).resolves.toBeNull();
+});
+
+test("users.deleteFromClerk is idempotent for a repeated eventId", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+
+  await t.mutation(internal.users.deleteFromClerk, {
+    clerkUserId: "clerk-alice",
+    eventId: "evt_del_1",
+  });
+  await expect(
+    t.mutation(internal.users.deleteFromClerk, {
+      clerkUserId: "clerk-alice",
+      eventId: "evt_del_1",
+    }),
+  ).resolves.toBeNull();
+  expect(await collect(t, "users")).toHaveLength(0);
+});
+
+test("users.deleteFromClerk purges owned data and refcounts instead of orphaning rows", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  await seedUser(t, { externalId: "clerk-bob", username: "bob", name: "Bob" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const alice = asUser(t, "clerk-alice");
+  const bob = asUser(t, "clerk-bob");
+
+  // Alice finishes a workout (creates a pastExerciseSets row) and Bob
+  // follows her; Bob also comments on Alice's finished workout.
+  const activeWorkoutId = await alice.mutation(api.activeWorkouts.create, {});
+  await alice.mutation(api.activeWorkouts.addExercise, {
+    workoutId: activeWorkoutId,
+    exerciseId: bench,
+  });
+  await alice.mutation(api.activeWorkouts.updateSet, {
+    id: activeWorkoutId,
+    exerciseIndex: 0,
+    setIndex: 0,
+    setData: { reps: 10, weight: 60, done: true },
+  });
+  await alice.mutation(api.workouts.create, {
+    activeWorkoutId,
+    title: "Alice day",
+    startTime: 1_000,
+    endTime: 2_000,
+  });
+  const finished = (await collect(t, "workouts"))[0]!;
+  await bob.mutation(api.users.toggleFollow, { userId: aliceId });
+  await bob.mutation(api.comments.addComment, {
+    workoutId: finished._id,
+    text: "Nice",
+  });
+
+  expect(await collect(t, "workouts")).toHaveLength(1);
+  expect(await collect(t, "comments")).toHaveLength(1);
+  expect(await collect(t, "pastExerciseSets")).toHaveLength(1);
+  expect(await collect(t, "immutableExercises")).toHaveLength(1);
+
+  await t.mutation(internal.users.deleteFromClerk, {
+    clerkUserId: "clerk-alice",
+  });
+
+  expect(await collect(t, "users")).toHaveLength(1);
+  expect(await collect(t, "workouts")).toHaveLength(0);
+  expect(await collect(t, "comments")).toHaveLength(0);
+  expect(await collect(t, "pastExerciseSets")).toHaveLength(0);
+  expect(await collect(t, "immutableExercises")).toHaveLength(0);
 });
 
 test("users.search with an empty query returns the caller's followees", async () => {

@@ -4,10 +4,31 @@ import { mutation, query } from "@/convex/functions";
 import { createOrTake, removeOrReturn } from "@/convex/immutableExercises";
 import { sendNotification } from "@/convex/notifications";
 import { SetTypeValidator } from "@/convex/schema";
-import { Ent } from "@/convex/types";
+import { Ent, MutationCtx, QueryCtx } from "@/convex/types";
 import { getCurrentUser, getCurrentUserOrThrow } from "@/convex/users";
 import { updateSetData } from "@/utils/workout/sets";
 import { v } from "convex/values";
+
+function requireIndex(index: number, length: number, label: string) {
+  if (!Number.isInteger(index) || index < 0 || index >= length) {
+    throw new Error(`${label} ${index} out of range`);
+  }
+}
+
+/** An exercise may be used only if it is builtin or owned by the caller. */
+async function assertExerciseUsable(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  exerciseId: Id<"exercises">,
+) {
+  const exercise = await ctx.table("exercises").get(exerciseId);
+  if (!exercise) {
+    throw new Error(`Exercise ${exerciseId} does not exist`);
+  }
+  if (exercise.ownerId !== undefined && exercise.ownerId !== userId) {
+    throw new Error("You're not the owner of this exercise!");
+  }
+}
 
 export const create = mutation({
   args: { id: v.optional(v.id("routines")) },
@@ -28,13 +49,30 @@ export const create = mutation({
 
     if (id) {
       const routine = await ctx.table("routines").getX(id);
+      if (routine.ownerId !== user._id) {
+        throw new Error("You're not the owner of this routine!");
+      }
+      // Routines seeded before the routines.create/update checks (or via
+      // any other path) may embed foreign/deleted exercises: re-assert
+      // usability and the parallel-array length before snapshotting.
+      if (routine.exercises.length !== (routine.exercisesData?.length ?? 0)) {
+        throw new Error(
+          `exercisesData length (${routine.exercisesData?.length ?? 0}) must match exercises length (${routine.exercises.length})`,
+        );
+      }
+      for (const exerciseId of routine.exercises) {
+        await assertExerciseUsable(ctx, user._id, exerciseId);
+      }
       title = routine.name;
-      exercises = await Promise.all(
-        routine.exercises.map(async (re, i) => ({
+      // Sequential: a routine may list the same exercise twice, and
+      // concurrent createOrTake calls would both read the same refCount.
+      exercises = [];
+      for (const [i, re] of routine.exercises.entries()) {
+        exercises.push({
           exercise: await createOrTake(ctx, re),
           superset: routine.exercisesData?.[i].superset,
-        })),
-      );
+        });
+      }
     }
 
     const newActiveWorkout = await ctx.table("activeWorkouts").insert({
@@ -82,10 +120,32 @@ export const remove = mutation({
   },
 });
 
+/** Live reads are visible to the owner and their followers only. */
+async function assertCanViewActiveWorkout(
+  ctx: QueryCtx,
+  activeWorkout: { userId: Id<"users"> },
+) {
+  const user = await getCurrentUser(ctx);
+  if (!user) {
+    throw new Error("Not authorized to view this workout");
+  }
+  if (user._id === activeWorkout.userId) {
+    return user;
+  }
+  const owner = await ctx.table("users").getX(activeWorkout.userId);
+  if (await owner.edge("followers").has(user._id)) {
+    return user;
+  }
+  throw new Error("Not authorized to view this workout");
+}
+
 export const get = query({
   args: { id: v.id("activeWorkouts") },
   handler: async (ctx, { id }) => {
-    return await ctx.table("activeWorkouts").get(id).doc();
+    const activeWorkout = await ctx.table("activeWorkouts").get(id);
+    if (!activeWorkout) return null;
+    await assertCanViewActiveWorkout(ctx, activeWorkout);
+    return activeWorkout.doc();
   },
 });
 
@@ -95,6 +155,9 @@ export const exercises = query({
     const activeWorkout = await ctx.table("activeWorkouts").get(id);
     if (!activeWorkout) return [];
 
+    const viewer = await assertCanViewActiveWorkout(ctx, activeWorkout);
+    const isOwner = viewer?._id === activeWorkout.userId;
+
     return await Promise.all(
       activeWorkout.exercises.map(async (e) => ({
         sets: e.sets,
@@ -102,13 +165,18 @@ export const exercises = query({
         superset: e.superset,
         exercise: (await ctx.table("immutableExercises").getX(e.exercise))
           .exercise,
-        previous: ((o) => ({ sets: o?.sets, note: o?.note }))(
-          await ctx
-            .table("pastExerciseSets", "by_user_exercise", (q) =>
-              q.eq("userId", activeWorkout.userId).eq("exercise", e.exercise),
+        // Previous sets are the owner's history: only the owner sees them.
+        previous: isOwner
+          ? ((o) => ({ sets: o?.sets, note: o?.note }))(
+              await ctx
+                .table("pastExerciseSets", "by_user_exercise", (q) =>
+                  q
+                    .eq("userId", activeWorkout.userId)
+                    .eq("exercise", e.exercise),
+                )
+                .first(),
             )
-            .first(),
-        ),
+          : { sets: undefined, note: undefined },
       })),
     );
   },
@@ -156,6 +224,11 @@ export const updateNote = mutation({
     const activeWorkout = await ctx.table("activeWorkouts").getX(id);
     if (activeWorkout.userId !== user._id)
       throw new Error("You're not the owner!");
+    requireIndex(
+      exerciseIndex,
+      activeWorkout.exercises.length,
+      "exerciseIndex",
+    );
 
     activeWorkout.exercises[exerciseIndex].note = note;
 
@@ -191,6 +264,14 @@ export const updateSuperset = mutation({
     const activeWorkout = await ctx.table("activeWorkouts").getX(id);
     if (activeWorkout.userId !== user._id)
       throw new Error("You're not the owner!");
+    requireIndex(
+      exerciseIndex,
+      activeWorkout.exercises.length,
+      "exerciseIndex",
+    );
+    if (withIndex !== undefined) {
+      requireIndex(withIndex, activeWorkout.exercises.length, "withIndex");
+    }
 
     if (withIndex !== undefined) {
       if (activeWorkout.exercises[withIndex].superset === undefined) {
@@ -229,6 +310,16 @@ export const updateSet = mutation({
     const activeWorkout = await ctx.table("activeWorkouts").getX(id);
     if (activeWorkout.userId !== user._id)
       throw new Error("You're not the owner!");
+    requireIndex(
+      exerciseIndex,
+      activeWorkout.exercises.length,
+      "exerciseIndex",
+    );
+    requireIndex(
+      setIndex,
+      activeWorkout.exercises[exerciseIndex].sets.length,
+      "setIndex",
+    );
 
     const sets = activeWorkout.exercises[exerciseIndex].sets;
     updateSetData(sets, setIndex, setData);
@@ -247,6 +338,11 @@ export const addSet = mutation({
     const activeWorkout = await ctx.table("activeWorkouts").getX(id);
     if (activeWorkout.userId !== user._id)
       throw new Error("You're not the owner!");
+    requireIndex(
+      exerciseIndex,
+      activeWorkout.exercises.length,
+      "exerciseIndex",
+    );
 
     activeWorkout.exercises[exerciseIndex].sets.push({
       type: "normal",
@@ -267,6 +363,16 @@ export const removeSet = mutation({
     const activeWorkout = await ctx.table("activeWorkouts").getX(id);
     if (activeWorkout.userId !== user._id)
       throw new Error("You're not the owner!");
+    requireIndex(
+      exerciseIndex,
+      activeWorkout.exercises.length,
+      "exerciseIndex",
+    );
+    requireIndex(
+      setIndex,
+      activeWorkout.exercises[exerciseIndex].sets.length,
+      "setIndex",
+    );
 
     activeWorkout.exercises[exerciseIndex].sets.splice(setIndex, 1);
 
@@ -284,6 +390,7 @@ export const addExercise = mutation({
     const activeWorkout = await ctx.table("activeWorkouts").getX(workoutId);
     if (activeWorkout.userId !== user._id)
       throw new Error("You're not the owner!");
+    await assertExerciseUsable(ctx, user._id, exerciseId);
 
     const immutableExerciseId = await createOrTake(ctx, exerciseId);
     activeWorkout.exercises.push({
@@ -309,6 +416,11 @@ export const removeExercise = mutation({
     const activeWorkout = await ctx.table("activeWorkouts").getX(workoutId);
     if (activeWorkout.userId !== user._id)
       throw new Error("You're not the owner!");
+    requireIndex(
+      exerciseIndex,
+      activeWorkout.exercises.length,
+      "exerciseIndex",
+    );
 
     const [removedExercise] = activeWorkout.exercises.splice(exerciseIndex, 1);
     await removeOrReturn(ctx, removedExercise.exercise);
@@ -332,9 +444,19 @@ export const replaceExercise = mutation({
     const activeWorkout = await ctx.table("activeWorkouts").getX(workoutId);
     if (activeWorkout.userId !== user._id)
       throw new Error("You're not the owner!");
+    requireIndex(
+      exerciseIndex,
+      activeWorkout.exercises.length,
+      "exerciseIndex",
+    );
+    await assertExerciseUsable(ctx, user._id, exerciseId);
 
+    // Take the new reference before releasing the old one: for identical
+    // content this keeps the same immutable id (and its pastExerciseSets
+    // history) alive while the refcount goes 1 -> 2 -> 1.
+    const oldExerciseId = activeWorkout.exercises[exerciseIndex].exercise;
     const newExerciseId = await createOrTake(ctx, exerciseId);
-    await removeOrReturn(ctx, activeWorkout.exercises[exerciseIndex].exercise);
+    await removeOrReturn(ctx, oldExerciseId);
     activeWorkout.exercises[exerciseIndex].exercise = newExerciseId;
 
     await activeWorkout.patch(activeWorkout);
@@ -351,6 +473,9 @@ export const setBodyweight = mutation({
     const activeWorkout = await ctx.table("activeWorkouts").getX(workoutId);
     if (activeWorkout.userId !== user._id)
       throw new Error("You're not the owner!");
+    if (bodyweight !== undefined && !Number.isFinite(bodyweight)) {
+      throw new Error("bodyweight must be a finite number");
+    }
     await activeWorkout.patch({ bodyweight });
     await ctx.table("users").getX(user._id).patch({ bodyweight });
   },

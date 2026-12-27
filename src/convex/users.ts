@@ -2,8 +2,7 @@ import { internalMutation, mutation, query } from "@/convex/functions";
 import { removeOrReturn } from "@/convex/immutableExercises";
 import { sendNotification } from "@/convex/notifications";
 import { Ent, MutationCtx, QueryCtx } from "@/convex/types";
-import type { UserJSON } from "@clerk/backend";
-import { v, Validator } from "convex/values";
+import { v } from "convex/values";
 
 export const current = query({
   args: {},
@@ -140,41 +139,87 @@ export const updateProfile = mutation({
   },
 });
 
-export const upsertFromClerk = internalMutation({
-  args: { data: v.any() as Validator<UserJSON> }, // no runtime validation, trust Clerk
-  async handler(ctx, { data }) {
-    const userAttributes = {
-      username: data.username as string,
-      imageURL: data.image_url,
-      name:
-        data.first_name || data.last_name
-          ? [data.first_name ?? "", data.last_name ?? ""].join(" ").trim()
-          : data.username!,
-      externalId: data.id,
-      pushSubscriptions: [],
-    };
+const clerkUserDataValidator = v.object({
+  id: v.string(),
+  username: v.optional(v.union(v.string(), v.null())),
+  first_name: v.optional(v.union(v.string(), v.null())),
+  last_name: v.optional(v.union(v.string(), v.null())),
+  image_url: v.optional(v.union(v.string(), v.null())),
+});
 
-    try {
-      const user = await userByExternalId(ctx, data.id);
-      await ctx.table("users").getX(user._id).patch(userAttributes);
-    } catch {
-      await ctx.table("users").insert(userAttributes);
+/**
+ * Idempotency for webhook retries: returns false (no-op) when `eventId`
+ * was already applied. The marker is inserted in the caller's
+ * transaction, so a throw while applying rolls it back and a retry
+ * still takes effect.
+ */
+async function recordWebhookEventIfNew(
+  ctx: MutationCtx,
+  eventId: string | undefined,
+  type: string,
+): Promise<boolean> {
+  if (!eventId) return true;
+  const seen = await ctx
+    .table("webhookEvents", "eventId", (q) => q.eq("eventId", eventId))
+    .first();
+  if (seen) return false;
+  await ctx.table("webhookEvents").insert({ eventId, type });
+  return true;
+}
+
+export const upsertFromClerk = internalMutation({
+  args: {
+    data: clerkUserDataValidator,
+    eventId: v.optional(v.string()),
+  },
+  async handler(ctx, { data, eventId }) {
+    if (!(await recordWebhookEventIfNew(ctx, eventId, "user.upsert"))) return;
+
+    const existing = await userByExternalIdMaybe(ctx, data.id);
+    if (existing) {
+      // Preserve pushSubscriptions: only the first insert initialises it.
+      // Patch only fields Clerk actually sent: a null username/name must
+      // not erase a previously set value.
+      const patch: Record<string, unknown> = { externalId: data.id };
+      if (typeof data.username === "string") patch.username = data.username;
+      if (typeof data.image_url === "string") patch.imageURL = data.image_url;
+      if (data.first_name || data.last_name) {
+        patch.name = [data.first_name ?? "", data.last_name ?? ""]
+          .join(" ")
+          .trim();
+      }
+      await ctx.table("users").getX(existing._id).patch(patch);
+    } else {
+      await ctx.table("users").insert({
+        username: data.username ?? "",
+        imageURL: data.image_url ?? undefined,
+        name:
+          data.first_name || data.last_name
+            ? [data.first_name ?? "", data.last_name ?? ""].join(" ").trim()
+            : (data.username ?? ""),
+        externalId: data.id,
+        pushSubscriptions: [],
+      });
     }
   },
 });
 
 export const deleteFromClerk = internalMutation({
-  args: { clerkUserId: v.string() },
-  async handler(ctx, { clerkUserId }) {
-    const user = await userByExternalId(ctx, clerkUserId);
+  args: { clerkUserId: v.string(), eventId: v.optional(v.string()) },
+  async handler(ctx, { clerkUserId, eventId }) {
+    if (!(await recordWebhookEventIfNew(ctx, eventId, "user.deleted"))) return;
 
-    if (user !== null) {
-      await ctx.table("users").getX(user._id).delete();
-    } else {
+    const user = await userByExternalIdMaybe(ctx, clerkUserId);
+    if (!user) {
       console.warn(
         `Can't delete user, there is none for Clerk user ID: ${clerkUserId}`,
       );
+      return;
     }
+    // Cascade instead of leaving orphaned workouts/comments behind.
+    await purgeUserData(ctx, user);
+    await clearFollowEdges(ctx, user);
+    await ctx.table("users").getX(user._id).delete();
   },
 });
 
@@ -347,6 +392,10 @@ export async function getCurrentUser(ctx: QueryCtx) {
 
 async function userByExternalId(ctx: QueryCtx, externalId: string) {
   return await ctx.table("users").getX("externalId", externalId);
+}
+
+async function userByExternalIdMaybe(ctx: QueryCtx, externalId: string) {
+  return await ctx.table("users").get("externalId", externalId);
 }
 
 export async function userByUsername(ctx: QueryCtx, username: string) {

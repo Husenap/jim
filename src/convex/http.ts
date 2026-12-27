@@ -10,21 +10,38 @@ http.route({
   path: "/clerk-users-webhook",
   method: "POST",
   handler: httpAction(async (ctx, request) => {
-    const event = await validateRequest(request);
-    if (!event) {
+    let validated: Awaited<ReturnType<typeof validateRequest>>;
+    try {
+      validated = await validateRequest(request);
+    } catch {
+      // Any validateRequest throw (e.g. missing webhook secret) is a
+      // server-side problem, not a bad request: return 500 so Clerk
+      // retries once it is fixed.
+      return new Response("Webhook not configured", { status: 500 });
+    }
+    if (!validated) {
       return new Response("Error occured", { status: 400 });
     }
+    const { event, eventId } = validated;
     switch (event.type) {
       case "user.created": // intentional fallthrough
       case "user.updated":
+        // Pick only the fields the mutation reads: the strict v.object
+        // validator rejects the extra properties Clerk sends (object,
+        // email_addresses, has_image, ...).
+        const { id, username, first_name, last_name, image_url } = event.data;
         await ctx.runMutation(internal.users.upsertFromClerk, {
-          data: event.data,
+          data: { id, username, first_name, last_name, image_url },
+          eventId,
         });
         break;
 
       case "user.deleted": {
         const clerkUserId = event.data.id!;
-        await ctx.runMutation(internal.users.deleteFromClerk, { clerkUserId });
+        await ctx.runMutation(internal.users.deleteFromClerk, {
+          clerkUserId,
+          eventId,
+        });
         break;
       }
       default:
@@ -35,16 +52,26 @@ http.route({
   }),
 });
 
-async function validateRequest(req: Request): Promise<WebhookEvent | null> {
+async function validateRequest(
+  req: Request,
+): Promise<{ event: WebhookEvent; eventId: string } | null> {
+  const secret = process.env.CLERK_WEBHOOK_SECRET;
+  if (!secret) {
+    throw new Error("CLERK_WEBHOOK_SECRET is not set");
+  }
   const payloadString = await req.text();
+  const eventId = req.headers.get("svix-id") ?? "";
   const svixHeaders = {
-    "svix-id": req.headers.get("svix-id")!,
-    "svix-timestamp": req.headers.get("svix-timestamp")!,
-    "svix-signature": req.headers.get("svix-signature")!,
+    "svix-id": eventId,
+    "svix-timestamp": req.headers.get("svix-timestamp") ?? "",
+    "svix-signature": req.headers.get("svix-signature") ?? "",
   };
-  const wh = new Webhook(process.env.CLERK_WEBHOOK_SECRET!);
   try {
-    return wh.verify(payloadString, svixHeaders) as unknown as WebhookEvent;
+    const wh = new Webhook(secret);
+    return {
+      event: wh.verify(payloadString, svixHeaders) as unknown as WebhookEvent,
+      eventId,
+    };
   } catch (error) {
     console.error("Error verifying webhook event", error);
     return null;

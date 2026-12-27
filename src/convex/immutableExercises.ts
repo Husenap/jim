@@ -38,6 +38,11 @@ export async function removeOrReturn(
   const immutableExercise = await ctx.table("immutableExercises").getX(id);
   if (immutableExercise.refCount === 1) {
     await immutableExercise.delete();
+    // pastExerciseSets rows are deliberately NOT pruned here: they are a
+    // per-user history cache keyed by the immutable id, shared across
+    // users, and deleting one workout must not erase another user's (or
+    // the same user's next session's) previous sets. purgeUserData
+    // removes a user's rows when the account itself is deleted.
   } else {
     await immutableExercise.patch({ refCount: immutableExercise.refCount - 1 });
   }

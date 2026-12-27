@@ -395,15 +395,74 @@ test("paginatedWorkouts with an explicit userId wins over discovery", async () =
   expect(page.page.map((p) => p.workout.title)).toEqual(["Carol's"]);
 });
 
-test("paginatedWorkouts returns a silent empty page when unauthenticated", async () => {
+test("paginatedWorkouts throws when unauthenticated instead of returning a silent empty page", async () => {
   const t = convexTest(schema, modules);
 
-  // TODO: pinning current behaviour — the handler swallows every error
-  // (including auth failures) and returns isDone: false with an empty
-  // cursor, which the feed interprets as "can load more" forever.
-  const page = await t.query(api.workouts.paginatedWorkouts, {
-    paginationOpts: { numItems: 5, cursor: null },
+  await expect(
+    t.query(api.workouts.paginatedWorkouts, {
+      paginationOpts: { numItems: 5, cursor: null },
+    }),
+  ).rejects.toThrow(/current user/i);
+});
+
+test("paginatedWorkouts propagates a missing immutableExercises document instead of returning an empty page", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  await finishWorkout(t, "clerk-alice", { exerciseId: bench });
+
+  const immutable = (await collect(t, "immutableExercises"))[0]!;
+  await t.run(async (ctx) => {
+    await ctx.db.delete("immutableExercises", immutable._id);
   });
 
-  expect(page).toEqual({ page: [], isDone: false, continueCursor: "" });
+  await expect(
+    asUser(t, "clerk-alice").query(api.workouts.paginatedWorkouts, {
+      paginationOpts: { numItems: 5, cursor: null },
+    }),
+  ).rejects.toThrow();
+});
+
+test("workouts.remove keeps the pastExerciseSets history row when the refCount reaches zero", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const finished = await finishWorkout(t, "clerk-alice", {
+    exerciseId: bench,
+  });
+  expect(await collect(t, "pastExerciseSets")).toHaveLength(1);
+
+  await asUser(t, "clerk-alice").mutation(api.workouts.remove, {
+    workoutId: finished._id,
+  });
+
+  // The immutable doc is refcounted away, but the per-user history cache
+  // is not: deleting one workout must not erase previous sets.
+  expect(await collect(t, "immutableExercises")).toHaveLength(0);
+  expect(await collect(t, "pastExerciseSets")).toHaveLength(1);
+});
+
+test("workouts.remove keeps the pastExerciseSets row when another workout still references the exercise", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const first = await finishWorkout(t, "clerk-alice", {
+    exerciseId: bench,
+    title: "First",
+  });
+  const second = await finishWorkout(t, "clerk-alice", {
+    exerciseId: bench,
+    title: "Second",
+    startTime: 3_000,
+    endTime: 4_000,
+  });
+
+  await asUser(t, "clerk-alice").mutation(api.workouts.remove, {
+    workoutId: first._id,
+  });
+
+  expect(await collect(t, "immutableExercises")).toHaveLength(1);
+  expect((await collect(t, "immutableExercises"))[0]?.refCount).toBe(1);
+  expect(await collect(t, "pastExerciseSets")).toHaveLength(1);
+  expect(second._id).not.toBe(first._id);
 });

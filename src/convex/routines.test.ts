@@ -128,6 +128,108 @@ test("routines.custom returns the caller's routines with resolved exercises", as
   expect(userId).toBeTruthy();
 });
 
+test("routines.create rejects another user's private exercise and accepts own and builtin exercises", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  const bobId = await seedUser(t, {
+    externalId: "clerk-bob",
+    username: "bob",
+    name: "Bob",
+  });
+  const privateExercise = await seedExercise(t, {
+    name: "Secret Curl",
+    ownerId: aliceId,
+  });
+  const own = await seedExercise(t, { name: "Bob's Curl", ownerId: bobId });
+  const builtin = await seedExercise(t, { name: "Bench Press" });
+  const bob = asUser(t, "clerk-bob");
+
+  await expect(
+    bob.mutation(api.routines.create, {
+      name: "Hijacked",
+      exercises: [privateExercise],
+      exercisesData: [{}],
+    }),
+  ).rejects.toThrow(/not.*owner|private|builtin/i);
+  expect(await collect(t, "routines")).toHaveLength(0);
+
+  await bob.mutation(api.routines.create, {
+    name: "Legit",
+    exercises: [own, builtin],
+    exercisesData: [{}, {}],
+  });
+  expect(await collect(t, "routines")).toHaveLength(1);
+});
+
+test("routines.create and update reject a nonexistent exercise id", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const alice = asUser(t, "clerk-alice");
+  const routineId = await alice.mutation(api.routines.create, {
+    name: "Push Day",
+    exercises: [bench],
+    exercisesData: [{}],
+  });
+  // Delete the exercise directly, then reference the dangling id.
+  await t.run(async (ctx) => {
+    await ctx.db.delete("exercises", bench);
+  });
+
+  await expect(
+    alice.mutation(api.routines.create, {
+      name: "Dangling",
+      exercises: [bench],
+      exercisesData: [{}],
+    }),
+  ).rejects.toThrow(/does not exist/i);
+  await expect(
+    alice.mutation(api.routines.update, {
+      routineId,
+      name: "Dangling",
+      exercises: [bench],
+      exercisesData: [{}],
+    }),
+  ).rejects.toThrow(/does not exist/i);
+});
+
+test("routines.create and update reject mismatched exercises/exercisesData lengths", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const squat = await seedExercise(t, { name: "Squat" });
+  const alice = asUser(t, "clerk-alice");
+
+  await expect(
+    alice.mutation(api.routines.create, {
+      name: "Short",
+      exercises: [bench, squat],
+      exercisesData: [{}],
+    }),
+  ).rejects.toThrow(/exercisesData/);
+  await expect(
+    alice.mutation(api.routines.create, {
+      name: "Long",
+      exercises: [bench],
+      exercisesData: [{}, {}],
+    }),
+  ).rejects.toThrow(/exercisesData/);
+
+  const routineId = await alice.mutation(api.routines.create, {
+    name: "Push Day",
+    exercises: [bench],
+    exercisesData: [{}],
+  });
+  await expect(
+    alice.mutation(api.routines.update, {
+      routineId,
+      name: "Short",
+      exercises: [bench, squat],
+      exercisesData: [{}],
+    }),
+  ).rejects.toThrow(/exercisesData/);
+});
+
 test("routines.get/custom drop exercise ids whose document no longer exists", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });

@@ -1,15 +1,11 @@
 import { api } from "@/convex/_generated/api";
-import { Doc, Id } from "@/convex/_generated/dataModel";
+import { Id } from "@/convex/_generated/dataModel";
 import { mutation, query } from "@/convex/functions";
 import { removeOrReturn } from "@/convex/immutableExercises";
 import { sendNotification } from "@/convex/notifications";
 import { Ent, QueryCtx } from "@/convex/types";
 import { getCurrentUser, getCurrentUserOrThrow } from "@/convex/users";
-import {
-  FunctionReturnType,
-  paginationOptsValidator,
-  PaginationResult,
-} from "convex/server";
+import { FunctionReturnType, paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 
 async function extractWorkoutData(ctx: QueryCtx, workout: Ent<"workouts">) {
@@ -168,55 +164,46 @@ export const paginatedWorkouts = query({
     discovery: v.optional(v.boolean()),
     paginationOpts: paginationOptsValidator,
   },
+  // Errors (including auth failures) propagate: swallowing them into an
+  // empty, `isDone: false` page made `usePaginatedQuery` retry forever.
   handler: async (ctx, { userId, paginationOpts, discovery }) => {
-    try {
-      const user = await getCurrentUserOrThrow(ctx);
+    const user = await getCurrentUserOrThrow(ctx);
 
-      let results;
+    let results;
 
-      if (userId) {
-        results = await ctx
-          .table("workouts")
-          .order("desc", "by_start_time")
-          .filter((q) => q.eq(q.field("userId"), userId))
-          .paginate(paginationOpts);
-      } else if (discovery) {
-        results = await ctx
-          .table("workouts")
-          .order("desc", "by_start_time")
-          .paginate(paginationOpts);
-      } else {
-        const followees = await user.edgeX("followees").map((f) => f._id);
-        followees.push(user._id);
+    if (userId) {
+      results = await ctx
+        .table("workouts")
+        .order("desc", "by_start_time")
+        .filter((q) => q.eq(q.field("userId"), userId))
+        .paginate(paginationOpts);
+    } else if (discovery) {
+      results = await ctx
+        .table("workouts")
+        .order("desc", "by_start_time")
+        .paginate(paginationOpts);
+    } else {
+      const followees = await user.edgeX("followees").map((f) => f._id);
+      followees.push(user._id);
 
-        results = await ctx
-          .table("workouts")
-          .order("desc", "by_start_time")
-          .filter((q) =>
-            q.or(...followees.map((id) => q.eq(q.field("userId"), id))),
-          )
-          .paginate(paginationOpts);
-      }
-
-      return {
-        ...results,
-        page: await Promise.all(
-          results.page.map(async (workout) => ({
-            workout: await extractWorkoutData(ctx, workout),
-            user: await ctx.table("users").getX(workout.userId).doc(),
-          })),
-        ),
-      };
-    } catch {
-      return {
-        page: [],
-        isDone: false,
-        continueCursor: "",
-      } satisfies PaginationResult<{
-        workout: Doc<"workouts">;
-        user: Doc<"users">;
-      }>;
+      results = await ctx
+        .table("workouts")
+        .order("desc", "by_start_time")
+        .filter((q) =>
+          q.or(...followees.map((id) => q.eq(q.field("userId"), id))),
+        )
+        .paginate(paginationOpts);
     }
+
+    return {
+      ...results,
+      page: await Promise.all(
+        results.page.map(async (workout) => ({
+          workout: await extractWorkoutData(ctx, workout),
+          user: await ctx.table("users").getX(workout.userId).doc(),
+        })),
+      ),
+    };
   },
 });
 export type PaginatedWorkoutsReturnType = NonNullable<

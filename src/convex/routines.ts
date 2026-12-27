@@ -1,5 +1,7 @@
 import { mutation, query } from "@/convex/functions";
 import { RoutineExerciseDataValidator } from "@/convex/schema";
+import { Id } from "@/convex/_generated/dataModel";
+import { MutationCtx } from "@/convex/types";
 import { getCurrentUser, getCurrentUserOrThrow } from "@/convex/users";
 import { v } from "convex/values";
 
@@ -18,6 +20,28 @@ export const custom = query({
   },
 });
 
+async function assertUsableExercises(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  exercises: Id<"exercises">[],
+  exercisesData: unknown[],
+) {
+  if (exercises.length !== exercisesData.length) {
+    throw new Error(
+      `exercisesData length (${exercisesData.length}) must match exercises length (${exercises.length})`,
+    );
+  }
+  for (const exerciseId of exercises) {
+    const exercise = await ctx.table("exercises").get(exerciseId);
+    if (!exercise) {
+      throw new Error(`Exercise ${exerciseId} does not exist`);
+    }
+    if (exercise.ownerId !== undefined && exercise.ownerId !== userId) {
+      throw new Error("You're not the owner of this exercise!");
+    }
+  }
+}
+
 export const create = mutation({
   args: {
     name: v.string(),
@@ -26,6 +50,7 @@ export const create = mutation({
   },
   handler: async (ctx, { name, exercises, exercisesData }) => {
     const user = await getCurrentUserOrThrow(ctx);
+    await assertUsableExercises(ctx, user._id, exercises, exercisesData);
     return await ctx.table("routines").insert({
       name,
       exercises,
@@ -48,6 +73,7 @@ export const update = mutation({
     if (routine.ownerId !== user._id) {
       throw new Error("You're not the owner of this routine!");
     }
+    await assertUsableExercises(ctx, user._id, exercises, exercisesData);
 
     await routine.patch({
       name,

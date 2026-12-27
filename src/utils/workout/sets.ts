@@ -29,12 +29,19 @@ export function updateSetData(
   setIndex: number,
   setDataPatch: SetDataPatch,
 ) {
+  if (!Number.isInteger(setIndex) || setIndex < 0 || setIndex >= sets.length) {
+    throw new Error(`setIndex ${setIndex} out of range`);
+  }
+
   const setData = { ...setDataPatch };
 
+  // A defined-but-non-finite value means "no change": drop it from the
+  // patch so the stored value is preserved instead of overwritten with
+  // undefined.
   if (setData.weight !== undefined && !Number.isFinite(setData.weight))
-    setData.weight = undefined;
+    delete setData.weight;
   if (setData.reps !== undefined && !Number.isFinite(setData.reps))
-    setData.reps = undefined;
+    delete setData.reps;
 
   sets[setIndex] = {
     ...sets[setIndex],

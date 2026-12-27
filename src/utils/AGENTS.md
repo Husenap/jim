@@ -10,10 +10,10 @@ are covered by `docs/agent/dates-charts.md`.
   shared mutation logic across the boundary. `countSets` counts _all_ sets by
   default (only `calculateVolume` filters to `done` sets); `calculateVolume` gives
   `bw = 0` when `bodyweight` is `undefined`, zeroing bodyweight-type sets.
-  In `updateSetData`, a defined-but-non-finite `reps`/`weight` is sanitized to
-  `undefined` and _overwrites_ the stored value rather than preserving it; only
-  `done === true` backfills missing values from `sets[setIndex - 1]` of the
-  current exercise (default `0`). The live UI's previous-column click is a
+  In `updateSetData`, a defined-but-non-finite `reps`/`weight` is dropped from
+  the patch, preserving the stored value; `setIndex` must be an integer in
+  range or it throws. Only `done === true` backfills missing values from
+  `sets[setIndex - 1]` of the current exercise (default `0`). The live UI's previous-column click is a
   separate copy: it sends `previousSets` (the previous workout's sets from
   `pastExerciseSets` via `activeWorkouts.exercises`) with no `done` flag.
   `GetSupersetColor` returns `undefined` for negative supersets and superset checks

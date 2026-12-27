@@ -198,6 +198,14 @@ const schema = defineEntSchema({
     startTime: v.number(),
     endTime: v.number(),
   }).edge("user"),
+
+  // Idempotency markers for Clerk webhook deliveries (svix-id). Inserted
+  // in the same transaction as the upsert/delete they guard, so a failed
+  // apply rolls the marker back and Clerk's retry can still take effect.
+  webhookEvents: defineEnt({
+    eventId: v.string(),
+    type: v.string(),
+  }).index("eventId", ["eventId"]),
 });
 
 export default schema;

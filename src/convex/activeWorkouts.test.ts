@@ -146,7 +146,7 @@ test("activeWorkouts.updateSet backfills missing reps and weight from the previo
   });
 });
 
-test("activeWorkouts.updateSet overwrites stored values with undefined for non-finite input", async () => {
+test("activeWorkouts.updateSet preserves stored values for non-finite input", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });
   const bench = await seedExercise(t, { name: "Bench Press" });
@@ -170,10 +170,8 @@ test("activeWorkouts.updateSet overwrites stored values with undefined for non-f
     setData: { weight: Number.NaN },
   });
 
-  // TODO: pinning current behaviour — a defined-but-non-finite weight is
-  // sanitised to undefined and overwrites the stored value.
   const workout = await getDoc(t, "activeWorkouts", workoutId);
-  expect(workout?.exercises[0]?.sets[0]?.weight).toBeUndefined();
+  expect(workout?.exercises[0]?.sets[0]?.weight).toBe(100);
 });
 
 test("activeWorkouts.updateSet throws for a non-owner", async () => {
@@ -202,8 +200,6 @@ test("activeWorkouts.updateSet rejects an out-of-range exercise index", async ()
   await seedUser(t, { externalId: "clerk-alice" });
   const workoutId = await startWorkout(t, "clerk-alice");
 
-  // TODO: pinning current behaviour — no bounds check, so this throws an
-  // unhandled TypeError instead of a descriptive error.
   await expect(
     asUser(t, "clerk-alice").mutation(api.activeWorkouts.updateSet, {
       id: workoutId,
@@ -211,7 +207,112 @@ test("activeWorkouts.updateSet rejects an out-of-range exercise index", async ()
       setIndex: 0,
       setData: { done: true },
     }),
-  ).rejects.toThrow();
+  ).rejects.toThrow(/exerciseIndex 99 out of range/);
+});
+
+test.each([-1, 99, 1.5])(
+  "activeWorkouts.updateSet rejects an out-of-range setIndex (%s)",
+  async (setIndex) => {
+    const t = convexTest(schema, modules);
+    await seedUser(t, { externalId: "clerk-alice" });
+    const bench = await seedExercise(t, { name: "Bench Press" });
+    const workoutId = await startWorkout(t, "clerk-alice");
+    const alice = asUser(t, "clerk-alice");
+    await alice.mutation(api.activeWorkouts.addExercise, {
+      workoutId,
+      exerciseId: bench,
+    });
+
+    await expect(
+      alice.mutation(api.activeWorkouts.updateSet, {
+        id: workoutId,
+        exerciseIndex: 0,
+        setIndex,
+        setData: { done: true },
+      }),
+    ).rejects.toThrow(/setIndex .* out of range/);
+  },
+);
+
+test("activeWorkouts indexed mutations reject out-of-range indices", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const squat = await seedExercise(t, { name: "Squat" });
+  const workoutId = await startWorkout(t, "clerk-alice");
+  const alice = asUser(t, "clerk-alice");
+  await alice.mutation(api.activeWorkouts.addExercise, {
+    workoutId,
+    exerciseId: bench,
+  });
+
+  await expect(
+    alice.mutation(api.activeWorkouts.updateNote, {
+      id: workoutId,
+      exerciseIndex: 99,
+      note: "x",
+    }),
+  ).rejects.toThrow(/exerciseIndex 99 out of range/);
+  await expect(
+    alice.mutation(api.activeWorkouts.updateNote, {
+      id: workoutId,
+      exerciseIndex: -1,
+      note: "x",
+    }),
+  ).rejects.toThrow(/exerciseIndex -1 out of range/);
+  await expect(
+    alice.mutation(api.activeWorkouts.updateSuperset, {
+      id: workoutId,
+      exerciseIndex: 0,
+      withIndex: 99,
+    }),
+  ).rejects.toThrow(/withIndex 99 out of range/);
+  await expect(
+    alice.mutation(api.activeWorkouts.addSet, {
+      id: workoutId,
+      exerciseIndex: 1.5,
+    }),
+  ).rejects.toThrow(/exerciseIndex 1\.5 out of range/);
+  await expect(
+    alice.mutation(api.activeWorkouts.removeSet, {
+      id: workoutId,
+      exerciseIndex: 0,
+      setIndex: 99,
+    }),
+  ).rejects.toThrow(/setIndex 99 out of range/);
+  await expect(
+    alice.mutation(api.activeWorkouts.removeExercise, {
+      workoutId,
+      exerciseIndex: -1,
+    }),
+  ).rejects.toThrow(/exerciseIndex -1 out of range/);
+  await expect(
+    alice.mutation(api.activeWorkouts.replaceExercise, {
+      workoutId,
+      exerciseIndex: 99,
+      exerciseId: squat,
+    }),
+  ).rejects.toThrow(/exerciseIndex 99 out of range/);
+  // Nothing was mutated by the rejected calls.
+  expect(
+    (await getDoc(t, "activeWorkouts", workoutId))?.exercises,
+  ).toHaveLength(1);
+  expect(
+    (await getDoc(t, "activeWorkouts", workoutId))?.exercises[0]?.sets,
+  ).toHaveLength(1);
+});
+
+test("activeWorkouts.setBodyweight rejects a non-finite bodyweight", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const workoutId = await startWorkout(t, "clerk-alice");
+
+  await expect(
+    asUser(t, "clerk-alice").mutation(api.activeWorkouts.setBodyweight, {
+      workoutId,
+      bodyweight: Number.NaN,
+    }),
+  ).rejects.toThrow(/bodyweight/);
 });
 
 test("activeWorkouts.addSet and removeSet change the set count", async () => {
@@ -595,4 +696,357 @@ test("activeWorkouts.current and followees return empty results when unauthentic
 
   expect(await t.query(api.activeWorkouts.current, {})).toBeNull();
   expect(await t.query(api.activeWorkouts.followees, {})).toEqual([]);
+});
+
+async function startWithBench(
+  t: ReturnType<typeof convexTest>,
+  externalId: string,
+) {
+  const workoutId = await startWorkout(t, externalId);
+  await asUser(t, externalId).mutation(api.activeWorkouts.addExercise, {
+    workoutId,
+    exerciseId: await seedExercise(t, { name: "Bench Press" }),
+  });
+  return workoutId;
+}
+
+test("activeWorkouts.create rejects another user's routine", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  await seedUser(t, { externalId: "clerk-bob", username: "bob", name: "Bob" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const routineId = await seedRoutine(t, {
+    ownerId: aliceId,
+    exercises: [bench],
+    exercisesData: [{}],
+  });
+
+  await expect(
+    asUser(t, "clerk-bob").mutation(api.activeWorkouts.create, {
+      id: routineId,
+    }),
+  ).rejects.toThrow(/not.*owner/i);
+  expect(await collect(t, "activeWorkouts")).toHaveLength(0);
+});
+
+test("activeWorkouts.addExercise rejects another user's private exercise", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  await seedUser(t, { externalId: "clerk-bob", username: "bob", name: "Bob" });
+  const privateExercise = await seedExercise(t, {
+    name: "Secret Curl",
+    ownerId: aliceId,
+  });
+  const workoutId = await startWorkout(t, "clerk-bob");
+
+  await expect(
+    asUser(t, "clerk-bob").mutation(api.activeWorkouts.addExercise, {
+      workoutId,
+      exerciseId: privateExercise,
+    }),
+  ).rejects.toThrow(/not.*owner|private|builtin/i);
+  expect(await collect(t, "immutableExercises")).toHaveLength(0);
+});
+
+test("activeWorkouts.addExercise accepts the owner's own exercise and builtin exercises", async () => {
+  const t = convexTest(schema, modules);
+  const bobId = await seedUser(t, {
+    externalId: "clerk-bob",
+    username: "bob",
+    name: "Bob",
+  });
+  const own = await seedExercise(t, { name: "Bob's Curl", ownerId: bobId });
+  const builtin = await seedExercise(t, { name: "Bench Press" });
+  const workoutId = await startWorkout(t, "clerk-bob");
+  const bob = asUser(t, "clerk-bob");
+
+  await bob.mutation(api.activeWorkouts.addExercise, {
+    workoutId,
+    exerciseId: own,
+  });
+  await bob.mutation(api.activeWorkouts.addExercise, {
+    workoutId,
+    exerciseId: builtin,
+  });
+  expect(
+    (await getDoc(t, "activeWorkouts", workoutId))?.exercises,
+  ).toHaveLength(2);
+});
+
+test("activeWorkouts.replaceExercise rejects another user's private exercise", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  await seedUser(t, { externalId: "clerk-bob", username: "bob", name: "Bob" });
+  const privateExercise = await seedExercise(t, {
+    name: "Secret Curl",
+    ownerId: aliceId,
+  });
+  const workoutId = await startWithBench(t, "clerk-bob");
+  const before = (await collect(t, "immutableExercises"))[0]!;
+
+  await expect(
+    asUser(t, "clerk-bob").mutation(api.activeWorkouts.replaceExercise, {
+      workoutId,
+      exerciseIndex: 0,
+      exerciseId: privateExercise,
+    }),
+  ).rejects.toThrow(/not.*owner|private|builtin/i);
+  // Refcount untouched by the rejected replacement.
+  expect(await getRefCount(t, before._id)).toBe(1);
+});
+
+test("activeWorkouts.replaceExercise with the same exercise leaves the refCount unchanged", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const workoutId = await startWorkout(t, "clerk-alice");
+  const alice = asUser(t, "clerk-alice");
+  await alice.mutation(api.activeWorkouts.addExercise, {
+    workoutId,
+    exerciseId: bench,
+  });
+
+  await alice.mutation(api.activeWorkouts.replaceExercise, {
+    workoutId,
+    exerciseIndex: 0,
+    exerciseId: bench,
+  });
+
+  const immutables = await collect(t, "immutableExercises");
+  expect(immutables).toHaveLength(1);
+  expect(immutables[0]?.refCount).toBe(1);
+});
+
+test("activeWorkouts.replaceExercise with identical content from a second exercise doc leaves the refCount unchanged", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const benchCopy = await seedExercise(t, { name: "Bench Press" });
+  const workoutId = await startWorkout(t, "clerk-alice");
+  const alice = asUser(t, "clerk-alice");
+  await alice.mutation(api.activeWorkouts.addExercise, {
+    workoutId,
+    exerciseId: bench,
+  });
+
+  await alice.mutation(api.activeWorkouts.replaceExercise, {
+    workoutId,
+    exerciseIndex: 0,
+    exerciseId: benchCopy,
+  });
+
+  const immutables = await collect(t, "immutableExercises");
+  expect(immutables).toHaveLength(1);
+  expect(immutables[0]?.refCount).toBe(1);
+});
+
+test("activeWorkouts.replaceExercise with identical content keeps the previous sets visible", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const benchCopy = await seedExercise(t, { name: "Bench Press" });
+  const workoutId = await startWorkout(t, "clerk-alice");
+  const alice = asUser(t, "clerk-alice");
+  await alice.mutation(api.activeWorkouts.addExercise, {
+    workoutId,
+    exerciseId: bench,
+  });
+  const immutableId = (await getDoc(t, "activeWorkouts", workoutId))
+    ?.exercises[0]?.exercise as Id<"immutableExercises">;
+  await t.run(async (baseCtx) => {
+    const ctx = await runCtx(baseCtx);
+    await ctx.table("pastExerciseSets").insert({
+      userId: aliceId,
+      exercise: immutableId,
+      note: "Last time",
+      sets: [{ type: "normal", reps: 8, weight: 70, done: true }],
+    });
+  });
+
+  await alice.mutation(api.activeWorkouts.replaceExercise, {
+    workoutId,
+    exerciseIndex: 0,
+    exerciseId: benchCopy,
+  });
+
+  const view = await alice.query(api.activeWorkouts.exercises, {
+    id: workoutId,
+  });
+  expect(view[0]?.previous).toMatchObject({
+    note: "Last time",
+    sets: [{ type: "normal", reps: 8, weight: 70, done: true }],
+  });
+});
+
+test("activeWorkouts.create rejects a legacy routine embedding another user's exercise", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  const bobId = await seedUser(t, {
+    externalId: "clerk-bob",
+    username: "bob",
+    name: "Bob",
+  });
+  const privateExercise = await seedExercise(t, {
+    name: "Secret Curl",
+    ownerId: aliceId,
+  });
+  // Seeded directly, bypassing routines.create's usability checks.
+  const routineId = await seedRoutine(t, {
+    ownerId: bobId,
+    exercises: [privateExercise],
+    exercisesData: [{}],
+  });
+
+  await expect(
+    asUser(t, "clerk-bob").mutation(api.activeWorkouts.create, {
+      id: routineId,
+    }),
+  ).rejects.toThrow(/not.*owner/i);
+  expect(await collect(t, "activeWorkouts")).toHaveLength(0);
+});
+
+test("activeWorkouts.create rejects a routine with mismatched exercisesData length", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const routineId = await seedRoutine(t, {
+    ownerId: aliceId,
+    exercises: [bench],
+    exercisesData: [],
+  });
+
+  await expect(
+    asUser(t, "clerk-alice").mutation(api.activeWorkouts.create, {
+      id: routineId,
+    }),
+  ).rejects.toThrow(/exercisesData/);
+  expect(await collect(t, "activeWorkouts")).toHaveLength(0);
+});
+
+test("activeWorkouts.create counts the refCount once per slot when a routine lists an exercise twice", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const routineId = await seedRoutine(t, {
+    ownerId: aliceId,
+    exercises: [bench, bench],
+    exercisesData: [{}, {}],
+  });
+
+  await asUser(t, "clerk-alice").mutation(api.activeWorkouts.create, {
+    id: routineId,
+  });
+
+  const immutables = await collect(t, "immutableExercises");
+  expect(immutables).toHaveLength(1);
+  expect(immutables[0]?.refCount).toBe(2);
+});
+
+test("activeWorkouts.get rejects anonymous and non-follower callers", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  await seedUser(t, { externalId: "clerk-bob", username: "bob", name: "Bob" });
+  const workoutId = await startWithBench(t, "clerk-alice");
+
+  await expect(
+    t.query(api.activeWorkouts.get, { id: workoutId }),
+  ).rejects.toThrow(/not authorized/i);
+  await expect(
+    asUser(t, "clerk-bob").query(api.activeWorkouts.get, { id: workoutId }),
+  ).rejects.toThrow(/not authorized/i);
+});
+
+test("activeWorkouts.exercises rejects anonymous and non-follower callers", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  await seedUser(t, { externalId: "clerk-bob", username: "bob", name: "Bob" });
+  const workoutId = await startWithBench(t, "clerk-alice");
+
+  await expect(
+    t.query(api.activeWorkouts.exercises, { id: workoutId }),
+  ).rejects.toThrow(/not authorized/i);
+  await expect(
+    asUser(t, "clerk-bob").query(api.activeWorkouts.exercises, {
+      id: workoutId,
+    }),
+  ).rejects.toThrow(/not authorized/i);
+});
+
+test("activeWorkouts.get returns the workout to the owner and to a follower", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  const bobId = await seedUser(t, {
+    externalId: "clerk-bob",
+    username: "bob",
+    name: "Bob",
+  });
+  const workoutId = await startWithBench(t, "clerk-alice");
+
+  expect(
+    (
+      await asUser(t, "clerk-alice").query(api.activeWorkouts.get, {
+        id: workoutId,
+      })
+    )?._id,
+  ).toBe(workoutId);
+
+  await asUser(t, "clerk-bob").mutation(api.users.toggleFollow, {
+    userId: aliceId,
+  });
+  expect(
+    (
+      await asUser(t, "clerk-bob").query(api.activeWorkouts.get, {
+        id: workoutId,
+      })
+    )?._id,
+  ).toBe(workoutId);
+  expect(bobId).toBeTruthy();
+});
+
+test("activeWorkouts.exercises hides previous sets from followers but shows them to the owner", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  await seedUser(t, { externalId: "clerk-bob", username: "bob", name: "Bob" });
+  const workoutId = await startWithBench(t, "clerk-alice");
+  const immutableId = (await getDoc(t, "activeWorkouts", workoutId))
+    ?.exercises[0]?.exercise as Id<"immutableExercises">;
+
+  await t.run(async (baseCtx) => {
+    const ctx = await runCtx(baseCtx);
+    await ctx.table("pastExerciseSets").insert({
+      userId: aliceId,
+      exercise: immutableId,
+      note: "Last time",
+      sets: [{ type: "normal", reps: 8, weight: 70, done: true }],
+    });
+  });
+
+  const ownerView = await asUser(t, "clerk-alice").query(
+    api.activeWorkouts.exercises,
+    { id: workoutId },
+  );
+  expect(ownerView[0]?.previous).toMatchObject({
+    note: "Last time",
+    sets: [{ type: "normal", reps: 8, weight: 70, done: true }],
+  });
+
+  await asUser(t, "clerk-bob").mutation(api.users.toggleFollow, {
+    userId: aliceId,
+  });
+  const followerView = await asUser(t, "clerk-bob").query(
+    api.activeWorkouts.exercises,
+    { id: workoutId },
+  );
+  expect(followerView).toHaveLength(1);
+  expect(followerView[0]?.previous.sets).toBeUndefined();
+  expect(followerView[0]?.previous.note).toBeUndefined();
+});
+
+test("activeWorkouts.get returns null for a missing workout even when unauthenticated", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const workoutId = await startWorkout(t, "clerk-alice");
+  await asUser(t, "clerk-alice").mutation(api.activeWorkouts.remove, {});
+
+  expect(await t.query(api.activeWorkouts.get, { id: workoutId })).toBeNull();
 });
