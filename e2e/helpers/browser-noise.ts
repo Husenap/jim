@@ -16,12 +16,16 @@ import type { Page } from "@playwright/test";
  *   Convex error + React uncaught-error log is expected, not a bug.
  *
  * Only known signatures (substring matches) are swallowed from
- * `console.error`; everything else still reaches the terminal and the
- * `page.on("console")` listeners. (The accessor trick below also
- * stops Next dev forwarding *any* `console.warn`, not just Clerk's —
- * that forwarding is how browser warnings reached the terminal at
- * all, and `docs/agent/playwright.md` documents it.) Real dev runs
- * (`pnpm dev`) are unaffected; this only silences test output.
+ * `console.error`; everything else still reaches the terminal and
+ * the `page.on("console")` listeners. `console.warn` is filtered
+ * only for Clerk's dev-key warning — but because the wraps below
+ * are accessor properties, Next dev's `patchConsoleMethod` skips
+ * `console.warn` entirely, so *all* browser warnings stop being
+ * forwarded to the terminal during E2E runs (they are still seen
+ * by `page.on("console")` listeners, which read CDP console
+ * events). `docs/agent/playwright.md` documents this. Real dev
+ * runs (`pnpm dev`) are unaffected; this only silences test
+ * output.
  *
  * Call `signInAs` (or the unauthenticated spec / setup project) for the
  * always-on dev-key filter, and pass the negative path's error

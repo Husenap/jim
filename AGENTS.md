@@ -100,7 +100,9 @@ Names referenced in code: `NEXT_PUBLIC_CONVEX_URL`, `CONVEX_DEPLOYMENT`,
 `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `CLERK_JWT_ISSUER_DOMAIN`,
 `CLERK_WEBHOOK_SECRET`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PUBLIC_KEY`,
 `VAPID_PRIVATE_KEY`, `ALLOWED_DEV_ORIGIN` (defaults to `localhost`; single string, no
-comma-splitting), `VERCEL`. Backend-only names (`CLERK_JWT_ISSUER_DOMAIN`, `CLERK_WEBHOOK_SECRET`,
+comma-splitting), `VERCEL` / `VERCEL_URL` (Vercel-set; `VERCEL_URL` is
+this deployment's hostname, used for `authorizedParties` in `src/proxy.ts`).
+Backend-only names (`CLERK_JWT_ISSUER_DOMAIN`, `CLERK_WEBHOOK_SECRET`,
 `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`) are read in `auth.config.ts` / `http.ts` / `actions.ts`, which run in
 Convex — set those in the Convex deployment's env, not only `.env.local`. `NEXT_PUBLIC_*`
 are inlined at build time.

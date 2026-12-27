@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { signInAs } from "./helpers/auth";
-import { installConsoleNoiseFilter } from "./helpers/browser-noise";
+import {
+  installConsoleNoiseFilter,
+  removeConsoleNoisePatterns,
+} from "./helpers/browser-noise";
 import { TEST_USERS } from "./helpers/env";
 import {
   addExercise,
@@ -236,6 +239,14 @@ test("live workout flow: sets, finish gating, supersets, previous column", async
       timeout: 20_000,
     });
     await expect(page).toHaveURL(/\/workout$/);
+
+    // Scope the rejection signature to this step only: the two
+    // `startEmptyWorkout` signatures above stay installed (that
+    // helper is reused below), but nothing later needs to silence
+    // a duplicate-workout rejection.
+    await removeConsoleNoisePatterns(page, [
+      "User already has active workout!",
+    ]);
 
     await discardFromBanner(page);
   });

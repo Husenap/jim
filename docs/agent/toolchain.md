@@ -16,8 +16,9 @@ and verification order live in the root `AGENTS.md`.
   choice — before removing or swapping either, check what the current Convex still
   requires. Same for the remaining exact (non-caret) pins queued for an upgrade
   to latest: `@typescript/native-preview` 7.0.0-dev.20251230.1,
-  `import-in-the-middle` 1.15.0, `require-in-the-middle` 7.5.2, `postcss` 8.4.49.
-  (`react`/`react-dom`/`@types/react-dom` were bumped in Phase 3.)
+  `postcss` 8.4.49. (`react`/`react-dom`/`@types/react-dom` were bumped in
+  Phase 3; the `*-in-the-middle` pins were removed — orphaned direct
+  dependencies left behind by Sentry's removal, with no dependents.)
 - Don't remove dependencies based on a plain import grep: HeroUI/Nivo pull in
   `@radix-ui/*`, `@react-types/*`, `@nivo/core`, `clsx`, `tailwind-merge` etc. as
   peers/transitives, and `convex-helpers` is used via subpaths

@@ -11,12 +11,18 @@ import type { Page, Route } from "@playwright/test";
  * response, later tests in the same worker are fulfilled from memory
  * without touching the network.
  *
- * Only cacheable static content is stored — documents, XHR/fetch
- * (Clerk, Convex), anything non-200, and responses marked
- * `no-store`/`no-cache`/`private` pass through. Next.js build assets
+ * Only same-origin, cacheable static content is stored — documents,
+ * XHR/fetch (Clerk, Convex), cross-origin responses, anything
+ * non-200, and responses marked `no-store`/`no-cache`/`private`
+ * pass through. A response is cacheable only when its
+ * `cache-control` carries `immutable` or a positive `max-age`
+ * (an `expires`-only response is not stored). Next.js build assets
  * are content-hashed in the URL, so a cached entry can never go
- * stale for a given URL; unhashed public files (e.g. `sw.js`) are
- * only stored when the server marks them cacheable.
+ * stale for a given URL; unhashed public files are only stored when
+ * the server marks them cacheable this way (e.g. `sw.js` is served
+ * `no-cache` and is never stored). Cached `max-age` entries are
+ * served for the rest of the run without revalidation — acceptable
+ * here because the suite never changes public files mid-run.
  */
 
 interface CacheEntry {
@@ -30,7 +36,10 @@ const MAX_ENTRIES = 200;
 
 const installed = new WeakSet<Page>();
 
-function isCacheableRequest(route: Route): boolean {
+function isCacheableRequest(
+  route: Route,
+  baseOrigin: string | undefined,
+): boolean {
   const request = route.request();
   if (request.method() !== "GET") return false;
   if (
@@ -38,21 +47,38 @@ function isCacheableRequest(route: Route): boolean {
   ) {
     return false;
   }
-  let pathname: string;
+  let url: URL;
   try {
-    pathname = new URL(request.url()).pathname;
+    url = new URL(request.url());
   } catch {
     return false;
   }
-  if (pathname.startsWith("/_next/static/")) return true;
-  if (pathname.startsWith("/_next/image")) return true;
+  // Same origin only: cross-origin script/font/image responses
+  // (Clerk's CDN, avatars, ...) are served fresh so a stale or
+  // version-skewed entry can never mask a real regression.
+  if (baseOrigin === undefined || url.origin !== baseOrigin) return false;
+  if (url.pathname.startsWith("/_next/static/")) return true;
+  if (url.pathname.startsWith("/_next/image")) return true;
   return /\.(?:js|css|woff2?|ttf|otf|png|jpe?g|gif|svg|webp|avif|ico)$/i.test(
-    pathname,
+    url.pathname,
   );
 }
 
 function isCacheableResponse(headers: Record<string, string>): boolean {
-  if (headers["cache-control"]?.match(/no-store|no-cache|private/)) {
+  const cacheControl = headers["cache-control"] ?? "";
+  if (/(?:^|,\s*)(?:no-store|no-cache|private)\b/i.test(cacheControl)) {
+    return false;
+  }
+  // Require an explicit freshness lifetime: `immutable` (content-
+  // hashed build assets) or a positive `max-age`. A `max-age=0`
+  // overrides `immutable` (no freshness at all), and responses
+  // with only an `expires` header, or no freshness directive at
+  // all, pass through uncached.
+  const maxAge = /(?:^|,\s*)max-age\s*=\s*(\d+)/i.exec(cacheControl);
+  if (maxAge !== null && Number(maxAge[1]) <= 0) {
+    return false;
+  }
+  if (!/(?:^|,\s*)immutable\b/i.test(cacheControl) && maxAge === null) {
     return false;
   }
   const contentType = headers["content-type"] ?? "";
@@ -61,6 +87,7 @@ function isCacheableResponse(headers: Record<string, string>): boolean {
     contentType.startsWith("application/javascript") ||
     contentType.startsWith("text/css") ||
     contentType.startsWith("font/") ||
+    contentType.startsWith("application/font") ||
     contentType.startsWith("image/")
   );
 }
@@ -80,9 +107,21 @@ function fulfillableHeaders(
 export async function installAssetCache(page: Page): Promise<void> {
   if (installed.has(page)) return;
   installed.add(page);
+  // The first document request reveals the app origin; assets are
+  // only cached for that origin (see isCacheableRequest).
+  let baseOrigin: string | undefined;
   await page.route("**/*", async (route) => {
     const url = route.request().url();
-    if (!isCacheableRequest(route)) {
+    if (route.request().resourceType() === "document") {
+      try {
+        baseOrigin ??= new URL(url).origin;
+      } catch {
+        // Unparseable document URL: leave baseOrigin unset.
+      }
+      await route.continue();
+      return;
+    }
+    if (!isCacheableRequest(route, baseOrigin)) {
       await route.continue();
       return;
     }

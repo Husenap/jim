@@ -143,6 +143,12 @@ export async function startEmptyWorkout(page: Page): Promise<string> {
   // `activeWorkouts:create` throws "Can't get current user" once
   // before the retry succeeds. That error is expected here (the
   // retry below is the handling), so swallow only those signatures.
+  // The patterns are intentionally left installed for the rest of
+  // the context: this helper is called repeatedly per test, and
+  // `removeConsoleNoisePatterns` is sticky (tombstone), so removing
+  // them after one success would un-suppress the same transient
+  // error on later calls. No clean-console assertion runs in the
+  // specs that use this helper.
   await installConsoleNoiseFilter(page, [
     "activeWorkouts:create",
     "Can't get current user",

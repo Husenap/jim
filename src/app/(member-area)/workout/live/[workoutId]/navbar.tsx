@@ -20,6 +20,7 @@ import {
 } from "@heroui/react";
 import {
   fromAbsolute,
+  getLocalTimeZone,
   parseDateTime,
   toLocalTimeZone,
 } from "@internationalized/date";
@@ -280,9 +281,10 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
                 // local zone, and re-wrapping as "utc" flipped zones on
                 // the first edit, shifting the displayed day by one
                 // whenever the time was near midnight. ZonedDateTime
-                // carries its zone as `timeZone`; fall back to "utc"
-                // for zone-less values.
-                (v as { timeZone?: string } | undefined)?.timeZone ?? "utc",
+                // carries its zone as `timeZone`; fall back to the
+                // local zone (never "utc") for zone-less values.
+                (v as { timeZone?: string } | undefined)?.timeZone ??
+                  getLocalTimeZone(),
               ),
             )
           }

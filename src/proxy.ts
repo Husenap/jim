@@ -8,6 +8,25 @@ import { NextResponse } from "next/server";
 // signed-out-only; it must never be relied on to protect data.
 const memberPrefixes = ["/home", "/workout", "/profile", "/user", "/post"];
 
+// Origins allowed to make secure (signed) requests; the Clerk
+// instance rejects requests from other origins. The `azp` check
+// in @clerk/backend is an exact string match, so preview
+// deployments cannot be wildcarded — instead Vercel sets
+// `VERCEL_URL` to this deployment's exact hostname, which covers
+// previews (and the `*.vercel.app` production URL) per build.
+const authorizedParties = [
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "https://jim.husseintaher.eu",
+  "https://jim-dev.husseintaher.eu",
+];
+if (process.env.VERCEL_URL) {
+  const previewOrigin = `https://${process.env.VERCEL_URL}`;
+  if (!authorizedParties.includes(previewOrigin)) {
+    authorizedParties.push(previewOrigin);
+  }
+}
+
 export default clerkMiddleware(
   async (auth, req) => {
     const { pathname } = req.nextUrl;
@@ -23,14 +42,7 @@ export default clerkMiddleware(
     }
   },
   {
-    // Origins allowed to make secure (signed) requests; the Clerk
-    // instance rejects requests from other origins.
-    authorizedParties: [
-      "http://localhost:3000",
-      "http://127.0.0.1:3000",
-      "https://jim.husseintaher.eu",
-      "https://jim-dev.husseintaher.eu",
-    ],
+    authorizedParties,
   },
 );
 

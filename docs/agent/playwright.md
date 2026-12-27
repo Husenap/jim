@@ -95,9 +95,11 @@ backed by a module-level Map keyed by URL, serving static content
 (JS/CSS/fonts/images, `/_next/static`) from memory in later tests
 instead of re-downloading from the CDN. Fresh contexts never share a
 browser HTTP cache, so this is what keeps staging runs from adding
-~10k CDN requests. Only 200 static responses are cached; documents
-and XHR/fetch (Clerk, Convex) always pass through. Unauthenticated
-tests install it directly via `installAssetCache(page)`.
+~10k CDN requests. Only 200 same-origin static responses are
+cached, and only when the server marks them `immutable` or with a
+positive `max-age`; documents, XHR/fetch (Clerk, Convex), and
+cross-origin responses always pass through. Unauthenticated tests
+install it directly via `installAssetCache(page)`.
 
 **Dev-only console noise (not failures):** Next dev forwards browser
 console to the terminal as `[WebServer] [browser]`, so E2E runs filter

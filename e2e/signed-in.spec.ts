@@ -199,9 +199,10 @@ test("signed-in flow: home, profile, routing and clean console", async ({
       if (msg.type() !== "error") return;
       const text = msg.text();
       if (
-        // Only the Clerk teardown signatures suppressed in
-        // helpers/clerk-noise.ts; FAPI status errors and sign-in
-        // throws must still fail this spec.
+        // Only the Clerk teardown signatures exempted here (the
+        // Node-side `helpers/clerk-noise.ts` filter covers the
+        // same races before they reach the terminal); FAPI status
+        // errors and sign-in throws must still fail this spec.
         (text.startsWith("[Clerk Testing] FAPI request failed after") &&
           (text.includes("route.fetch: Test ended") ||
             text.includes(

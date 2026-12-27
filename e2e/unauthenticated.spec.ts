@@ -45,31 +45,47 @@ test("signed-out: welcome page, 404 and protected-route redirects", async ({
 
   /**
    * Redirect target (smoke §1): `auth.protect()` sends signed-out
-   * users to Clerk's default sign-in page, not a dead end.
+   * users to Clerk's default sign-in page, not a dead end. Assert
+   * more than the pathname: the redirect must carry the original
+   * destination back (`redirect_url`), or land on Clerk's hosted
+   * accounts host (staging, where the local sign-in route is not
+   * used).
    */
   await test.step("visit to /home redirects to the sign-in page", async () => {
     await page.goto("/home");
     await expect
-      .poll(() => new URL(page.url()).pathname, { timeout: 20_000 })
-      .toBe("/sign-in");
+      .poll(
+        () => {
+          const url = new URL(page.url());
+          const redirectUrl = url.searchParams.get("redirect_url") ?? "";
+          return (
+            url.pathname === "/sign-in" &&
+            (redirectUrl.includes("/home") ||
+              url.hostname.endsWith("accounts.dev"))
+          );
+        },
+        { timeout: 20_000 },
+      )
+      .toBe(true);
   });
 
   for (const route of [
     // "/home" is covered above with the stronger redirect-target
-    // assertion; the loop only checks "away from the protected route".
+    // assertion; the loop checks the same sign-in destination.
     "/workout",
     "/profile",
     `/user/${TEST_USERS.owner.username}`,
     "/post/abc123",
   ]) {
-    await test.step(`visit to ${route} is redirected away`, async () => {
+    await test.step(`visit to ${route} is redirected to the sign-in page`, async () => {
       await page.goto(route);
 
-      // auth.protect() must not leave us on the protected route
-      // (pathname check keeps this valid against localhost or staging).
+      // auth.protect() must send signed-out users to the sign-in
+      // page (pathname check keeps this valid against localhost or
+      // staging, where the host differs).
       await expect
         .poll(() => new URL(page.url()).pathname, { timeout: 20_000 })
-        .not.toBe(route);
+        .toBe("/sign-in");
     });
   }
 });
