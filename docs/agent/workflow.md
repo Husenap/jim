@@ -54,12 +54,25 @@ change, in order.
    `dev`. Feature PRs only — a promotion's source is `dev`, which is
    never deleted.
 8. **Post-merge staging.** When the change affects the application
-   or the E2E suite itself: wait 3 minutes for the staging deploy to
-   propagate, then run the full `pnpm test:e2e:staging` once and
-   report the result (pass count, exit code, and any warning counts
-   that were the point of the change). Do not start this while any
-   other Playwright run is active. Documentation-only or otherwise
-   non-application changes skip this step.
+   or the E2E suite itself: confirm the staging deploy for the
+   post-merge `dev` head is `READY` via the Vercel MCP
+   (`get_git_deployment_context` to discover the project and its
+   team, then `list_deployments` filtered by the full post-merge
+   `dev` head SHA — the squash-merge commit on `dev`, not the
+   feature-branch tip — optionally also by `branch: dev` / preview
+   target). Prerequisite: authenticate the MCP with
+   `opencode mcp auth vercel` if it prompts. Poll every ~15
+   seconds for up to 5 minutes (deployments have been observed to
+   finish in ~30 seconds). If no deployment appears for the SHA, or
+   it ends `ERROR`, `CANCELED`, or `BLOCKED`, stop and investigate
+   — do not run E2E against a stale build. If the MCP is
+   unauthenticated or unavailable, stop and investigate the
+   deployment directly rather than running E2E blind. Then run the
+   full `pnpm test:e2e:staging` once and report the result (pass
+   count, exit code, and any warning counts that were the point of
+   the change). Do not start this while any other Playwright run is
+   active. Documentation-only or otherwise non-application changes
+   skip this step.
 
 ## dev → main promotion review loop
 
@@ -73,7 +86,13 @@ change review its own work.
 1. **Open (or keep open) one promotion PR** with `head: dev`,
    `base: main`, only after staging passes (step 8). Read
    `docs/agent/forgejo.md` first. The PR stays open across rounds;
-   landing fixes on `dev` grows its diff automatically. Before
+   landing fixes on `dev` grows its diff automatically. After every
+   fix PR lands on `dev`, update this PR's description with the new
+   head SHA and contents, marking review and staging as pending —
+   the full update with the staging result and review verdict
+   happens after steps 5 and 2, so a new head never shows a stale
+   "clean" status.
+   Before
    opening or reviewing, fetch and fast-forward both local `main`
    and `dev` (`git fetch --all`, then check out each branch in turn
    and run `git pull --ff-only`) and verify that
@@ -85,6 +104,8 @@ change review its own work.
    diff range, and any prior findings. It reports findings ranked by
    severity (blocker / should-fix / nit). Base the next step only on
    that report plus fresh evidence — not on memory of earlier rounds.
+   Update the promotion PR description with the verdict (and the
+   staging result from step 5) before acting on the findings.
 3. **Fix everything the reviewer reported, including nits.** Work on
    a new `feature/<fix>` branch cut from fast-forwarded `dev`. Never
    push fixes straight to `dev` or `main`, and never cherry-pick them
@@ -106,9 +127,10 @@ change review its own work.
 5. **Re-stage, then re-enter: step 2 on success, the fix phase on
    failure.** After the fix PR lands on
    `dev`, re-run staging (step 8) if the change affects the
-   application or the E2E suite. A failed staging run re-enters the
-   fix phase — a feature branch and fix PR as in steps 3–4 — with
-   the staging failure itself as the trigger, not a reviewer finding.
+   application or the E2E suite. Record the staging result in the
+   promotion PR description. A failed staging run re-enters the fix
+   phase — a feature branch and fix PR as in steps 3–4 — with the
+   staging failure itself as the trigger, not a reviewer finding.
    Once staging passes (or is not applicable), have a fresh
    independent reviewer review the
    promotion PR's current diff from scratch. Repeat steps 3–5 until

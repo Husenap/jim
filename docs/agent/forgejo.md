@@ -9,6 +9,9 @@ issue. The credential-store pointer and least-privilege scopes live in the root
   the `dev` → `main` promotion PR is opened only after staging passes.
   Put `Closes #<issue>` in the PR body only when the PR actually resolves
   that issue (Forgejo closes it on merge); never invent issue links.
+- Editing an open PR's title/body via the API: `PATCH .../pulls/{index}`
+  with `{"title": ..., "body": ...}` — used to keep the promotion PR
+  description current as fixes land on `dev`.
 - Merging via the API (`POST .../pulls/{index}/merge`) is allowed only on
   explicit user instruction, never autonomously — and **never** for a PR
   with `base: main` (the `dev` → `main` promotion; see the failsafe rule
