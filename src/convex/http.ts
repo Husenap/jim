@@ -24,10 +24,10 @@ http.route({
     }
     const { event, eventId } = validated;
     // Signature-verified does not mean well-shaped: a payload missing
-    // the id its handler needs would throw out of the handler (500,
-    // Clerk retry loop) instead of being rejected as a bad request.
-    // Only the handled types need an id — ignored events must still
-    // get a 200.
+    // the id its handler needs, or with wrong-typed upsert fields, would
+    // throw out of the handler (500, Clerk retry loop) instead of being
+    // rejected as a bad request. Only the handled types are checked —
+    // ignored events must still get a 200.
     const dataId = (event.data as { id?: unknown } | undefined)?.id;
     if (
       (event.type === "user.created" ||
@@ -36,6 +36,27 @@ http.route({
       (typeof dataId !== "string" || dataId === "")
     ) {
       return new Response("Error occured", { status: 400 });
+    }
+    // The upsert validator allows only string | null | absent for these
+    // fields; anything else would throw (500) out of `upsertFromClerk`.
+    if (event.type === "user.created" || event.type === "user.updated") {
+      for (const field of [
+        "username",
+        "first_name",
+        "last_name",
+        "image_url",
+      ]) {
+        const value = (
+          event.data as unknown as Record<string, unknown> | undefined
+        )?.[field];
+        if (
+          value !== undefined &&
+          value !== null &&
+          typeof value !== "string"
+        ) {
+          return new Response("Error occured", { status: 400 });
+        }
+      }
     }
     // `user.merged` carries no top-level `data.id`: the surviving user
     // is `data.user` and the removed account is `data.deleted_user`.

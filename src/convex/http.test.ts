@@ -115,6 +115,34 @@ test("clerk webhook returns 400 for a signed payload without data.id", async () 
   expect(await collect(t, "webhookEvents")).toHaveLength(0);
 });
 
+test("clerk webhook returns 400 for wrong-typed optional user fields", async () => {
+  const t = convexTest(schema, modules);
+
+  // The strict upsert validator allows only string | null | absent for
+  // these fields; a wrong type must be rejected here, not throw (500)
+  // out of the mutation.
+  for (const type of ["user.created", "user.updated"] as const) {
+    for (const [field, value] of [
+      ["username", 42],
+      ["first_name", { nested: true }],
+      ["last_name", true],
+      ["image_url", ["https://example.com/x.png"]],
+    ] as const) {
+      const response = await t.fetch(
+        "/clerk-users-webhook",
+        signedInit(`msg_bad_${type}_${field}`, {
+          type,
+          data: { id: "user_123", [field]: value },
+        }),
+      );
+      expect(response.status).toBe(400);
+    }
+  }
+
+  expect(await collect(t, "users")).toHaveLength(0);
+  expect(await collect(t, "webhookEvents")).toHaveLength(0);
+});
+
 test("clerk webhook user.created picks only the fields upsertFromClerk reads", async () => {
   const t = convexTest(schema, modules);
 

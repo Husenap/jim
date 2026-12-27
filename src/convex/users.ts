@@ -219,14 +219,13 @@ export const pruneWebhookEvents = internalMutation({
   args: { cutoff: v.optional(v.number()) },
   handler: async (ctx, { cutoff }) => {
     const before = cutoff ?? Date.now() - WEBHOOK_EVENT_RETENTION_MS;
-    // One batch per run: a large backlog cannot blow the mutation's
-    // read/write budget, and leftover rows are picked up by the next
-    // daily run.
-    const stale = await ctx
-      .table("webhookEvents")
-      .filter((q) => q.lt(q.field("_creationTime"), before))
-      .take(500);
-    for (const marker of stale) {
+    // Oldest-first scan bounded by the 500-row batch: a `.filter` on
+    // `_creationTime` would read every marker on each daily run. Rows
+    // are visited in `_creationTime` order, so the first fresh row ends
+    // the scan; leftover rows are picked up by the next daily run.
+    const oldest = await ctx.table("webhookEvents").order("asc").take(500);
+    for (const marker of oldest) {
+      if (marker._creationTime >= before) break;
       await ctx.table("webhookEvents").getX(marker._id).delete();
     }
   },

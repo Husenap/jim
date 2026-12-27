@@ -6,6 +6,7 @@ import { sendNotification } from "@/convex/notifications";
 import { SetTypeValidator } from "@/convex/schema";
 import { Ent, MutationCtx, QueryCtx } from "@/convex/types";
 import { getCurrentUser, getCurrentUserOrThrow } from "@/convex/users";
+import { NOT_AUTHORIZED_MESSAGE } from "@/utils/live-load-error";
 import { updateSetData } from "@/utils/workout/sets";
 import { v } from "convex/values";
 
@@ -127,7 +128,7 @@ async function assertCanViewActiveWorkout(
 ) {
   const user = await getCurrentUser(ctx);
   if (!user) {
-    throw new Error("Not authorized to view this workout");
+    throw new Error(NOT_AUTHORIZED_MESSAGE);
   }
   if (user._id === activeWorkout.userId) {
     return user;
@@ -136,7 +137,7 @@ async function assertCanViewActiveWorkout(
   if (await owner.edge("followers").has(user._id)) {
     return user;
   }
-  throw new Error("Not authorized to view this workout");
+  throw new Error(NOT_AUTHORIZED_MESSAGE);
 }
 
 export const get = query({
