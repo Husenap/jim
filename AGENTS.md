@@ -39,7 +39,8 @@ pnpm verify            # typecheck + lint + format:check + vitest run
   pinned; ESLint 10 trips peer warnings). The three ignore lists differ:
   `tsconfig.json` excludes only `node_modules`, `public/sw.js`, and
   `./src/convex/_generated`; ESLint's `globalIgnores` adds `.next/**`,
-  `next-env.d.ts`, and the `out/`/`build/` dirs; `.prettierignore` adds
+  `next-env.d.ts`, `coverage/`, and the `out/`/`build/` dirs (plus
+  `src/convex/_generated/**` and `public/sw.js`); `.prettierignore` adds
   `coverage/` and `pnpm-lock.yaml` (and does not ignore `next-env.d.ts` or
   `public/sw.js`).
 - pnpm only, pinned via `"packageManager": "pnpm@11.3.0"` — `npm`/`yarn` break the
