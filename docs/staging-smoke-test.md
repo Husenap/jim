@@ -12,6 +12,12 @@ original suite was verified on local and on staging, 2026-12-25,
 re-check before merge). Unmarked
 items and items marked `E2E: partial` still need a human pass.
 
+> Spec map: the suite was consolidated in PR #201 into 11 flow-test
+> spec files (one `test()` per file; 16 local executions including
+> setup/teardown). The `— E2E:` refs below point at those current
+> specs; §18 preserves the pre-consolidation audit's prose and counts,
+> but its bullet refs were remapped to the current specs like the rest.
+
 ## How to use this document
 
 1. Do §0 (setup) once per testing session.
@@ -45,7 +51,7 @@ new bug), **BLOCKED** (environment/account problem, not app behaviour),
 - [ ] Test on **desktop** (wide viewport) and once on a **mobile viewport**
       (≈390 px, e.g. device toolbar). Bottom nav, drawers and the live grid
       are mobile-first; many regressions only show narrow.
-- [ ] Test once in **light** and once in **dark** theme (§12). — E2E: partial (`e2e/settings-theme.spec.ts` — System + chart themes untested)
+- [ ] Test once in **light** and once in **dark** theme (§12). — E2E: partial (`e2e/spectator-flow.spec.ts` — chart themes untested)
 - [ ] Note your **timezone**. Date-sensitive items (§11) behave differently
       west/east of UTC; record the offset used.
 - [ ] Use recognisable test data everywhere: titles/comments prefixed
@@ -67,26 +73,26 @@ Auth rules: no route is explicitly public; `/home`, `/workout`, `/profile`,
 - [ ] **P0** Signed out: directly opening `/home`, `/workout`, `/profile`, — E2E: partial (`e2e/unauthenticated.spec.ts` — redirect-away only; sign-in target and post-sign-in landing unasserted)
       `/user/<anyone>`, `/post/<any>` each redirects to sign-in (Clerk),
       and after signing in lands somewhere sensible (not a 404).
-- [x] **P0** Signed in: opening `/` redirects to `/profile`. — E2E: `e2e/authenticated-routing.spec.ts`
-- [ ] Signed in: refreshing `/home`, `/workout/live/<id>`, `/post/<id>` — E2E: partial (`e2e/authenticated.spec.ts` — `/home` refresh + no welcome flash; `e2e/owner-live.spec.ts` — live refresh restore; `/post/<id>` refresh still unasserted)
+- [x] **P0** Signed in: opening `/` redirects to `/profile`. — E2E: `e2e/signed-in.spec.ts`
+- [ ] Signed in: refreshing `/home`, `/workout/live/<id>`, `/post/<id>` — E2E: partial (`e2e/signed-in.spec.ts` — `/home` refresh + no welcome flash; `e2e/live-workout.spec.ts` — live refresh restore; `/post/<id>` refresh still unasserted)
       keeps the session; no flash of the welcome page.
-- [ ] Sign out (Settings → §12) returns to the welcome page; protected — E2E: partial (`e2e/signout.spec.ts` — redirect to welcome + `/home` → `/sign-in` after sign-out asserted; other protected routes unasserted)
+- [ ] Sign out (Settings → §12) returns to the welcome page; protected — E2E: partial (`e2e/spectator-flow.spec.ts` — redirect to welcome + `/home` → `/sign-in` after sign-out asserted; other protected routes unasserted)
       routes then redirect again.
-- [ ] Sign back in as Account A; profile data is the same user as before — E2E: partial (`e2e/authenticated.spec.ts` — per-run profile-name check only)
+- [ ] Sign back in as Account A; profile data is the same user as before — E2E: partial (`e2e/signed-in.spec.ts` — per-run profile-name check only)
       (no duplicate/blank user record).
-- [x] Deep link: copy a `/post/<id>` URL from Account A, open it signed — E2E: `e2e/post-detail.spec.ts`
+- [x] Deep link: copy a `/post/<id>` URL from Account A, open it signed — E2E: `e2e/publish-social.spec.ts`
       in as Account B — post loads (public to members).
-- [x] Deep link: copy `/user/<A-username>`; loads A's profile for B. — E2E: `e2e/authenticated.spec.ts`
+- [x] Deep link: copy `/user/<A-username>`; loads A's profile for B. — E2E: `e2e/signed-in.spec.ts`
 - [x] Unknown paths do not require sign-in and do not crash. — E2E:
       `e2e/unauthenticated.spec.ts` (stays on the path signed out; 404 page
       expected, no auth redirect)
-- [ ] Invalid `/post/<garbage-id>` and `/user/<nonexistent>` show a — E2E: pinned #157/#129 (`e2e/authenticated-routing.spec.ts` — desired not-found state not yet implemented)
+- [ ] Invalid `/post/<garbage-id>` and `/user/<nonexistent>` show a — E2E: pinned #157/#129 (`e2e/signed-in.spec.ts` — desired not-found state not yet implemented)
       not-found / empty state, not an infinite spinner or a crash.
 
 ## 2. Global chrome — P1
 
-- [ ] Bottom navbar shows Home, Workout, Profile; tapping each navigates. — E2E: partial (`e2e/authenticated.spec.ts` — tapping Home/Workout/Profile asserted; single-visible-navbar counts asserted; banner presence itself still unasserted). Banner-gone-after-finish is covered by `e2e/finish.spec.ts`.
-- [ ] **P0** While an active workout exists (start one, §8), the bottom — E2E: partial (`e2e/owner-live.spec.ts` — Resume + discard; banner gone after finish asserted in `e2e/finish.spec.ts`)
+- [ ] Bottom navbar shows Home, Workout, Profile; tapping each navigates. — E2E: partial (`e2e/signed-in.spec.ts` — tapping Home/Workout/Profile asserted; single-visible-navbar counts asserted; banner presence itself still unasserted). Banner-gone-after-finish is covered by `e2e/publish-social.spec.ts`.
+- [ ] **P0** While an active workout exists (start one, §8), the bottom — E2E: partial (`e2e/live-workout.spec.ts` — Resume + discard; banner gone after finish asserted in `e2e/publish-social.spec.ts`)
       navbar shows the active-workout banner/Play affordance; tapping it
       returns to the live workout. After finishing (§10) the banner is gone.
 - [ ] Top navbars appear **once visually** (placeholder + fixed mount is
@@ -118,9 +124,9 @@ Feed is `workouts.paginatedWorkouts`; Home has a Home/Discovery tab
       `loadMore`); no duplicates, no blank gap, newest first.
 - [ ] Empty feed (fresh account, no followees, no posts): empty state,
       not a spinner forever.
-- [ ] Post card shows author avatar/name, title, description, time, volume, — E2E: partial (`e2e/feed.spec.ts`, `e2e/post-detail.spec.ts` — heading/exercise text only)
+- [ ] Post card shows author avatar/name, title, description, time, volume, — E2E: partial (`e2e/feed.spec.ts`, `e2e/publish-social.spec.ts` — heading/exercise text only)
       sets, exercise count, muscle split preview, like/comment counts.
-- [ ] Tapping a post card opens the post detail (§4); tapping the author — E2E: partial (`e2e/post-detail.spec.ts`, `e2e/finish.spec.ts` — card body only; author tap untested)
+- [ ] Tapping a post card opens the post detail (§4); tapping the author — E2E: partial (`e2e/publish-social.spec.ts` — card body only; author tap untested)
       opens their profile.
 - [ ] Like/comment counts on the card match the detail page after §4 actions.
 - [ ] **Known-bad check only:** if the feed silently renders an empty page
@@ -128,67 +134,67 @@ Feed is `workouts.paginatedWorkouts`; Home has a Home/Discovery tab
 
 ## 4. Post detail — P1 (P0 for like/comment persistence)
 
-- [ ] **P0** Like a post as B: count/avatar updates immediately — E2E: partial (`e2e/post-detail.spec.ts`, `e2e/finish.spec.ts` — persistence/toggle/count only; like avatar and optimistic timing unasserted)
+- [ ] **P0** Like a post as B: count/avatar updates immediately — E2E: partial (`e2e/publish-social.spec.ts` — persistence/toggle/count only; like avatar and optimistic timing unasserted)
       (optimistic), persists after reload, and toggling again unlikes.
       Like your own post: works the same.
-- [ ] **P0** Open comments via the count link / preview: drawer lists — E2E: partial (`e2e/post-detail.spec.ts` — drawer opens and posts; pre-existing author/text listing unasserted)
+- [ ] **P0** Open comments via the count link / preview: drawer lists — E2E: partial (`e2e/publish-social.spec.ts` — drawer opens and posts; pre-existing author/text listing unasserted)
       existing comments with author + text.
-- [ ] **P0** Post a comment as B; it appears for B and for A (realtime), — E2E: partial (`e2e/post-detail.spec.ts`, `e2e/finish.spec.ts` — own comment visible; A-side realtime, author, post-comment mention popover and empty-while-searching untested)
+- [ ] **P0** Post a comment as B; it appears for B and for A (realtime), — E2E: partial (`e2e/publish-social.spec.ts` — own comment visible; A-side realtime, author, post-comment mention popover and empty-while-searching untested)
       with correct author. Comment with a mention `@<username>`: popover
       suggests matching users while typing; selecting one inserts the
       mention; the list is **empty while searching** (not stale results
       from the previous keystroke) — hooks-fix watch spot.
-- [ ] Comment with no `@`: no popover. Comment on a post with zero — E2E: partial (`e2e/post-detail.spec.ts` — zero-comment drawer opens; no-`@` popover absence and empty preview unasserted)
+- [ ] Comment with no `@`: no popover. Comment on a post with zero — E2E: partial (`e2e/publish-social.spec.ts` — zero-comment drawer opens; no-`@` popover absence and empty preview unasserted)
       comments: preview area is empty, drawer opens fine.
-- [ ] **P0** Workout stats block: duration, volume (kg), set count match — E2E: partial (`e2e/post-detail.spec.ts` — volume and set count only; duration unasserted)
+- [ ] **P0** Workout stats block: duration, volume (kg), set count match — E2E: partial (`e2e/publish-social.spec.ts` — volume and set count only; duration unasserted)
       what was entered live (§8). Bodyweight-exercise sets count volume
       using the workout's bodyweight (see §15 #136 caveat).
-- [ ] Muscle split: percentages sum to ~100%, bars/labels match the — E2E: partial (`e2e/post-detail.spec.ts`, `e2e/finish.spec.ts` — heading only)
+- [ ] Muscle split: percentages sum to ~100%, bars/labels match the — E2E: partial (`e2e/publish-social.spec.ts` — heading only)
       exercises, "show more" expands if present.
 - [ ] Exercise details: each exercise lists its sets with type, reps,
       weight, superset colour; previous-workout note shows if set.
-- [ ] Author's own post: delete affordance exists and asks for — E2E: partial (`e2e/post-detail.spec.ts`, `e2e/finish.spec.ts` — cancel keeps + feed removal; detail/Profile removal unasserted)
+- [ ] Author's own post: delete affordance exists and asks for — E2E: partial (`e2e/publish-social.spec.ts` — cancel keeps + feed removal; detail/Profile removal unasserted)
       confirmation; cancelling keeps the post; confirming removes it from
       detail, Home and Profile. (If delete is not exposed, note N/A and
       check `workouts.remove` is simply unused in UI.)
-- [x] Share button: enabled on devices with Web Share (mobile), disabled — E2E: `e2e/post-detail.spec.ts` (desktop disabled)
+- [x] Share button: enabled on devices with Web Share (mobile), disabled — E2E: `e2e/publish-social.spec.ts` (desktop disabled)
       (greyed, no crash) on desktop browsers without `navigator.share`.
 - [ ] Post detail for a workout with a single exercise / zero finished — E2E: partial (single exercise everywhere; zero-finished-sets untested)
       sets does not crash.
 
 ## 5. Profile & follow — P0 for follow, P1 otherwise
 
-- [ ] **P0** Own profile (`/profile`): name, avatar, bio/link/bodyweight — E2E: partial (`e2e/authenticated.spec.ts`, `e2e/profile-extras.spec.ts` — name and empty state only)
+- [ ] **P0** Own profile (`/profile`): name, avatar, bio/link/bodyweight — E2E: partial (`e2e/signed-in.spec.ts`, `e2e/spectator-flow.spec.ts` — name and empty state only)
       (if set), follower/following counts, Workouts list, Dashboard tiles.
-- [ ] **P0** B views A's profile: Follow button present; Follow → counts — E2E: partial (`e2e/spectator.spec.ts`, `e2e/feed.spec.ts` — button state only; follower/following counts unasserted)
+- [ ] **P0** B views A's profile: Follow button present; Follow → counts — E2E: partial (`e2e/spectator-flow.spec.ts`, `e2e/feed.spec.ts` — button state only; follower/following counts unasserted)
       increment on both sides, button becomes Unfollow, A's workouts appear
       in B's Home (§3). Unfollow reverses all of it.
-- [x] Followers / Followees lists open and list the right people; tapping — E2E: `e2e/profile-extras.spec.ts`
+- [x] Followers / Followees lists open and list the right people; tapping — E2E: `e2e/spectator-flow.spec.ts`
       one navigates to their profile.
-- [ ] Visitor view (B on A): no Edit affordance; Edit only on own profile. — E2E: partial (`e2e/profile-extras.spec.ts` — visitor only; own-profile Edit affordance unasserted)
-- [x] Dashboard tiles navigate: Muscles → statistics, Exercises → exercise — E2E: `e2e/profile-extras.spec.ts`, `e2e/spectator.spec.ts`
+- [ ] Visitor view (B on A): no Edit affordance; Edit only on own profile. — E2E: partial (`e2e/spectator-flow.spec.ts` — visitor only; own-profile Edit affordance unasserted)
+- [x] Dashboard tiles navigate: Muscles → statistics, Exercises → exercise — E2E: `e2e/spectator-flow.spec.ts`
       drawer, Bodyweight → measures, Calendar → calendar.
-- [x] **P0** Edit profile: change bio, link and bodyweight, save; reload — — E2E: `e2e/spectator.spec.ts` (bio, link, bodyweight + clear-stays-cleared), `e2e/stats-with-data.spec.ts` (bodyweight → measures)
+- [x] **P0** Edit profile: change bio, link and bodyweight, save; reload — — E2E: `e2e/spectator-flow.spec.ts` (bio, link, bodyweight + clear-stays-cleared), `e2e/stats-with-data.spec.ts` (bodyweight → measures)
       values persist. Clear a field and save: it stays cleared (not
       resurrected from a stale query — render-sync hooks-fix watch spot).
       Change bodyweight then check §11 measures reflects it.
-- [x] Profile with no workouts shows "No workouts yet." empty state. — E2E: `e2e/profile-extras.spec.ts`
+- [x] Profile with no workouts shows "No workouts yet." empty state. — E2E: `e2e/spectator-flow.spec.ts`
 - [ ] Profile share button behaves like §4 share.
 - [ ] Opening another user's profile while a query is still loading shows
       a spinner, never the previous user's data.
 
 ## 6. Search & exercise library — P1
 
-- [ ] **P0** Home → Search: type a username; matching users appear as you — E2E: partial (`e2e/spectator.spec.ts` — full-username fill + "No users found." covered; typing-as-you-type, empty query and tap-to-profile untested)
+- [ ] **P0** Home → Search: type a username; matching users appear as you — E2E: partial (`e2e/spectator-flow.spec.ts` — full-username fill + "No users found." covered; typing-as-you-type, empty query and tap-to-profile untested)
       type; tapping one opens their profile; no results → "No users found."
       Empty query does not crash (lists everything or empty state — either
       is acceptable, record which).
-- [x] Exercise drawer (from Profile dashboard, routine editor, live — E2E: `e2e/exercise-library.spec.ts`, `e2e/owner.spec.ts`, `e2e/live.spec.ts`
+- [x] Exercise drawer (from Profile dashboard, routine editor, live — E2E: `e2e/exercise-library.spec.ts`, `e2e/routine-flow.spec.ts`, `e2e/live.spec.ts`
       workout): builtin exercises load; typing filters by name; selecting
       one inserts it into the current context (§7/§8).
 - [ ] Filters: muscle-group and equipment selects narrow the list; clearing — E2E: partial (`e2e/exercise-library.spec.ts` — separate filters only; combined filters untested)
       a filter restores the full list; combined filters work together.
-- [ ] Custom exercises: create one (name, equipment, primary muscle group, — E2E: partial (`e2e/owner.spec.ts`, `e2e/exercise-library.spec.ts` — name/equipment/primary/type only; secondary groups, bodyweight factor and validation untested)
+- [ ] Custom exercises: create one (name, equipment, primary muscle group, — E2E: partial (`e2e/routine-flow.spec.ts`, `e2e/exercise-library.spec.ts` — name/equipment/primary/type only; secondary groups, bodyweight factor and validation untested)
       secondary groups, exercise type incl. bodyweight variants, bodyweight
       factor). Save → it appears in the list under custom and can be
       selected. Validation: submitting with a missing required field is
@@ -205,25 +211,25 @@ Hub: `/workout` (Quick Start, routines list). Editors: create / edit.
 
 - [x] **P0** Quick Start begins an empty active workout (§8) without — E2E: `e2e/helpers/ui.ts` (`startEmptyWorkout`)
       picking a routine.
-- [ ] **P0** Create routine: title + add exercises (drawer), save → appears — E2E: partial (`e2e/owner.spec.ts` — refresh-mid-draft local-storage untested)
+- [ ] **P0** Create routine: title + add exercises (drawer), save → appears — E2E: partial (`e2e/routine-flow.spec.ts` — refresh-mid-draft local-storage untested)
       in the routines list. Refresh mid-draft: title/exercises survive
       (local-storage draft) — record result.
-- [ ] Routine editor: add, remove, reorder (if supported), replace an — E2E: partial (`e2e/owner.spec.ts`, `e2e/routine-start.spec.ts` — add only; remove/reorder/replace untested; superset grouping/ungrouping covered by `e2e/supersets.spec.ts`)
+- [ ] Routine editor: add, remove, reorder (if supported), replace an — E2E: partial (`e2e/routine-flow.spec.ts` — add only; remove/reorder/replace untested; superset grouping covered by `e2e/routine-flow.spec.ts`, live pairing/ungrouping by `e2e/live-workout.spec.ts`)
       exercise, group exercises into a superset and ungroup them.
       Superset groups show consistent colours.
-- [ ] **P1** Edit routine: open an existing routine, change title/add an — E2E: partial (`e2e/owner.spec.ts` — title only; adding an exercise and refetch-mid-edit untested)
+- [ ] **P1** Edit routine: open an existing routine, change title/add an — E2E: partial (`e2e/routine-flow.spec.ts` — title only; adding an exercise and refetch-mid-edit untested)
       exercise, save; reload — change persists. **Hooks-fix watch spot:**
       editing must not be overwritten by a refetch mid-edit; type a title
       change, wait, then save — saved title must be the typed one.
-- [x] Delete routine: confirmation, then gone from the list. Deleting — E2E: `e2e/owner.spec.ts`
+- [x] Delete routine: confirmation, then gone from the list. Deleting — E2E: `e2e/routine-flow.spec.ts`
       during an edit is not possible / does not corrupt state.
-- [x] Start workout from a routine: live workout opens pre-loaded with the — E2E: `e2e/routine-start.spec.ts` (order), `e2e/supersets.spec.ts` (superset grouping survives save + start)
+- [x] Start workout from a routine: live workout opens pre-loaded with the — E2E: `e2e/routine-flow.spec.ts` (order + superset grouping survives save + start)
       routine's exercises in order and supersets intact.
-- [ ] Routine with zero exercises: save/start behaviour is explicit — E2E: partial (`e2e/owner.spec.ts` — save validation only; starting an empty routine untested)
+- [ ] Routine with zero exercises: save/start behaviour is explicit — E2E: partial (`e2e/routine-flow.spec.ts` — save validation only; starting an empty routine untested)
       (rejected with feedback or starts empty — record; a crash is FAIL).
 - [ ] Under-construction items on `/workout` are visibly disabled / inert
       (not clickable into a dead page).
-- [ ] Routine menu (per-routine actions) only offers actions valid for — E2E: partial (`e2e/owner.spec.ts` — Edit/Remove exercised; action exclusivity unasserted)
+- [ ] Routine menu (per-routine actions) only offers actions valid for — E2E: partial (`e2e/routine-flow.spec.ts` — Edit/Remove exercised; action exclusivity unasserted)
       that routine (start / edit / delete).
 
 ## 8. Live workout — owner — P0
@@ -232,45 +238,45 @@ Highest-risk area for the hooks fixes. Use Account A; B watches in §9.
 
 ### Starting
 
-- [x] Start empty, from a routine (§7), and via Quick Start. URL is — E2E: `e2e/routine-start.spec.ts`, `e2e/owner-live.spec.ts`
+- [x] Start empty, from a routine (§7), and via Quick Start. URL is — E2E: `e2e/routine-flow.spec.ts`, `e2e/live-workout.spec.ts`
       `/workout/live/<id>`; bottom banner appears (§2).
-- [x] Starting a second workout while one is active: blocked or reuses the — E2E: `e2e/owner-live.spec.ts`
+- [x] Starting a second workout while one is active: blocked or reuses the — E2E: `e2e/live-workout.spec.ts`
       existing one (record; creating two live workouts is FAIL).
-- [ ] Live navbar shows elapsed timer ticking every second, total volume — E2E: partial (`e2e/owner-live.spec.ts` — volume (`300 kg`), `Duration` label and elapsed-seconds text asserted; per-second ticking still unasserted)
+- [ ] Live navbar shows elapsed timer ticking every second, total volume — E2E: partial (`e2e/live-workout.spec.ts` — volume (`300 kg`), `Duration` label and elapsed-seconds text asserted; per-second ticking still unasserted)
       and finished/total sets updating as you mark sets done.
 
 ### Set grid
 
-- [ ] **P0** Enter reps and weight for a set; mark done. Header counters — E2E: partial (`e2e/owner-live.spec.ts` — counters only; volume and optimistic update unasserted)
+- [ ] **P0** Enter reps and weight for a set; mark done. Header counters — E2E: partial (`e2e/live-workout.spec.ts` — counters only; volume and optimistic update unasserted)
       and volume update immediately (optimistic).
-- [ ] Set type menu: Normal, Warm Up, Failure, Drop — each colours/labels — E2E: partial (`e2e/live-set-features.spec.ts` — all four indicators covered; persistence after reload untested)
+- [ ] Set type menu: Normal, Warm Up, Failure, Drop — each colours/labels — E2E: partial (`e2e/live-workout.spec.ts` — all four indicators covered; persistence after reload untested)
       the set distinctly and persists after reload.
 - [ ] "Previous" column shows the last matching set from a prior workout
       for the same exercise; tapping it copies reps/weight/type. First-ever
       workout for an exercise: no previous, no crash. — E2E: partial
-      (`e2e/live-set-features.spec.ts` — show + copy reps/weight covered;
+      (`e2e/live-workout.spec.ts` — show + copy reps/weight covered;
       first-ever `"-"` state asserted; copy of set _type_ untested)
-- [ ] Add a set (count grows), remove a set (count shrinks). Removing the — E2E: partial (`e2e/owner-live.spec.ts` — removing a non-last set only)
+- [ ] Add a set (count grows), remove a set (count shrinks). Removing the — E2E: partial (`e2e/live-workout.spec.ts` — removing a non-last set only)
       last set behaves sanely (no negative counts).
-- [ ] **P0** Reps/weight edits commit on blur (DebouncedInput): type a — E2E: partial (`e2e/owner-live.spec.ts` — blur + reload persistence; mid-typing half-save untested)
+- [ ] **P0** Reps/weight edits commit on blur (DebouncedInput): type a — E2E: partial (`e2e/live-workout.spec.ts` — blur + reload persistence; mid-typing half-save untested)
       value, press Enter or tap elsewhere — value persists after reload.
       Mid-typing values must not half-save (e.g. "1" of "12").
-- [x] Empty reps/weight cells save as empty, not as 0 or NaN. — E2E: `e2e/live-set-features.spec.ts`
-- [ ] Exercise menu: add exercise, remove exercise, replace exercise — E2E: partial (`e2e/owner-live.spec.ts` — remove/replace covered; bodyweight modal still untested)
+- [x] Empty reps/weight cells save as empty, not as 0 or NaN. — E2E: `e2e/live-workout.spec.ts`
+- [ ] Exercise menu: add exercise, remove exercise, replace exercise — E2E: partial (`e2e/live-workout.spec.ts` — remove/replace covered; bodyweight modal still untested)
       (preserves set structure where applicable), bodyweight modal
       (set/clear bodyweight for the workout — affects volume, §4).
-- [ ] Exercise note: typing in the note field commits on blur and — E2E: partial (`e2e/owner-live.spec.ts` — blur + reload persistence; realtime-refetch overwrite untested)
+- [ ] Exercise note: typing in the note field commits on blur and — E2E: partial (`e2e/live-workout.spec.ts` — blur + reload persistence; realtime-refetch overwrite untested)
       persists; it is not overwritten by a realtime refetch mid-typing
       (watch spot).
 - [ ] Superset drawer: pair two exercises; both get the same superset
       colour/group; ungroup restores individual colours. **Known-bad
       check only:** a single-member group left behind after joining
       another group is known #113 — record, don't file. — E2E: partial
-      (`e2e/supersets.spec.ts` — pair/ungroup state covered; colour and
+      (`e2e/live-workout.spec.ts` — pair/ungroup state covered; colour and
       #113 pin untested)
-- [ ] Leaving the page mid-workout (navigate to Home) and returning via — E2E: partial (`e2e/owner-live.spec.ts` — Resume returns to the URL/table; sets/notes/supersets/timer unasserted)
+- [ ] Leaving the page mid-workout (navigate to Home) and returning via — E2E: partial (`e2e/live-workout.spec.ts` — Resume returns to the URL/table; sets/notes/supersets/timer unasserted)
       the bottom banner restores sets, notes, supersets and timer state.
-- [ ] Refreshing mid-workout restores everything above. — E2E: partial (`e2e/owner-live.spec.ts` — values/done only; notes/supersets/timer unasserted)
+- [ ] Refreshing mid-workout restores everything above. — E2E: partial (`e2e/live-workout.spec.ts` — values/done only; notes/supersets/timer unasserted)
 - [ ] Two live views of the same workout (second tab) stay in sync. — E2E: partial (`e2e/live.spec.ts` — owner↔spectator only; same-user second tab untested)
 
 ## 9. Live workout — spectator — P1
@@ -286,30 +292,30 @@ Highest-risk area for the hooks fixes. Use Account A; B watches in §9.
 - [ ] Spectator's view updates when A finishes (§10): strip disappears,
       workout becomes a normal post. — E2E: partial (`e2e/live.spec.ts` —
       strip disappearance covered; post appearance asserted by
-      `e2e/finish.spec.ts` via Home, not from the live page)
+      `e2e/publish-social.spec.ts` via Home, not from the live page)
 - [ ] Spectator on the live page while A is idle: timer keeps ticking,
       no stale freeze.
 
 ## 10. Finish & publish — P0
 
-- [x] **P0** Finish button is disabled until finished sets == total sets; — E2E: `e2e/owner-live.spec.ts`
+- [x] **P0** Finish button is disabled until finished sets == total sets; — E2E: `e2e/live-workout.spec.ts`
       it enables exactly when the last set is marked done. (Finishing with
       undone sets must not be possible.)
-- [ ] Finish opens a form: title, description, start/end times. Defaults — E2E: partial (`e2e/finish.spec.ts` — title default "Workout" and start/duration fields present; start≈start / end≈now timing unasserted)
+- [ ] Finish opens a form: title, description, start/end times. Defaults — E2E: partial (`e2e/publish-social.spec.ts` — title default "Workout" and start/duration fields present; start≈start / end≈now timing unasserted)
       look sane (start ≈ workout start, end ≈ now).
 - [ ] **Hooks-fix watch spot (known quirk #135):** the form's "now" is a
       mount-time snapshot — if you wait several minutes in the open form
       and save without touching the end time, the published end time may be
       stale by that wait. Record observed behaviour; do not file (known
       #135), but a crash or a wildly wrong duration (hours off) is FAIL.
-- [ ] Finish-form description mentions (`@user`): popover suggests users — E2E: partial (`e2e/finish.spec.ts` — suggestion/select/keep; empty-while-loading unasserted)
+- [ ] Finish-form description mentions (`@user`): popover suggests users — E2E: partial (`e2e/publish-social.spec.ts` — suggestion/select/keep; empty-while-loading unasserted)
       as you type, empty while loading, selection inserts the mention —
       same expectations as §4. Saving keeps the mention text.
-- [ ] Publish: active workout cleared, bottom banner gone, live URL no — E2E: partial (`e2e/finish.spec.ts` — banner gone after publish covered; live-URL behaviour after publish untested)
+- [ ] Publish: active workout cleared, bottom banner gone, live URL no — E2E: partial (`e2e/publish-social.spec.ts` — banner gone after publish covered; live-URL behaviour after publish untested)
       longer shows an editable workout, post appears in own Home and
       Profile, and (if B follows A) in B's Home.
-- [ ] Published post's stats (§4) match the live totals at finish. — E2E: partial (`e2e/post-detail.spec.ts` — volume/sets only; duration unasserted)
-- [x] Cancel/close the finish form: workout stays active and editable. — E2E: `e2e/owner-live.spec.ts`
+- [ ] Published post's stats (§4) match the live totals at finish. — E2E: partial (`e2e/publish-social.spec.ts` — volume/sets only; duration unasserted)
+- [x] Cancel/close the finish form: workout stays active and editable. — E2E: `e2e/live-workout.spec.ts`
 - [ ] Changing start/end times in the form is reflected in the published
       post's duration.
 - [ ] Abandoning: removing/discarding an active workout (if exposed) — E2E: partial (`e2e/helpers/ui.ts` — discard flows exercised; no-post-created unasserted)
@@ -324,7 +330,7 @@ Highest-risk area for the hooks fixes. Use Account A; B watches in §9.
       imports — no broken/blank images; watch spot for the image refactor).
 - [ ] Numbers broadly agree with the workouts (e.g. a bench-only week
       shows chest/triceps dominant).
-- [ ] Empty account (no workouts): empty/zero state, no NaN or blank chart — E2E: partial (`e2e/spectator.spec.ts` — `Loading` gone only; NaN/zero state unasserted)
+- [ ] Empty account (no workouts): empty/zero state, no NaN or blank chart — E2E: partial (`e2e/spectator-flow.spec.ts` — `Loading` gone only; NaN/zero state unasserted)
       (a NaN denominator is known #149 — record, don't file).
 - [ ] **Known-bad check only:** lower-back volume double-counted (#149) —
       confirm and record, don't file.
@@ -345,21 +351,21 @@ Highest-risk area for the hooks fixes. Use Account A; B watches in §9.
 - [ ] Bodyweight history chart renders points after setting bodyweight
       (§5 edit profile and/or live bodyweight modal). X-axis dates and
       Y-axis weights are plausible. — E2E: partial (`e2e/stats-with-data.spec.ts` — bodyweight value appears in history; chart axes/points unasserted)
-- [x] No measurements yet: empty state, no crash. — E2E: `e2e/spectator.spec.ts`
+- [x] No measurements yet: empty state, no crash. — E2E: `e2e/spectator-flow.spec.ts`
 
 ### Sick leave (`/profile/(stats)/calendar/sick-leave`)
 
-- [ ] Create a sick-leave range via the calendar navbar modal; it appears — E2E: partial (`e2e/spectator.spec.ts` — single-day today only; invalid end-before-start untested)
+- [ ] Create a sick-leave range via the calendar navbar modal; it appears — E2E: partial (`e2e/spectator-flow.spec.ts` — single-day today only; invalid end-before-start untested)
       on the calendar. Invalid ranges (end before start) are rejected.
-- [x] Delete a sick leave (confirmation); it disappears from the calendar. — E2E: `e2e/spectator.spec.ts`
+- [x] Delete a sick leave (confirmation); it disappears from the calendar. — E2E: `e2e/spectator-flow.spec.ts`
 - [ ] **Known-bad check only:** west-of-UTC timezones may render the
       previous day (#133) — record your offset and what you saw; don't file.
 
 ## 12. Settings & notifications — P1
 
-- [ ] Settings page: notification switch, theme switcher, Clerk account — E2E: partial (`e2e/settings-theme.spec.ts` — Notifications / Appearance / Account details sections asserted; Clerk account UI open/cancel still unasserted, see below; sign out (§1) in `e2e/signout.spec.ts`)
+- [ ] Settings page: notification switch, theme switcher, Clerk account — E2E: partial (`e2e/spectator-flow.spec.ts` — Notifications / Appearance / Account details sections asserted; Clerk account UI open/cancel still unasserted, see below; sign out (§1) also covered here)
       details, sign out (§1).
-- [ ] Theme: Light / Dark / System switches the whole app immediately and — E2E: partial (`e2e/settings-theme.spec.ts` — Light/Dark persist; System follows OS light/dark covered; chart themes untested)
+- [ ] Theme: Light / Dark / System switches the whole app immediately and — E2E: partial (`e2e/spectator-flow.spec.ts` — Light/Dark persist; System follows OS light/dark covered; chart themes untested)
       persists after reload; charts (§11) switch light/dark theme too.
       Theme control shows a skeleton only before hydration, then the
       selector (no stuck skeleton).
@@ -373,14 +379,14 @@ Highest-risk area for the hooks fixes. Use Account A; B watches in §9.
       pushes. Unsupported browser (no push): switch disabled, no crash.
 - [ ] Clerk account details: opening them shows the Clerk account UI,
       not a broken page; cancelling returns to Settings.
-- [x] Sign out from Settings works (§1). — E2E: `e2e/signout.spec.ts`
+- [x] Sign out from Settings works (§1). — E2E: `e2e/spectator-flow.spec.ts`
 
 ## 13. Overlays, drawers & misc — P2
 
-- [ ] Drawers (exercises, supersets, comments, exercise/set menus) open — E2E: partial (Escape/backdrop used in `e2e/post-detail.spec.ts`, `e2e/owner-live.spec.ts`; focus trapping untested)
+- [ ] Drawers (exercises, supersets, comments, exercise/set menus) open — E2E: partial (Escape/backdrop used in `e2e/publish-social.spec.ts`, `e2e/live-workout.spec.ts`; focus trapping untested)
       from the right, close via backdrop / close button / selecting an
       item where expected, and trap focus sensibly on mobile.
-- [ ] Confirmation dialogs (delete routine/post, remove sick leave, — E2E: partial (Cancel/Confirm exercised in `e2e/owner.spec.ts`, `e2e/post-detail.spec.ts`, `e2e/spectator.spec.ts`; double-submit untested)
+- [ ] Confirmation dialogs (delete routine/post, remove sick leave, — E2E: partial (Cancel/Confirm exercised in `e2e/routine-flow.spec.ts`, `e2e/publish-social.spec.ts`, `e2e/spectator-flow.spec.ts`; double-submit untested)
       discard active workout): Cancel keeps state; Confirm performs the
       action once (no double-submit on fast double-tap).
 - [ ] Menus do not overflow the viewport on a 390 px screen; text wraps
@@ -400,7 +406,7 @@ passed by luck.
       repeated open/close of drawers (no "rendered more/fewer hooks"
       console errors) in: drawer menu, exercises drawer, post, profile,
       workout muscle split, workout post, workout stats. — E2E: partial
-      (`e2e/console.spec.ts` — no page/console errors on Home, Profile,
+      (`e2e/signed-in.spec.ts` — no page/console errors on Home, Profile,
       Workout, Statistics, Calendar, Measures; drawer open/close cycles
       still manual)
 - [ ] `useSyncExternalStore` mounts (theme, share, service worker): no
@@ -504,7 +510,11 @@ Cleanup after the session:
 
 ## 18. Playwright coverage audit (Dec 2026)
 
-Audit of this document against the `e2e/` suite (50 unique test cases:
+Historical audit, written before the #201 consolidation (see the spec
+map note above): prose counts and project names pre-date the
+consolidation, while the bullet refs point at the current specs.
+Audit of this document against the `e2e/` suite
+(50 unique test cases:
 46 `test()` declarations + 4 route-loop iterations, expanding to 62
 local project executions because `authenticated.spec.ts`,
 `owner-live.spec.ts`, and `live-set-features.spec.ts` each match two
@@ -548,19 +558,19 @@ on one checkbox, #110). Remaining gaps:
 
 **Covered by the expansion**
 
-- Supersets (§7/§8): live pair/ungroup, routine grouping surviving
-  save + start (`e2e/supersets.spec.ts`).
+- Supersets (§7/§8): live pair/ungroup (`e2e/live-workout.spec.ts`),
+  routine grouping surviving save + start (`e2e/routine-flow.spec.ts`).
 - Live strip (§3/§9): follower entry from the strip, disappearance
   after finish (`e2e/live.spec.ts`).
 - Set types, previous-column show/copy, empty-cell persistence
-  (`e2e/live-set-features.spec.ts`); exercise replace/remove
-  (`e2e/owner-live.spec.ts`); finish-form defaults + banner gone
-  (`e2e/finish.spec.ts`).
+  (`e2e/live-workout.spec.ts`); exercise replace/remove
+  (`e2e/live-workout.spec.ts`); finish-form defaults + banner gone
+  (`e2e/publish-social.spec.ts`).
 - Statistics/calendar/measures with a published workout
   (`e2e/stats-with-data.spec.ts`); console/page-error watch list
-  (`e2e/console.spec.ts`); System theme (`e2e/settings-theme.spec.ts`);
+  (`e2e/signed-in.spec.ts`); System theme (`e2e/spectator-flow.spec.ts`);
   search no-results, profile link/bodyweight + clear
-  (`e2e/spectator.spec.ts`); unknown-path non-redirect
+  (`e2e/spectator-flow.spec.ts`); unknown-path non-redirect
   (`e2e/unauthenticated.spec.ts`).
 
 **Covered by the consolidation batch**
@@ -568,17 +578,17 @@ on one checkbox, #110). Remaining gaps:
 - Redirect target (`/home` → `/sign-in`), bottom-nav tapping,
   single-visible-navbar counts, `/home` refresh without welcome flash,
   and protected-again after sign-out
-  (`e2e/unauthenticated.spec.ts`, `e2e/authenticated.spec.ts`,
-  `e2e/signout.spec.ts`).
+  (`e2e/unauthenticated.spec.ts`, `e2e/signed-in.spec.ts`,
+  `e2e/spectator-flow.spec.ts`).
 - Follower/following counts; comment author; stats `Time` heading and
   a muscle-split percentage present (presence checks only, not values);
   combined search + equipment + muscle filters
-  (`e2e/profile-extras.spec.ts`, `e2e/post-detail.spec.ts`,
+  (`e2e/spectator-flow.spec.ts`, `e2e/publish-social.spec.ts`,
   `e2e/exercise-library.spec.ts`).
 - Live navbar volume/timer presence, first-ever previous `"-"`,
   refresh restoring values/done state; spectator volume/timer presence
-  and exercise-menu absence (`e2e/owner-live.spec.ts`,
-  `e2e/live-set-features.spec.ts`, `e2e/live.spec.ts`).
+  and exercise-menu absence (`e2e/live-workout.spec.ts`,
+  `e2e/live.spec.ts`).
 
 **Partial — small assertions missing**
 
@@ -612,7 +622,7 @@ on one checkbox, #110). Remaining gaps:
   account pair and a policy decision first (#110); automating against
   an undecided policy would pin the wrong behaviour.
 - Hook-order / hydration timing races (§14): covered as well as
-  deterministically possible by `e2e/console.spec.ts`; repeated
+  deterministically possible by `e2e/signed-in.spec.ts`; repeated
   drawer open/close cycles remain manual.
 - Offline optimistic-revert (§14): Convex retry semantics under a
   hard network cut are not deterministic in this harness.

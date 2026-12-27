@@ -28,10 +28,12 @@ import type { Page } from "@playwright/test";
  * signatures from the step that triggers them. Patterns are merged
  * into a per-context list and persist for the browser context's
  * lifetime (they are not scoped to the step that installed them), so
- * later clean-console assertions in the same context won't see those
- * exact signatures either — an accepted tradeoff for specific
- * signatures only. Re-installing merges patterns into the
- * already-installed filter instead of double-wrapping the console.
+ * remove them with `removeConsoleNoisePatterns` before any
+ * clean-console assertion that must see them. Re-installing merges
+ * patterns into the already-installed filter instead of
+ * double-wrapping the console — except a pattern once removed stays
+ * removed for the context's lifetime (the removal tombstone blocks
+ * re-installing it).
  *
  * The wraps are installed as accessor properties, not plain
  * assignments: Next dev reassigns `console.warn`/`console.error`
@@ -54,11 +56,23 @@ export async function installConsoleNoiseFilter(
     (patterns: string[]) => {
       const state = window as unknown as {
         __jimNoisePatterns?: string[];
+        __jimNoiseRemovedPatterns?: string[];
         __jimNoiseInstalled?: boolean;
       };
       state.__jimNoisePatterns ??= [];
+      state.__jimNoiseRemovedPatterns ??= [];
+      // A removal that ran before this install on this navigation has
+      // already recorded its patterns in the tombstone; never
+      // re-push them (Playwright does not define the evaluation order
+      // of multiple addInitScripts, so order cannot be relied on).
+      state.__jimNoisePatterns = state.__jimNoisePatterns.filter(
+        (pattern) => !state.__jimNoiseRemovedPatterns!.includes(pattern),
+      );
       for (const pattern of patterns) {
-        if (!state.__jimNoisePatterns.includes(pattern)) {
+        if (
+          !state.__jimNoiseRemovedPatterns.includes(pattern) &&
+          !state.__jimNoisePatterns.includes(pattern)
+        ) {
           state.__jimNoisePatterns.push(pattern);
         }
       }
@@ -180,5 +194,44 @@ export async function installConsoleNoiseFilter(
       );
     },
     [...expectedErrorPatterns],
+  );
+}
+
+/**
+ * Drop previously installed patterns from the filter, recording them
+ * in a `__jimNoiseRemovedPatterns` tombstone. Removal is itself an
+ * `addInitScript` so it survives navigations (an `evaluate` alone
+ * would be reset when the next document re-runs the install script).
+ * Playwright 1.66.1 does not define the evaluation order of multiple
+ * `addInitScript`s, so this is order-independent: if removal runs
+ * first, the install merge consults the tombstone and never re-pushes
+ * the patterns; if install runs first, removal filters the live list
+ * (and `matches()` re-reads that list on every call). Use before a
+ * clean-console assertion that must not be blind to the negative
+ * path's signatures.
+ */
+export async function removeConsoleNoisePatterns(
+  page: Page,
+  patterns: readonly string[],
+): Promise<void> {
+  await page.addInitScript(
+    (toRemove: string[]) => {
+      const state = window as unknown as {
+        __jimNoisePatterns?: string[];
+        __jimNoiseRemovedPatterns?: string[];
+      };
+      state.__jimNoiseRemovedPatterns ??= [];
+      for (const pattern of toRemove) {
+        if (!state.__jimNoiseRemovedPatterns.includes(pattern)) {
+          state.__jimNoiseRemovedPatterns.push(pattern);
+        }
+      }
+      if (Array.isArray(state.__jimNoisePatterns)) {
+        state.__jimNoisePatterns = state.__jimNoisePatterns.filter(
+          (pattern) => !toRemove.includes(pattern),
+        );
+      }
+    },
+    [...patterns],
   );
 }

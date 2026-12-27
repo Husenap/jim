@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { signInAs } from "./helpers/auth";
-import { installConsoleNoiseFilter } from "./helpers/browser-noise";
+import {
+  installConsoleNoiseFilter,
+  removeConsoleNoisePatterns,
+} from "./helpers/browser-noise";
 import { TEST_USERS } from "./helpers/env";
 
 /**
@@ -133,6 +136,13 @@ test("signed-in flow: home, profile, routing and clean console", async ({
     ).toBeVisible({ timeout: 20_000 });
   });
 
+  // Un-filter the pinned crash's signatures so the clean-console
+  // assertion below would catch them if they recurred.
+  await removeConsoleNoisePatterns(page, [
+    "workouts:details",
+    "ArgumentValidationError",
+  ]);
+
   // TODO: pinning current behaviour (#129) — an unknown username
   // renders a blank profile body (the shell/navbars still mount)
   // instead of a not-found state or redirect. Assert the shell
@@ -156,6 +166,19 @@ test("signed-in flow: home, profile, routing and clean console", async ({
     ).toHaveCount(0);
     await expect(page).toHaveURL(/\/user\/e2e-nonexistent-xyz$/);
   });
+
+  // Regression guard for the removal above: the `/user/...` navigation
+  // just re-ran both init scripts in some (undefined) order; the
+  // tombstone must have kept the pinned-crash signatures out of the
+  // live pattern list, or the clean-console step below is blind to
+  // them.
+  const noisePatterns = await page.evaluate(
+    () =>
+      (window as unknown as { __jimNoisePatterns?: string[] })
+        .__jimNoisePatterns ?? [],
+  );
+  expect(noisePatterns).not.toContain("workouts:details");
+  expect(noisePatterns).not.toContain("ArgumentValidationError");
 
   /**
    * Regression watch list (smoke §14): no uncaught page errors and no
