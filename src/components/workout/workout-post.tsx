@@ -93,7 +93,10 @@ export default function WorkoutPost() {
         <WorkoutTitleDescription />
         <WorkoutStats />
       </Card.Header>
-      <Separator />
+      {/* Card root has p-4; the -mx-4 wrapper bleeds the divider to the card edges. */}
+      <div className="-mx-4">
+        <Separator />
+      </div>
       <Card.Content className="flex flex-col gap-4">
         <Pressable onPress={() => push(`/post/${workout._id}`)}>
           <div role="button" className="flex cursor-pointer flex-col gap-4">
@@ -135,7 +138,9 @@ export default function WorkoutPost() {
       <Card.Content>
         <WorkoutLikesAndComments />
       </Card.Content>
-      <Separator />
+      <div className="-mx-4">
+        <Separator />
+      </div>
       <Card.Footer>
         <WorkoutButtons />
       </Card.Footer>
