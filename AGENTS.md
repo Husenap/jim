@@ -1,7 +1,7 @@
 # Jim — agent notes
 
 Gym tracker. Single pnpm package — no monorepo, no CI, unit tests via `convex-test` + Vitest (backend and shared utils) and Playwright E2E (`e2e/`). Stack: Next.js 16 (App Router,
-Turbopack), React 19, TypeScript, Convex backend, Clerk auth, HeroUI v2, Tailwind CSS v4.
+Turbopack), React 19, TypeScript, Convex backend, Clerk auth, HeroUI v3, Tailwind CSS v4.
 Core idea: when a user starts an active workout, their followers can watch it live,
 read-only, in realtime; finished workouts appear in the home feed (followed people, or
 discovery mode: everyone).
@@ -123,20 +123,21 @@ Keep this root file to cross-cutting, cheap rules; put subtree rules in that sub
 `AGENTS.md` (maximum depth: `src/*`); put narrow-trigger details in `docs/agent/`. Never
 duplicate a rule — add a pointer instead. Keep files lean — no hard line budget, but flag when a file bloats.
 
-| Area                                                                                                                       | File                          | Loads                                                                     |
-| -------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------- |
-| `src/convex/**`                                                                                                            | `src/convex/AGENTS.md`        | Auto, on first read in `src/convex/`                                      |
-| `src/app/**`, `src/proxy.ts`                                                                                               | `src/app/AGENTS.md`           | Auto, on first read in `src/app/` — read it before editing `src/proxy.ts` |
-| `src/components/**`                                                                                                        | `src/components/AGENTS.md`    | Auto, on first read in `src/components/`                                  |
-| `src/utils/**`                                                                                                             | `src/utils/AGENTS.md`         | Auto, on first read in `src/utils/`                                       |
-| `actions.ts`, `http.ts`, `notifications.ts`, `pushNotifications.ts`, `crons.ts`, `public/sw.js`, service-worker components | `docs/agent/push-webhook.md`  | On demand                                                                 |
-| Stats/calendar/measures pages, `ChartWrapper`, dates & zones                                                               | `docs/agent/dates-charts.md`  | On demand                                                                 |
-| `e2e/**`, `playwright.config.ts`, Playwright MCP / interactive browser verification                                        | `docs/agent/playwright.md`    | On demand                                                                 |
-| `package.json`, `pnpm-workspace.yaml`, `tsconfig.json`, `convex.json`                                                      | `docs/agent/toolchain.md`     | On demand                                                                 |
-| Writing library code or upgrading a library                                                                                | `docs/agent/external-docs.md` | On demand                                                                 |
-| Creating/merging a PR, filing/closing an issue                                                                             | `docs/agent/forgejo.md`       | On demand                                                                 |
-| Agent workflow: branch → PR → review → merge → staging, incl. the `dev` → `main` promotion review loop                     | `docs/agent/workflow.md`      | On demand                                                                 |
-| "What should we do next?" / prioritization & upgrade sequence                                                              | `docs/agent/plan.md`          | On demand                                                                 |
+| Area                                                                                                                       | File                            | Loads                                                                     |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------- |
+| `src/convex/**`                                                                                                            | `src/convex/AGENTS.md`          | Auto, on first read in `src/convex/`                                      |
+| `src/app/**`, `src/proxy.ts`                                                                                               | `src/app/AGENTS.md`             | Auto, on first read in `src/app/` — read it before editing `src/proxy.ts` |
+| `src/components/**`                                                                                                        | `src/components/AGENTS.md`      | Auto, on first read in `src/components/`                                  |
+| `src/utils/**`                                                                                                             | `src/utils/AGENTS.md`           | Auto, on first read in `src/utils/`                                       |
+| `actions.ts`, `http.ts`, `notifications.ts`, `pushNotifications.ts`, `crons.ts`, `public/sw.js`, service-worker components | `docs/agent/push-webhook.md`    | On demand                                                                 |
+| Stats/calendar/measures pages, `ChartWrapper`, dates & zones                                                               | `docs/agent/dates-charts.md`    | On demand                                                                 |
+| Frontend design skills: new pages/features, UI edits, frontend PR review                                                   | `docs/agent/frontend-skills.md` | On demand                                                                 |
+| `e2e/**`, `playwright.config.ts`, Playwright MCP / interactive browser verification                                        | `docs/agent/playwright.md`      | On demand                                                                 |
+| `package.json`, `pnpm-workspace.yaml`, `tsconfig.json`, `convex.json`                                                      | `docs/agent/toolchain.md`       | On demand                                                                 |
+| Writing library code or upgrading a library                                                                                | `docs/agent/external-docs.md`   | On demand                                                                 |
+| Creating/merging a PR, filing/closing an issue                                                                             | `docs/agent/forgejo.md`         | On demand                                                                 |
+| Agent workflow: branch → PR → review → merge → staging, incl. the `dev` → `main` promotion review loop                     | `docs/agent/workflow.md`        | On demand                                                                 |
+| "What should we do next?" / prioritization & upgrade sequence                                                              | `docs/agent/plan.md`            | On demand                                                                 |
 
 <!-- BEGIN:nextjs-agent-rules -->
 

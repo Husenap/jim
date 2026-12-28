@@ -18,7 +18,11 @@ change, in order.
    (`pnpm exec playwright test --project=…`) and never run two
    Playwright invocations concurrently — they share the Clerk/Convex
    deployment and purge each other's test users. Base every claim on
-   evidence from the actual run output/logs, not on memory.
+   evidence from the actual run output/logs, not on memory. For
+   frontend changes, audit the diff with the `web-design-guidelines`
+   skill before opening a PR (see `docs/agent/frontend-skills.md`);
+   fix its findings first — the independent review in step 5 repeats
+   the audit.
 3. **Commit and push** the feature branch only, with a message that
    states what changed and how it was verified.
 4. **Open a PR** via the Forgejo API (only when tasked to, or on
@@ -53,8 +57,11 @@ change, in order.
    original brief, the diff range, and any prior findings. For UI
    PRs, explicitly require the reviewer to view every before/after
    screenshot embedded in the PR body and critically judge the
-   visual match, stating which screenshots they viewed. The
-   reviewer is read-only and reports findings ranked by severity.
+   visual match, stating which screenshots they viewed. For UI PRs,
+   also require the reviewer to load the `web-design-guidelines` skill
+   and audit the changed frontend files (see
+   `docs/agent/frontend-skills.md`). The reviewer is read-only and
+   reports findings ranked by severity.
    Fix blocking findings (amend or add commits, force-push with
    `--force-with-lease`) and get a fresh review if the fix is
    substantive. Merge only when there are no blocking issues.
@@ -121,8 +128,10 @@ change review its own work.
 2. **Independent review.** Spawn a fresh `reviewer` subagent
    (read-only) with the promotion brief, the `origin/main...dev`
    diff range, and any prior findings. It reports findings ranked by
-   severity (blocker / should-fix / nit). Base the next step only on
-   that report plus fresh evidence — not on memory of earlier rounds.
+   severity (blocker / should-fix / nit). For UI changes in the diff,
+   require the `web-design-guidelines` audit as in step 5 above.
+   Base the next step only on that report plus fresh evidence — not
+   on memory of earlier rounds.
    Update the promotion PR description with the verdict (and the
    staging result from step 5) before acting on the findings.
 3. **Fix everything the reviewer reported, including nits.** Work on

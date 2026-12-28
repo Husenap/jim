@@ -138,3 +138,14 @@ dates and zones likewise. The local superset-cleanup copy in
   `https://example.com` becomes `https://https://example.com`; exercise
   `imageURL` is never writable (`exercises.create` takes no such arg) and only
   `exercises-list.tsx` falls back to `/favicon.ico`.
+
+## Design skills
+
+- New feature folder, component family, or a new component in an
+  existing feature folder, and reshaping the look/aesthetic of an
+  existing component: load `frontend-design` first (aesthetic
+  direction), then `ui-ux-pro-max` (structure/UX). Other existing
+  component edits, polish, navigation, and charts (with
+  `docs/agent/dates-charts.md`): `ui-ux-pro-max`. See
+  `docs/agent/frontend-skills.md` — Jim's rules above override both
+  skills.

@@ -89,3 +89,13 @@ repo root.
   unguarded and its click handler dereferences `event.notification.data`
   unconditionally (`data.path ?? "/"`).
 - `global-error.tsx` renders a bare `<html><body>` with no providers or theme.
+
+## Design skills
+
+- Creating a new page or reshaping one: load `frontend-design` first
+  (aesthetic direction), then `ui-ux-pro-max` (structure/UX). Existing
+  page fixes and routine `globals.css`/theme/styling changes:
+  `ui-ux-pro-max` only — but a theme change that reshapes the
+  aesthetic follows the reshaping rule above (`frontend-design`
+  first). See `docs/agent/frontend-skills.md` — Jim's rules above
+  override both skills.
