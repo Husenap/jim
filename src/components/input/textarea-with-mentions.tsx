@@ -43,6 +43,7 @@ export default function TextareaWithMentions({
 
   const textarea = (
     <TextArea
+      variant="secondary"
       ref={inputRef}
       name={name}
       placeholder={placeholder}

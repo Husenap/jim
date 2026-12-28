@@ -51,7 +51,7 @@ export default function ProfilePage({
       {profileUser && currentUser && isVisitor && (
         <Button
           onPress={() => toggleFollow({ userId: profileUser._id })}
-          className="w-full"
+          className={isFollowee ? "text-foreground w-full" : "w-full"}
           variant={isFollowee ? "secondary" : "primary"}
         >
           {isFollowee ? "Following" : isFollower ? "Follow Back" : "Follow"}

@@ -42,7 +42,7 @@ export default function ExerciseMenu({
         <DrawerMenuTrigger>
           <Button
             isIconOnly
-            variant="tertiary"
+            variant="ghost"
             size="md"
             aria-label="Exercise menu"
           >

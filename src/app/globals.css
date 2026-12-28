@@ -1,6 +1,23 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
+/*
+ * v2 -> v3 radius restore. HeroUI v3 hardcodes pill radii (rounded-3xl
+ * buttons, rounded-2xl/3xl avatars) and drops the v2 `radius` prop, so
+ * restore the v2 defaults here: `radius="medium"` (0.5rem) for buttons and
+ * full circles for avatars. Utilities (rounded-none, rounded-full, ...)
+ * still win, as the utilities layer outranks components.
+ */
+@layer components {
+  .button {
+    border-radius: 0.5rem;
+  }
+
+  .avatar {
+    --avatar-radius: 9999px;
+  }
+}
+
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));

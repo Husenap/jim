@@ -5,7 +5,7 @@ import {
   MuscleGroup,
   MuscleGroupValidator,
 } from "@/convex/schema";
-import { InputGroup, Label, ListBox, Select } from "@heroui/react";
+import { InputGroup, ListBox, Select } from "@heroui/react";
 import { Search } from "lucide-react";
 
 export default function ExercisesFilter() {
@@ -20,7 +20,7 @@ export default function ExercisesFilter() {
 
   return (
     <div className="flex flex-col gap-2 py-3">
-      <InputGroup>
+      <InputGroup variant="secondary" fullWidth>
         <InputGroup.Prefix>
           <Search size={18} />
         </InputGroup.Prefix>
@@ -36,14 +36,15 @@ export default function ExercisesFilter() {
       <div className="grid grid-cols-2 gap-2">
         <Select
           aria-label="Equipment"
+          variant="secondary"
+          fullWidth
           selectionMode="multiple"
           placeholder="All Equipment"
           value={[...equipment]}
           onChange={(keys) => setEquipment(new Set(keys as Equipment[]))}
         >
-          <Label>All Equipment</Label>
           <Select.Trigger>
-            <Select.Value />
+            <Select.Value className="whitespace-nowrap" />
             <Select.ClearButton />
             <Select.Indicator />
           </Select.Trigger>
@@ -60,14 +61,15 @@ export default function ExercisesFilter() {
         </Select>
         <Select
           aria-label="Muscle Group"
+          variant="secondary"
+          fullWidth
           selectionMode="multiple"
           placeholder="All Muscles"
           value={[...muscleGroup]}
           onChange={(keys) => setMuscleGroup(new Set(keys as MuscleGroup[]))}
         >
-          <Label>All Muscles</Label>
           <Select.Trigger>
-            <Select.Value />
+            <Select.Value className="whitespace-nowrap" />
             <Select.ClearButton />
             <Select.Indicator />
           </Select.Trigger>

@@ -10,7 +10,7 @@ export default function ProfileDashboard() {
       <TypographyH2>Dashboard</TypographyH2>
       <div className="grid grid-cols-2 grid-rows-2 gap-2">
         <Link href="profile/statistics">
-          <Button className="w-full">
+          <Button variant="secondary" className="text-foreground w-full">
             <BicepsFlexed />
             Muscles
           </Button>
@@ -18,7 +18,11 @@ export default function ProfileDashboard() {
 
         <ExercisesDrawer>
           {(onOpen) => (
-            <Button onPress={onOpen}>
+            <Button
+              variant="secondary"
+              className="text-foreground w-full"
+              onPress={onOpen}
+            >
               <Dumbbell />
               Exercises
             </Button>
@@ -26,14 +30,14 @@ export default function ProfileDashboard() {
         </ExercisesDrawer>
 
         <Link href="profile/measures">
-          <Button className="w-full">
+          <Button variant="secondary" className="text-foreground w-full">
             <ChartLine />
             Bodyweight
           </Button>
         </Link>
 
         <Link href="profile/calendar">
-          <Button className="w-full">
+          <Button variant="secondary" className="text-foreground w-full">
             <Calendar />
             Calendar
           </Button>

@@ -73,6 +73,7 @@ export default function PageClient() {
             <TextField isDisabled={!user}>
               <Label>Bio</Label>
               <TextArea
+                variant="secondary"
                 name="bio"
                 placeholder="Describe yourself"
                 value={bio}
@@ -81,7 +82,7 @@ export default function PageClient() {
             </TextField>
             <TextField isDisabled={!user}>
               <Label>Link</Label>
-              <InputGroup>
+              <InputGroup variant="secondary">
                 <InputGroup.Prefix>
                   <span className="text-foreground/60 text-sm">https://</span>
                 </InputGroup.Prefix>
@@ -96,7 +97,7 @@ export default function PageClient() {
             </TextField>
             <TextField isDisabled={!user}>
               <Label>Bodyweight (hidden)</Label>
-              <InputGroup>
+              <InputGroup variant="secondary">
                 <InputGroup.Input
                   name="bodyweight"
                   placeholder="Your bodyweight"

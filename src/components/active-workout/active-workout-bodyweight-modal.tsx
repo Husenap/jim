@@ -41,7 +41,11 @@ export default function ActiveWorkoutBodyweightModal({
               >
                 Set Bodyweight
               </Button>
-              <Button variant="tertiary" onPress={disclosure.close}>
+              <Button
+                variant="ghost"
+                className="text-accent"
+                onPress={disclosure.close}
+              >
                 Cancel
               </Button>
             </Modal.Body>

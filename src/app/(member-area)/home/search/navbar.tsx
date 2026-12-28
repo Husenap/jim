@@ -12,7 +12,7 @@ export default function Navbar({
   return (
     <div className="flex items-center gap-2 py-3">
       <BackButton />
-      <InputGroup className="flex-1">
+      <InputGroup variant="secondary" className="flex-1">
         <InputGroup.Prefix>
           <Search size={18} />
         </InputGroup.Prefix>

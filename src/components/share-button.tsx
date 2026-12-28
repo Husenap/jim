@@ -33,7 +33,8 @@ export default function ShareButton({
       className={className}
       size={size}
       isIconOnly
-      variant="tertiary"
+      aria-label="Share"
+      variant="ghost"
       onPress={share}
       isDisabled={!isSupported}
     >

@@ -1,6 +1,6 @@
 import BackButton from "@/components/back-button";
 import { useCalendarContext } from "@/components/calendar/calendar-context";
-import { Button, Label, ListBox, Select, Separator } from "@heroui/react";
+import { Button, ListBox, Select, Separator } from "@heroui/react";
 import type { Selection } from "@react-types/shared";
 import { ClipboardPlus, Flame, Hourglass, Moon } from "lucide-react";
 import { DateTime } from "luxon";
@@ -92,13 +92,13 @@ export default function Navbar({
         <div className="mx-auto w-32">
           <Select
             aria-label="Calendar range"
+            variant="secondary"
             selectionMode="multiple"
             value={category instanceof Set ? [...category] : []}
             onChange={(keys) => {
               if (keys.length > 0) setCategory(new Set(keys));
             }}
           >
-            <Label>Calendar range</Label>
             <Select.Trigger>
               <Select.Value />
               <Select.Indicator />
@@ -128,7 +128,7 @@ export default function Navbar({
               href="/profile/calendar/sick-leave"
               aria-label="Log sick leave"
             >
-              <Button isIconOnly variant="tertiary">
+              <Button isIconOnly variant="ghost">
                 <ClipboardPlus />
               </Button>
             </Link>

@@ -102,21 +102,21 @@ function ExerciseListCategory({
     <div className="-mx-2 flex flex-col py-2">
       {exercises?.map((exercise) => (
         <Button
-          variant="tertiary"
+          variant="ghost"
           key={exercise._id}
-          className="flex h-auto justify-start p-2"
+          className="flex h-auto w-full justify-start rounded-none p-2"
           onPress={() => onSelect && onSelect(exercise)}
         >
           <div className="w-full">
             <div className="flex flex-row items-center gap-2">
-              <Avatar size="lg">
+              {/* No Avatar.Fallback: imageless exercises must show the
+                  plain grey circle (bg-default) like v2, not initials. */}
+              {/* v2 size="lg" was 56px; v3 lg is 48px, so size-14 restores it. */}
+              <Avatar size="lg" className="size-14">
                 <Avatar.Image
                   src={exercise.imageURL ?? "/favicon.ico"}
                   alt={exercise.name}
                 />
-                <Avatar.Fallback>
-                  {exercise.name.slice(0, 2).toUpperCase()}
-                </Avatar.Fallback>
               </Avatar>
               <div className="flex max-w-64 flex-col items-start text-left">
                 <h2 className="w-full overflow-hidden text-ellipsis">

@@ -32,6 +32,7 @@ function CommentsBottomNavbar() {
   return (
     <div className="flex flex-row items-center gap-2 py-3">
       <TextArea
+        variant="secondary"
         rows={1}
         aria-label="Write a comment"
         placeholder="Write a comment..."
@@ -39,7 +40,8 @@ function CommentsBottomNavbar() {
         onChange={(e) => setText(e.target.value)}
       />
       <Button
-        variant="tertiary"
+        variant="ghost"
+        className="text-accent"
         onPress={() => {
           const trimmedText = text.trim();
           if (trimmedText.length > 0 && addComment) {
@@ -61,7 +63,7 @@ export default function WorkoutCommentsDrawer() {
     <Drawer state={commentsDisclosure}>
       <Drawer.Backdrop>
         <Drawer.Content placement="right">
-          <Drawer.Dialog className="h-full w-full max-w-none">
+          <Drawer.Dialog className="h-full w-full max-w-none p-0">
             <DrawerPageContainer
               topNavbar={<CommentsTopNavbar />}
               bottomNavbar={<CommentsBottomNavbar />}

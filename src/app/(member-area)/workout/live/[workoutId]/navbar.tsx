@@ -133,8 +133,8 @@ function WorkoutDetailsNavbarSection() {
           minValue={0}
           maxValue={totalSets}
         >
-          <ProgressBar.Track>
-            <ProgressBar.Fill />
+          <ProgressBar.Track className="rounded-none">
+            <ProgressBar.Fill className="rounded-none" />
           </ProgressBar.Track>
         </ProgressBar>
         <WorkoutDetails />
@@ -162,7 +162,7 @@ function FinishButton() {
       <Drawer state={disclosure}>
         <Drawer.Backdrop>
           <Drawer.Content placement="right">
-            <Drawer.Dialog className="h-full w-full max-w-none">
+            <Drawer.Dialog className="h-full w-full max-w-none p-0">
               <WorkoutForm onClose={disclosure.close} />
             </Drawer.Dialog>
           </Drawer.Content>
@@ -266,6 +266,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
         <TextField name="title">
           <Label>Title</Label>
           <Input
+            variant="secondary"
             placeholder="Workout Title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -308,7 +309,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
           maxValue={fromAbsolute(now, "utc") as unknown as DatePickerValue}
         >
           <Label>When workout started</Label>
-          <DateField.Group>
+          <DateField.Group variant="secondary">
             <DateField.Input>
               {(segment) => <DateField.Segment segment={segment} />}
             </DateField.Input>
@@ -351,13 +352,17 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
           granularity="second"
         >
           <Label>Workout duration</Label>
-          <TimeField.Group>
+          <TimeField.Group variant="secondary">
             <TimeField.Input>
               {(segment) => <TimeField.Segment segment={segment} />}
             </TimeField.Input>
           </TimeField.Group>
         </TimeField>
-        <Button variant="danger-soft" onPress={removeDisclosure.open}>
+        <Button
+          variant="ghost"
+          className="text-danger"
+          onPress={removeDisclosure.open}
+        >
           Discard Workout
         </Button>
         <ConfirmationDialog

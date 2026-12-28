@@ -77,7 +77,12 @@ export default function RoutineExerciseMenu({
     <>
       <DrawerMenu>
         <DrawerMenuTrigger>
-          <Button isIconOnly variant="tertiary" size="md">
+          <Button
+            isIconOnly
+            variant="ghost"
+            size="md"
+            aria-label="Exercise menu"
+          >
             <Ellipsis size={20} />
           </Button>
         </DrawerMenuTrigger>

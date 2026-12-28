@@ -101,7 +101,7 @@ function FollowerDrawer({
       <Drawer state={disclosure}>
         <Drawer.Backdrop>
           <Drawer.Content placement="right">
-            <Drawer.Dialog className="h-full w-full max-w-none">
+            <Drawer.Dialog className="h-full w-full max-w-none p-0">
               <PageContainer
                 topNavbar={
                   <div className="grid w-full grid-cols-3 items-center py-3">
@@ -120,8 +120,8 @@ function FollowerDrawer({
                       className="w-full"
                     >
                       <Button
-                        className="h-auto w-full justify-start p-2"
-                        variant="tertiary"
+                        className="h-auto w-full justify-start rounded-none p-2"
+                        variant="ghost"
                       >
                         <Avatar>
                           {u.imageURL && <Avatar.Image src={u.imageURL} />}

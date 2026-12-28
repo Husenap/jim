@@ -58,14 +58,19 @@ export default function WorkoutPost() {
   if (!workout || !user) return <FullscreenSpinner></FullscreenSpinner>;
 
   return (
-    <Card>
+    <Card className="rounded-none">
       <Card.Header className="flex flex-col items-start gap-2">
         <div className="flex w-full flex-row">
           <WorkoutUser />
           {workout.userId === currentUser?._id && (
             <DrawerMenu>
               <DrawerMenuTrigger>
-                <Button isIconOnly variant="tertiary" size="md">
+                <Button
+                  isIconOnly
+                  variant="ghost"
+                  size="md"
+                  aria-label="Post menu"
+                >
                   <Ellipsis size={20} />
                 </Button>
               </DrawerMenuTrigger>

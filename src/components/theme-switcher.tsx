@@ -22,6 +22,7 @@ export function ThemeSwitcher() {
   return (
     <Select
       aria-label="Theme"
+      variant="secondary"
       value={theme || "light"}
       onChange={(key) => {
         if (typeof key === "string") setTheme(key);

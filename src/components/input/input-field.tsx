@@ -87,9 +87,12 @@ export default function InputField(props: InputFieldProps) {
   // RAC Input/TextArea take no isDisabled of their own: the labelled path
   // also passes it to TextField (below), and both branches set the native
   // `disabled` attribute, which is what disables unlabelled inputs.
+  // v2's default field variant was flat (grey fill); v3's default is a
+  // bordered white field, so restore the grey fill via `secondary`.
   const input = isMultiLine ? (
     <TextArea
       {...otherProps}
+      variant="secondary"
       ref={ref as Ref<HTMLTextAreaElement>}
       autoComplete={autoComplete ?? "off"}
       value={inputValue}
@@ -103,6 +106,7 @@ export default function InputField(props: InputFieldProps) {
   ) : (
     <Input
       {...otherProps}
+      variant="secondary"
       ref={ref as Ref<HTMLInputElement>}
       type="search"
       autoComplete={autoComplete ?? "off"}

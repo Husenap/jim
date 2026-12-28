@@ -29,8 +29,8 @@ export default function PageClient() {
               {users.map((u) => (
                 <Link key={u._id} href={`/user/${u.username}`}>
                   <Button
-                    className="h-auto justify-start p-2"
-                    variant="tertiary"
+                    className="h-auto w-full justify-start rounded-none p-2"
+                    variant="ghost"
                   >
                     <span className="inline-flex items-center gap-2">
                       <Avatar size="sm">

@@ -20,6 +20,7 @@ export default function RoutineAddExerciseButton() {
               onOpen();
             }}
             variant="primary"
+            fullWidth
           >
             <Plus />
             Add exercise

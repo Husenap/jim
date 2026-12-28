@@ -13,7 +13,9 @@ export default function Navbar() {
     <div className="grid grid-cols-4 items-center py-3">
       <div>
         <Link href="/profile/edit">
-          <Button variant="tertiary">Edit Profile</Button>
+          <Button variant="ghost" className="text-accent">
+            Edit Profile
+          </Button>
         </Link>
       </div>
 
@@ -24,7 +26,7 @@ export default function Navbar() {
       <div className="flex justify-end gap-2">
         <ProfileShareButton />
         <Link href="/profile/settings">
-          <Button variant="tertiary" isIconOnly aria-label="Settings">
+          <Button variant="ghost" isIconOnly aria-label="Settings">
             <Settings />
           </Button>
         </Link>

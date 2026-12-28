@@ -36,7 +36,11 @@ export default function ConfirmationDialog({
               >
                 {confirmText}
               </Button>
-              <Button onPress={disclosure.close}>
+              <Button
+                variant="secondary"
+                className="text-foreground"
+                onPress={disclosure.close}
+              >
                 {cancelText ?? "Cancel"}
               </Button>
             </Modal.Body>

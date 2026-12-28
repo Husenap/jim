@@ -60,7 +60,12 @@ function Entry({
             "yyyy/MM/dd",
           )}
         </span>
-        <Button isIconOnly variant="tertiary" onPress={disclosure.open}>
+        <Button
+          isIconOnly
+          variant="ghost"
+          className="text-danger"
+          onPress={disclosure.open}
+        >
           <Trash />
         </Button>
       </div>

@@ -43,7 +43,11 @@ export default function Navbar() {
         <div className="text-center">Sick Leave</div>
 
         <div className="flex justify-end">
-          <Button variant="secondary" onPress={disclosure.open}>
+          <Button
+            variant="secondary"
+            className="text-foreground"
+            onPress={disclosure.open}
+          >
             <ClipboardPlus />
             Log
           </Button>
@@ -120,6 +124,7 @@ export default function Navbar() {
                     </div>
                     <Button
                       variant="secondary"
+                      className="text-foreground"
                       isDisabled={!value}
                       onPress={async () => {
                         if (!value) return;

@@ -127,7 +127,7 @@ function ExerciseSet({
             <div className="text-nowrap">{`${item.set["reps"]} reps`}</div>
           );
         default:
-          return <div className="w-96"></div>;
+          return <div />;
       }
     },
     [sets],
@@ -135,15 +135,23 @@ function ExerciseSet({
 
   return (
     <>
-      <Table className="-mx-2 w-auto">
+      <Table variant="secondary" className="w-full">
         <Table.ScrollContainer>
-          <Table.Content aria-label="Sets">
+          <Table.Content className="w-full table-fixed" aria-label="Sets">
             <Table.Header>
               {columns.map((column, index) => (
                 <Table.Column
                   key={column.key}
                   id={column.key}
                   isRowHeader={index === 0}
+                  className={
+                    {
+                      type: "w-10 px-2",
+                      weight_reps: "px-2",
+                      reps: "px-2",
+                      padding: "w-10 px-2",
+                    }[column.key] + " rounded-s-none rounded-e-none"
+                  }
                 >
                   {column.label}
                 </Table.Column>

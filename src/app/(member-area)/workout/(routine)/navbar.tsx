@@ -29,7 +29,7 @@ export default function Navbar({
     <>
       <div className="grid grid-cols-3 items-center py-3">
         <div className="text-left">
-          <Button onPress={onCancel} variant="danger">
+          <Button onPress={onCancel} variant="ghost" className="text-danger">
             {cancelText || "Cancel"}
           </Button>
         </div>

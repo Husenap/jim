@@ -28,7 +28,7 @@ export default function ExercisesDrawer({
       <Drawer state={state}>
         <Drawer.Backdrop>
           <Drawer.Content placement="right">
-            <Drawer.Dialog className="h-full w-full max-w-none">
+            <Drawer.Dialog className="h-full w-full max-w-none p-0">
               <Exercises>
                 <DrawerPageContainer
                   topNavbar={

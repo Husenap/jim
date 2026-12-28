@@ -12,6 +12,14 @@ issue. The credential-store pointer and least-privilege scopes live in the root
 - Editing an open PR's title/body via the API: `PATCH .../pulls/{index}`
   with `{"title": ..., "body": ...}` — used to keep the promotion PR
   description current as fixes land on `dev`.
+- Uploading screenshots/attachments to a PR: `POST .../issues/{index}/assets?name=<filename>`
+  with `multipart/form-data`, the file in the form field named **`attachment`**
+  (not `file` — a wrong field name returns HTTP 500 `{"message":"http: no such
+file"}`, a Go `FormFile` miss, not a storage error). Reliable form:
+  `curl -H "Authorization: token $FORGEJO_TOKEN" -F "attachment=@path;type=image/png" "<api>/repos/{owner}/{repo}/issues/{index}/assets?name=<filename>"`.
+  The response's `browser_download_url` (`/attachments/{uuid}`) is what goes
+  into the PR body's HTML image table. Upload to the PR's issue index; this
+  works the same for regular issues.
 - Merging via the API (`POST .../pulls/{index}/merge`) is allowed only on
   explicit user instruction, never autonomously — and **never** for a PR
   with `base: main` (the `dev` → `main` promotion; see the failsafe rule

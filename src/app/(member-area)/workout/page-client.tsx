@@ -65,19 +65,33 @@ export default function PageClient() {
     <>
       <PageContainer bottomNavbar={<BottomNavbar />}>
         <TypographyH2>Quick Start</TypographyH2>
-        <Button size="lg" onPress={() => startWorkout()}>
+        <Button
+          size="lg"
+          variant="secondary"
+          className="text-foreground"
+          fullWidth
+          onPress={() => startWorkout()}
+        >
           <Plus />
           Start Empty Workout
         </Button>
         <TypographyH2>Routines</TypographyH2>
         <div className="grid grid-cols-2 gap-4">
           <Link href="/workout/create-routine">
-            <Button size="lg" className="w-full">
+            <Button
+              size="lg"
+              variant="secondary"
+              className="text-foreground w-full"
+            >
               <NotepadText />
               New Routine
             </Button>
           </Link>
-          <Button size="lg" className="under-construction">
+          <Button
+            size="lg"
+            variant="secondary"
+            className="under-construction text-foreground w-full"
+          >
             <Search />
             Explore
           </Button>
@@ -137,7 +151,7 @@ function RoutineMenu({ id }: { id: Id<"routines"> }) {
     <>
       <DrawerMenu>
         <DrawerMenuTrigger>
-          <Button isIconOnly variant="tertiary" size="md">
+          <Button isIconOnly variant="ghost" size="md">
             <Ellipsis size={20} />
           </Button>
         </DrawerMenuTrigger>

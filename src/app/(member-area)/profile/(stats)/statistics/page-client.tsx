@@ -259,14 +259,24 @@ export default function PageClient() {
               </div>
             </div>
 
-            <Table>
+            <Table variant="secondary" className="w-full">
               <Table.ScrollContainer>
-                <Table.Content aria-label="Sets per muscle">
+                <Table.Content
+                  className="w-full table-fixed"
+                  aria-label="Sets per muscle"
+                >
                   <Table.Header>
-                    <Table.Column id="muscle" isRowHeader>
+                    <Table.Column
+                      id="muscle"
+                      isRowHeader
+                      className="rounded-s-none rounded-e-none"
+                    >
                       Muscle
                     </Table.Column>
-                    <Table.Column id="sets" className="text-right">
+                    <Table.Column
+                      id="sets"
+                      className="rounded-s-none rounded-e-none text-right"
+                    >
                       Sets
                     </Table.Column>
                   </Table.Header>

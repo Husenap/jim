@@ -14,9 +14,10 @@ export default function WorkoutButtons() {
     <div className="grid w-full grid-cols-3 gap-2">
       <Button
         isIconOnly
+        aria-label="Like"
         className="w-full"
         size="sm"
-        variant="tertiary"
+        variant="ghost"
         onPress={() => {
           if (toggleLike) {
             zap();
@@ -34,9 +35,10 @@ export default function WorkoutButtons() {
       </Button>
       <Button
         isIconOnly
+        aria-label="Comments"
         className="w-full"
         size="sm"
-        variant="tertiary"
+        variant="ghost"
         onPress={commentsDisclosure.open}
       >
         <MessageCircle />

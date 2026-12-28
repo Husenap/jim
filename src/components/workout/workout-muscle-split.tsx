@@ -67,7 +67,10 @@ export default function WorkoutMuscleSplit() {
         </ProgressBar>
       ))}
       {sums.split.length > 3 && (
-        <Link onPress={() => setShowMore(!showMore)} className="cursor-pointer">
+        <Link
+          onPress={() => setShowMore(!showMore)}
+          className="cursor-pointer text-purple-600 dark:text-purple-400"
+        >
           {showMore ? "Show Less" : "Show More"}
         </Link>
       )}

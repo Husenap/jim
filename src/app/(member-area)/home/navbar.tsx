@@ -13,6 +13,7 @@ export default function Navbar({
   return (
     <div className="grid grid-cols-3 items-center py-3">
       <Select
+        variant="secondary"
         value={
           page instanceof Set && page.has("discovery") ? "discovery" : "home"
         }
@@ -42,7 +43,7 @@ export default function Navbar({
       </Select>
       <div className="col-start-4 text-right">
         <Link href="/home/search">
-          <Button variant="tertiary" isIconOnly aria-label="Search">
+          <Button variant="ghost" isIconOnly aria-label="Search">
             <Search />
           </Button>
         </Link>

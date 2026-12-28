@@ -77,7 +77,11 @@ export default function Live() {
                 )}
                 <div className="flex gap-2">
                   {!unauthorized && (
-                    <Button onPress={() => window.location.reload()}>
+                    <Button
+                      variant="secondary"
+                      className="text-foreground"
+                      onPress={() => window.location.reload()}
+                    >
                       Try again
                     </Button>
                   )}
@@ -159,7 +163,7 @@ export default function Live() {
                       <Tooltip.Trigger>
                         <Button
                           isIconOnly
-                          variant="tertiary"
+                          variant="ghost"
                           aria-label="No bodyweight set"
                         >
                           <TriangleAlert className="text-warning" />
@@ -220,6 +224,7 @@ export default function Live() {
                 onOpen();
               }}
               variant="primary"
+              fullWidth
             >
               <Plus /> Add exercise
             </Button>
@@ -331,7 +336,7 @@ function ExerciseSet({
             <DebouncedInput
               type="number"
               aria-label={`${columnKey === "reps" ? "Reps" : "Weight"} for set ${item.index + 1}`}
-              className="font-black"
+              className="w-full max-w-24 font-black"
               numberOnly
               autoSelect
               allowDecimals={columnKey === "weight"}
@@ -401,15 +406,27 @@ function ExerciseSet({
 
   return (
     <>
-      <Table className="-mx-2 w-auto">
+      <Table variant="secondary" className="w-full">
         <Table.ScrollContainer>
-          <Table.Content aria-label={`Sets for ${exercise.name}`}>
+          <Table.Content
+            className="w-full table-fixed"
+            aria-label={`Sets for ${exercise.name}`}
+          >
             <Table.Header>
               {columns.map((column, index) => (
                 <Table.Column
                   key={column.key}
                   id={column.key}
                   isRowHeader={index === 0}
+                  className={
+                    {
+                      type: "w-10 px-2",
+                      previous: "px-2",
+                      weight: "w-20 px-2",
+                      reps: "w-20 px-2",
+                      done: "w-10 px-2",
+                    }[column.key] + " rounded-s-none rounded-e-none"
+                  }
                 >
                   {column.label}
                 </Table.Column>
@@ -438,6 +455,9 @@ function ExerciseSet({
       {isMutable && (
         <Button
           size="sm"
+          variant="secondary"
+          className="text-foreground"
+          fullWidth
           onPress={() => {
             zap();
             addSet({ id: activeWorkout!._id, exerciseIndex });

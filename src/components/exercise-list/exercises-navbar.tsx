@@ -20,7 +20,7 @@ export default function ExercisesNavbar({
         <div className="text-right">
           <CreateExerciseDrawer>
             {(onOpen) => (
-              <Button onPress={onOpen} variant="primary">
+              <Button onPress={onOpen} variant="ghost" className="text-accent">
                 Create
               </Button>
             )}

@@ -118,6 +118,7 @@ export default function CreateExerciseForm({
       <TextField name="name" isRequired>
         <Label>Exercise Name</Label>
         <Input
+          variant="secondary"
           placeholder="Exercise Name"
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -126,6 +127,7 @@ export default function CreateExerciseForm({
         />
       </TextField>
       <Select
+        variant="secondary"
         name="equipment"
         isRequired
         selectionMode="single"
@@ -156,6 +158,7 @@ export default function CreateExerciseForm({
       </Select>
 
       <Select
+        variant="secondary"
         name="primaryMuscleGroup"
         isRequired
         selectionMode="single"
@@ -192,6 +195,7 @@ export default function CreateExerciseForm({
       </Select>
 
       <Select
+        variant="secondary"
         name="secondaryMuscleGroups"
         selectionMode="multiple"
         placeholder="Select (optional)"
@@ -227,6 +231,7 @@ export default function CreateExerciseForm({
       </Select>
 
       <Select
+        variant="secondary"
         name="exerciseType"
         isRequired
         selectionMode="single"

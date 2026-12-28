@@ -61,7 +61,7 @@ export default function RoutineExercises() {
             <div className="flex flex-row items-center gap-1">
               <Button
                 isIconOnly
-                variant="tertiary"
+                variant="ghost"
                 size="sm"
                 isDisabled={index === 0}
                 aria-label={`Move ${item.exercise.name} up`}
@@ -71,7 +71,7 @@ export default function RoutineExercises() {
               </Button>
               <Button
                 isIconOnly
-                variant="tertiary"
+                variant="ghost"
                 size="sm"
                 isDisabled={index === exercises.length - 1}
                 aria-label={`Move ${item.exercise.name} down`}

@@ -42,7 +42,8 @@ export default function BottomNavbar() {
             <span className="text-center">Workout in progress</span>
             <div className="flex flex-row justify-around">
               <Button
-                variant="primary"
+                variant="ghost"
+                className="text-accent"
                 size="lg"
                 onPress={() => push(`/workout/live/${activeWorkout?._id}`)}
               >
@@ -63,7 +64,10 @@ export default function BottomNavbar() {
           >
             <Link href={tab.href} prefetch>
               <Button
-                variant={pathname.startsWith(tab.href) ? "primary" : "tertiary"}
+                variant={pathname.startsWith(tab.href) ? "primary" : "ghost"}
+                className={
+                  pathname.startsWith(tab.href) ? undefined : "text-accent"
+                }
               >
                 {tab.icon}
                 {tab.title}
@@ -82,7 +86,12 @@ function WorkoutDiscardButton() {
 
   return (
     <>
-      <Button variant="danger" size="lg" onPress={disclosure.open}>
+      <Button
+        variant="ghost"
+        className="text-danger"
+        size="lg"
+        onPress={disclosure.open}
+      >
         <X size={20} />
         Discard
       </Button>

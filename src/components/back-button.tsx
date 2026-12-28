@@ -33,7 +33,8 @@ export default function BackButton({
         (onPress ?? backHandler)();
       }}
       isIconOnly
-      variant="tertiary"
+      aria-label="Go back"
+      variant="ghost"
     >
       <ArrowLeft />
     </Button>
