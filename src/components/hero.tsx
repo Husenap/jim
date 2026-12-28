@@ -12,7 +12,7 @@ export default function Header() {
         backgroundImage: "url(/hero.webp)",
       }}
     >
-      <div className="bg-background bg-opacity-60 col-start-1 row-start-1"></div>
+      <div className="bg-background/60 col-start-1 row-start-1"></div>
       <div className="text-foreground col-start-1 row-start-1 flex items-center justify-center p-4 text-center text-balance">
         <div className="max-w-md">
           <h1 className="mb-5 text-5xl font-bold">Welcome to Jim!</h1>
