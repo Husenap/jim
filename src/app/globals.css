@@ -33,6 +33,75 @@
     width: 1.5rem;
     height: 1.5rem;
   }
+
+  /*
+   * v3 Checkbox has no size/color variants: it renders a fixed 16px
+   * accent-blue circle with a zero-width, transparent border. The
+   * live set table's done checkbox was `size="lg" color="success"`
+   * in v2 — a 24px, 8px-radius square with a visible border,
+   * success-green when selected, and the check in --background
+   * (white on light, near-black on dark). Restore that here, scoped
+   * to the one Checkbox in the app. The border is driven by the
+   * --border-width-field / --field-border custom properties the
+   * control reads; declaring them on this ancestor overrides the
+   * theme defaults by inheritance.
+   */
+  .done-checkbox {
+    --border-width-field: 1px;
+    --field-border: var(--border);
+  }
+
+  .done-checkbox .checkbox__control {
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 0.5rem;
+  }
+
+  /*
+   * Paint the control itself green when selected: ::before uses
+   * inset: 0, which covers only the padding box, so with v3's
+   * transparent selected border the control's bg-field would show
+   * as a 1px white ring around the green. v2 filled the full box.
+   */
+  .done-checkbox[data-selected="true"] .checkbox__control,
+  .done-checkbox[aria-checked="true"] .checkbox__control {
+    background-color: var(--success);
+  }
+
+  /*
+   * Unselected: v2 was hollow (1px outline, transparent interior).
+   * v3 paints bg-field, so drop it — the ::before green is
+   * opacity-0/scale-70 when unselected, so nothing shows through.
+   */
+  .done-checkbox:not([data-selected="true"]):not([aria-checked="true"])
+    .checkbox__control {
+    background-color: transparent;
+  }
+
+  .done-checkbox .checkbox__control::before {
+    border-radius: 0.5rem;
+    background-color: var(--success);
+  }
+
+  /* Keep the selected fill green on hover (v3's hover rule would
+     recolor ::before accent-hover, leaving only the 1px control edge).
+     The :has([data-hovered]) hover variant has equal specificity and
+     relies on this block coming after the @heroui/styles import. */
+  .done-checkbox:hover[data-selected="true"] .checkbox__control::before,
+  .done-checkbox:hover[aria-checked="true"] .checkbox__control::before {
+    background-color: var(--success);
+  }
+
+  .done-checkbox .checkbox__indicator {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .done-checkbox [data-slot="checkbox-default-indicator--checkmark"] {
+    width: 1rem;
+    height: 1rem;
+    color: var(--background);
+  }
 }
 
 @plugin "@tailwindcss/typography";

@@ -336,7 +336,10 @@ function ExerciseSet({
             <DebouncedInput
               type="number"
               aria-label={`${columnKey === "reps" ? "Reps" : "Weight"} for set ${item.index + 1}`}
-              className="w-full max-w-24 font-black"
+              // v2 flat inputs were opaque (bg-default-100 / zinc-800);
+              // v3 `secondary` uses translucent --fill, which lets the
+              // green/zebra row show through. Pin the opaque --default.
+              className="bg-default w-full max-w-24 font-black"
               numberOnly
               autoSelect
               allowDecimals={columnKey === "weight"}
@@ -375,6 +378,7 @@ function ExerciseSet({
           return (
             <div className="flex justify-end">
               <Checkbox
+                className="done-checkbox"
                 aria-label={`Mark set ${item.index + 1} as done`}
                 isSelected={item.set.done}
                 onChange={(v) => {
@@ -406,7 +410,10 @@ function ExerciseSet({
 
   return (
     <>
-      <Table variant="secondary" className="w-full">
+      {/* Cancel PageContainer's px-2 (v2 used `-mx-2 w-auto` here):
+          w-full alone stays 374px under the flex parent's negative
+          margins, so widen explicitly to span edge to edge. */}
+      <Table variant="secondary" className="-mx-2 w-[calc(100%+1rem)]">
         <Table.ScrollContainer>
           <Table.Content
             className="w-full table-fixed"
@@ -443,15 +450,32 @@ function ExerciseSet({
                   key={item.index}
                   id={item.index}
                   className={cn({
-                    // v2 zebra striping on odd rows (cells are
-                    // transparent in the secondary variant, so the row
-                    // background shows through).
-                    "bg-default/40": item.index % 2 === 1 && !item.set.done,
-                    "bg-success-soft": item.set.done,
+                    // v2: done rows are bg-success-200 (success at 40%
+                    // over white). v3 --success is the same hue, so
+                    // bg-success/40 reproduces it in light; dark needs a
+                    // stronger mix over the dark surface.
+                    "bg-success/40 dark:bg-success/55": item.set.done,
                   })}
                 >
                   {columns.map((column) => (
-                    <Table.Cell key={column.key} className="px-2">
+                    // v2 zebra striping lives on the cells
+                    // (group-data-[odd=true]/tr:bg-default/40), layered
+                    // over the row background — done rows included.
+                    // Cells are transparent in the secondary variant, so
+                    // the row background shows through on non-zebra rows.
+                    // v3's --default (94% light / 27.4% dark) is too close
+                    // to the page background to read at 40%, so non-done
+                    // rows use a calibrated zinc overlay instead; done
+                    // rows keep bg-default/40, which layered over the
+                    // green matched v2.
+                    <Table.Cell
+                      key={column.key}
+                      className={cn("px-2 py-2", {
+                        "bg-default/40": item.index % 2 === 1 && item.set.done,
+                        "bg-zinc-300/50 dark:bg-zinc-800/60":
+                          item.index % 2 === 1 && !item.set.done,
+                      })}
+                    >
                       {renderCell(item, column.key as SetRowColumnKey)}
                     </Table.Cell>
                   ))}

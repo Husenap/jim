@@ -49,7 +49,11 @@ change, in order.
    from an earlier revision.
 5. **Get an independent review before merging.** Spawn a fresh
    `reviewer` subagent (never the agent that wrote the change) with
-   the original brief, the diff range, and any prior findings. The
+   the PR URL (so the reviewer can fetch the PR itself), the
+   original brief, the diff range, and any prior findings. For UI
+   PRs, explicitly require the reviewer to view every before/after
+   screenshot embedded in the PR body and critically judge the
+   visual match, stating which screenshots they viewed. The
    reviewer is read-only and reports findings ranked by severity.
    Fix blocking findings (amend or add commits, force-push with
    `--force-with-lease`) and get a fresh review if the fix is
