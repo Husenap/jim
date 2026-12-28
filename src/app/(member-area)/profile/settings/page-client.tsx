@@ -33,7 +33,7 @@ export default function PageClient() {
         routing="hash"
       />
       <Button
-        color="danger"
+        variant="danger"
         fullWidth
         onPress={() => signOut({ redirectUrl: "/" })}
       >

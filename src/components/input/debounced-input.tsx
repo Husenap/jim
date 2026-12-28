@@ -32,10 +32,11 @@ export default function DebouncedInput(props: DebouncedInputProps) {
       autoComplete="none"
       value={inputValue}
       onValueChange={setInputValue}
-      onFocusChange={(isFocused) => {
-        if (isFocused) {
-          if (!isReadOnly && autoSelect) ref.current?.setSelectionRange(0, -1);
-        } else if (inputValue !== value) {
+      onFocus={() => {
+        if (!isReadOnly && autoSelect) ref.current?.setSelectionRange(0, -1);
+      }}
+      onBlur={() => {
+        if (inputValue !== value) {
           onValueChange(inputValue ?? "");
         }
       }}

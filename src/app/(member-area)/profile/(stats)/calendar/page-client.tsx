@@ -8,7 +8,7 @@ import Calendar from "@/components/calendar/calendar";
 import { useCalendarContext } from "@/components/calendar/calendar-context";
 import FullscreenSpinner from "@/components/fullscreen-spinner";
 import PageContainer from "@/components/page-container";
-import type { Selection } from "@heroui/react";
+import type { Selection } from "@react-types/shared";
 import { CalendarIcon } from "lucide-react";
 import { useState } from "react";
 

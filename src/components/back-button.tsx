@@ -33,7 +33,7 @@ export default function BackButton({
         (onPress ?? backHandler)();
       }}
       isIconOnly
-      variant="light"
+      variant="tertiary"
     >
       <ArrowLeft />
     </Button>

@@ -1,5 +1,5 @@
 import { UseActiveWorkoutReturn } from "@/components/active-workout/use-active-workout";
-import { createContext } from "@heroui/react-utils";
+import { createContext } from "@/components/create-context";
 
 export const [ActiveWorkoutProvider, useActiveWorkoutContext] =
   createContext<UseActiveWorkoutReturn>({

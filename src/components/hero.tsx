@@ -20,7 +20,8 @@ export default function Header() {
             The best and fastest way to track your gym progress!
           </p>
           <SignInButton>
-            <Button color="primary" variant="shadow" startContent={<LogIn />}>
+            <Button variant="primary">
+              <LogIn />
               Sign In
             </Button>
           </SignInButton>

@@ -3,8 +3,8 @@ import Exercises from "@/components/exercise-list/exercises";
 import ExercisesList from "@/components/exercise-list/exercises-list";
 import ExercisesNavbar from "@/components/exercise-list/exercises-navbar";
 import { Doc } from "@/convex/_generated/dataModel";
-import { Drawer, DrawerContent, useDisclosure } from "@heroui/react";
-import type { UseDisclosureReturn } from "@heroui/use-disclosure";
+import { Drawer, useOverlayState } from "@heroui/react";
+import type { UseOverlayStateReturn } from "@heroui/react";
 
 export type ExerciseDrawerSelectCallback = (exercise: Doc<"exercises">) => void;
 
@@ -17,41 +17,39 @@ export default function ExercisesDrawer({
   children?: (onOpen: () => void) => React.ReactNode;
   title?: string;
   onSelect?: ExerciseDrawerSelectCallback;
-  disclosure?: UseDisclosureReturn;
+  disclosure?: UseOverlayStateReturn;
 }) {
-  const internalDisclosure = useDisclosure();
-  const { isOpen, onOpen, onOpenChange } = disclosure ?? internalDisclosure;
+  const internalDisclosure = useOverlayState();
+  const state = disclosure ?? internalDisclosure;
 
   return (
     <>
-      {children?.(onOpen)}
-      <Drawer
-        placement="right"
-        hideCloseButton
-        size="full"
-        isOpen={isOpen}
-        onOpenChange={onOpenChange}
-      >
-        <DrawerContent>
-          {(onClose) => (
-            <Exercises>
-              <DrawerPageContainer
-                topNavbar={<ExercisesNavbar onClose={onClose} title={title} />}
-              >
-                <ExercisesList
-                  onSelect={
-                    onSelect
-                      ? (e) => {
-                          onSelect(e);
-                          onClose();
-                        }
-                      : undefined
+      {children?.(state.open)}
+      <Drawer state={state}>
+        <Drawer.Backdrop>
+          <Drawer.Content placement="right">
+            <Drawer.Dialog className="h-full w-full max-w-none">
+              <Exercises>
+                <DrawerPageContainer
+                  topNavbar={
+                    <ExercisesNavbar onClose={state.close} title={title} />
                   }
-                />
-              </DrawerPageContainer>
-            </Exercises>
-          )}
-        </DrawerContent>
+                >
+                  <ExercisesList
+                    onSelect={
+                      onSelect
+                        ? (e) => {
+                            onSelect(e);
+                            state.close();
+                          }
+                        : undefined
+                    }
+                  />
+                </DrawerPageContainer>
+              </Exercises>
+            </Drawer.Dialog>
+          </Drawer.Content>
+        </Drawer.Backdrop>
       </Drawer>
     </>
   );

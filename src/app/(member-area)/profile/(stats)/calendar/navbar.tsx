@@ -1,7 +1,7 @@
 import BackButton from "@/components/back-button";
 import { useCalendarContext } from "@/components/calendar/calendar-context";
-import type { Selection } from "@heroui/react";
-import { Button, Divider, Select, SelectItem } from "@heroui/react";
+import { Button, Label, ListBox, Select, Separator } from "@heroui/react";
+import type { Selection } from "@react-types/shared";
 import { ClipboardPlus, Flame, Hourglass, Moon } from "lucide-react";
 import { DateTime } from "luxon";
 import Link from "next/link";
@@ -89,38 +89,54 @@ export default function Navbar({
           <BackButton />
         </div>
 
-        <div>
+        <div className="mx-auto w-32">
           <Select
             aria-label="Calendar range"
-            variant="underlined"
-            selectedKeys={category}
-            onSelectionChange={setCategory}
-            disallowEmptySelection
-            className="mx-auto w-32"
+            selectionMode="multiple"
+            value={category instanceof Set ? [...category] : []}
+            onChange={(keys) => {
+              if (keys.length > 0) setCategory(new Set(keys));
+            }}
           >
-            <SelectItem key="month">Month</SelectItem>
-            <SelectItem key="year">Year</SelectItem>
-            <SelectItem key="multi-year">Multi-year</SelectItem>
+            <Label>Calendar range</Label>
+            <Select.Trigger>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                <ListBox.Item id="month" textValue="Month">
+                  Month
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+                <ListBox.Item id="year" textValue="Year">
+                  Year
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+                <ListBox.Item id="multi-year" textValue="Multi-year">
+                  Multi-year
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              </ListBox>
+            </Select.Popover>
           </Select>
         </div>
 
         <div className="flex justify-end">
           {calendarData.length !== 0 && (
-            <>
-              <Button
-                isIconOnly
-                variant="light"
-                as={Link}
-                href="/profile/calendar/sick-leave"
-              >
+            <Link
+              href="/profile/calendar/sick-leave"
+              aria-label="Log sick leave"
+            >
+              <Button isIconOnly variant="tertiary">
                 <ClipboardPlus />
               </Button>
-            </>
+            </Link>
           )}
         </div>
       </div>
 
-      <Divider />
+      <Separator />
 
       <div className="flex items-center py-3">
         <div className="flex flex-1 justify-center gap-1">
@@ -136,12 +152,12 @@ export default function Navbar({
             </>
           ) : (
             <>
-              <Flame className="text-default-400" />
+              <Flame className="text-foreground/60" />
               <span>{weekStreak} week streak</span>
             </>
           )}
         </div>
-        <Divider orientation="vertical" className="-my-3 h-12" />
+        <Separator orientation="vertical" className="-my-3 h-12" />
         <div className="flex flex-1 justify-center gap-1">
           <Moon className="text-blue-500" />
           <span>
@@ -152,11 +168,11 @@ export default function Navbar({
 
       {category instanceof Set && category.has("month") && (
         <>
-          <Divider />
+          <Separator />
           <div className="py-1">
             <div className="grid grid-cols-7">
               {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
-                <span key={day} className="text-foreground-500 text-center">
+                <span key={day} className="text-foreground/70 text-center">
                   {day}
                 </span>
               ))}
@@ -165,7 +181,7 @@ export default function Navbar({
         </>
       )}
 
-      <Divider />
+      <Separator />
     </div>
   );
 }

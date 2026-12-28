@@ -17,17 +17,13 @@ import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
 import {
-  addToast,
   Button,
   Card,
-  CardFooter,
-  CardHeader,
   MenuItem,
   Modal,
-  ModalBody,
-  ModalContent,
   Spinner,
-  useDisclosure,
+  toast,
+  useOverlayState,
 } from "@heroui/react";
 import { useMutation } from "convex/react";
 import {
@@ -42,7 +38,6 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 
 export default function PageClient() {
   const {
@@ -53,19 +48,16 @@ export default function PageClient() {
   const createWorkout = useMutation(api.activeWorkouts.create);
   const { push } = useRouter();
 
-  const [isStarting, setIsStarting] = useState(false);
+  const startingDisclosure = useOverlayState();
 
   const startWorkout = async (id?: Id<"routines">) => {
-    setIsStarting(true);
+    startingDisclosure.open();
     try {
       const workoutId = await createWorkout({ id });
       push(`/workout/live/${workoutId}`);
     } catch {
-      setIsStarting(false);
-      addToast({
-        title: "Failed to start workout",
-        color: "danger",
-      });
+      startingDisclosure.close();
+      toast.danger("Failed to start workout");
     }
   };
 
@@ -73,28 +65,20 @@ export default function PageClient() {
     <>
       <PageContainer bottomNavbar={<BottomNavbar />}>
         <TypographyH2>Quick Start</TypographyH2>
-        <Button
-          size="lg"
-          startContent={<Plus />}
-          onPress={() => startWorkout()}
-        >
+        <Button size="lg" onPress={() => startWorkout()}>
+          <Plus />
           Start Empty Workout
         </Button>
         <TypographyH2>Routines</TypographyH2>
         <div className="grid grid-cols-2 gap-4">
-          <Button
-            as={Link}
-            href="/workout/create-routine"
-            size="lg"
-            startContent={<NotepadText />}
-          >
-            New Routine
-          </Button>
-          <Button
-            size="lg"
-            startContent={<Search />}
-            className="under-construction"
-          >
+          <Link href="/workout/create-routine">
+            <Button size="lg" className="w-full">
+              <NotepadText />
+              New Routine
+            </Button>
+          </Link>
+          <Button size="lg" className="under-construction">
+            <Search />
             Explore
           </Button>
         </div>
@@ -102,8 +86,8 @@ export default function PageClient() {
         {isPending && <FullscreenSpinner />}
         {isSuccess &&
           routines.map((r) => (
-            <Card key={r._id} fullWidth as="div">
-              <CardHeader className="items-start justify-between">
+            <Card key={r._id}>
+              <Card.Header className="items-start justify-between">
                 <div>
                   <TypographyH1>{r.name}</TypographyH1>
                   <TypographyH4>
@@ -111,35 +95,33 @@ export default function PageClient() {
                   </TypographyH4>
                 </div>
                 <RoutineMenu id={r._id} />
-              </CardHeader>
-              <CardFooter>
+              </Card.Header>
+              <Card.Footer>
                 <Button
                   fullWidth
-                  color="primary"
+                  variant="primary"
                   onPress={() => startWorkout(r._id)}
                 >
                   Start Routine
                 </Button>
-              </CardFooter>
+              </Card.Footer>
             </Card>
           ))}
       </PageContainer>
 
-      <Modal
-        isOpen={isStarting}
-        isDismissable={false}
-        backdrop="blur"
-        placement="center"
-        hideCloseButton
-      >
-        <ModalContent>
-          <ModalBody className="p-4">
-            <div className="flex flex-row items-center justify-center gap-4">
-              <Spinner />
-              Starting workout...
-            </div>
-          </ModalBody>
-        </ModalContent>
+      <Modal state={startingDisclosure}>
+        <Modal.Backdrop variant="blur" isDismissable={false}>
+          <Modal.Container placement="center">
+            <Modal.Dialog>
+              <Modal.Body className="p-4">
+                <div className="flex flex-row items-center justify-center gap-4">
+                  <Spinner />
+                  Starting workout...
+                </div>
+              </Modal.Body>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
       </Modal>
     </>
   );
@@ -147,7 +129,7 @@ export default function PageClient() {
 function RoutineMenu({ id }: { id: Id<"routines"> }) {
   const removeRoutine = useMutation(api.routines.remove);
 
-  const removeDisclosure = useDisclosure();
+  const removeDisclosure = useOverlayState();
 
   const { push } = useRouter();
 
@@ -155,41 +137,45 @@ function RoutineMenu({ id }: { id: Id<"routines"> }) {
     <>
       <DrawerMenu>
         <DrawerMenuTrigger>
-          <Button isIconOnly variant="light" size="md">
+          <Button isIconOnly variant="tertiary" size="md">
             <Ellipsis size={20} />
           </Button>
         </DrawerMenuTrigger>
         <DrawerMenuContent ariaLabel="Routine Menu">
           <MenuItem
-            key="share"
+            id="share"
             className="under-construction"
-            startContent={<Share />}
+            textValue="Share routine"
           >
+            <Share />
             Share routine
           </MenuItem>
           <MenuItem
-            key="duplicate"
+            id="duplicate"
             className="under-construction"
-            startContent={<Copy />}
+            textValue="Duplicate routine"
           >
+            <Copy />
             Duplicate routine
           </MenuItem>
           <MenuItem
-            key="edit"
-            startContent={<Pen />}
-            onPress={() => {
+            id="edit"
+            textValue="Edit routine"
+            onAction={() => {
               push(`/workout/edit-routine/${id}`);
             }}
           >
+            <Pen />
             Edit routine
           </MenuItem>
           <MenuItem
-            key="delete"
-            color="danger"
+            id="delete"
+            variant="danger"
             className="text-danger"
-            onPress={removeDisclosure.onOpen}
-            startContent={<X />}
+            textValue="Remove routine"
+            onAction={removeDisclosure.open}
           >
+            <X />
             Remove routine
           </MenuItem>
         </DrawerMenuContent>

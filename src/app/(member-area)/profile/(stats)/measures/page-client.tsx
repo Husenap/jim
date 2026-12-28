@@ -8,7 +8,7 @@ import { TypographyH1 } from "@/components/typography";
 import { api } from "@/convex/_generated/api";
 import { dedupeConsecutiveBodyweights } from "@/utils/bodyweight";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
-import { Divider, Link } from "@heroui/react";
+import { Link, Separator } from "@heroui/react";
 import { ResponsiveLine } from "@nivo/line";
 import { PersonStanding } from "lucide-react";
 import { DateTime } from "luxon";
@@ -132,7 +132,7 @@ export default function PageClient() {
                     </div>
                     <div className="text-right">{bodyweight}</div>
                   </div>
-                  <Divider />
+                  <Separator />
                 </div>
               ))}
             </div>

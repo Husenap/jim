@@ -12,9 +12,9 @@ export default function Navbar() {
   return (
     <div className="grid grid-cols-4 items-center py-3">
       <div>
-        <Button as={Link} variant="light" color="primary" href="/profile/edit">
-          Edit Profile
-        </Button>
+        <Link href="/profile/edit">
+          <Button variant="tertiary">Edit Profile</Button>
+        </Link>
       </div>
 
       <span className="col-span-2 text-center text-sm">
@@ -23,9 +23,11 @@ export default function Navbar() {
 
       <div className="flex justify-end gap-2">
         <ProfileShareButton />
-        <Button as={Link} variant="light" isIconOnly href="/profile/settings">
-          <Settings />
-        </Button>
+        <Link href="/profile/settings">
+          <Button variant="tertiary" isIconOnly aria-label="Settings">
+            <Settings />
+          </Button>
+        </Link>
       </div>
     </div>
   );

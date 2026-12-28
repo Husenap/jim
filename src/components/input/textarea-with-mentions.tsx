@@ -2,107 +2,109 @@
 
 import { api } from "@/convex/_generated/api";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
-import {
-  FreeSoloPopover,
-  Listbox,
-  ListboxItem,
-  ScrollShadow,
-  Textarea,
-  TextAreaProps,
-  User,
-} from "@heroui/react";
-import { AnimatePresence } from "framer-motion";
-import { RefObject, useMemo, useRef, useState } from "react";
+import { Avatar, Label, TextArea, TextField } from "@heroui/react";
+import { useMemo, useRef, useState } from "react";
 
 const reMentionAtEnd = /@([a-zA-Z0-9_-]*)$/;
 
-export default function TextareaWithMentions(props: TextAreaProps) {
-  const value = useMemo(() => {
-    return props.value ?? "";
-  }, [props.value]);
+export interface TextareaWithMentionsProps {
+  label?: string;
+  name?: string;
+  placeholder?: string;
+  value?: string;
+  onValueChange?: (value: string) => void;
+  minRows?: number;
+  className?: string;
+}
 
-  const currentMatch = useMemo(() => {
-    return value.match(reMentionAtEnd);
-  }, [value]);
+export default function TextareaWithMentions({
+  label,
+  name,
+  placeholder,
+  value: valueProp,
+  onValueChange,
+  minRows,
+  className,
+}: TextareaWithMentionsProps) {
+  const value = useMemo(() => valueProp ?? "", [valueProp]);
+
+  const currentMatch = useMemo(() => value.match(reMentionAtEnd), [value]);
 
   const { data: rawUsers } = useQueryWithStatus(api.users.search, {
     search: currentMatch?.[1] ?? "",
   });
   // Derive from the query directly instead of mirroring it into state in an
-  // effect. While loading, `rawUsers` is undefined, so the popover shows an
-  // empty list rather than the previous search's results.
+  // effect. While loading, `rawUsers` is undefined, so the suggestions show
+  // an empty list rather than the previous search's results.
   const users = rawUsers ?? [];
 
-  const inputWrapperRef = useRef<HTMLDivElement>(null);
-  const listBoxRef = useRef<HTMLUListElement>(null);
-  const popoverRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [isFocused, setIsFocused] = useState(false);
 
-  const [focus, setFocus] = useState(false);
+  const textarea = (
+    <TextArea
+      ref={inputRef}
+      name={name}
+      placeholder={placeholder}
+      value={value}
+      rows={minRows}
+      className={className}
+      onChange={(e) => onValueChange?.(e.target.value)}
+      onFocus={() => setIsFocused(true)}
+      onBlur={() => setIsFocused(false)}
+    />
+  );
 
   return (
-    <>
-      <AnimatePresence>
-        {currentMatch && focus && (
-          <>
-            <FreeSoloPopover
-              ref={popoverRef}
-              // Pass the ref objects themselves and let the popover read
-              // `.current`; reading `.current` during render is not allowed
-              // and the popover only opens after the textarea is focused,
-              // so the refs are populated by then.
-              triggerRef={inputWrapperRef as RefObject<HTMLElement>}
-              scrollRef={listBoxRef as RefObject<HTMLElement>}
-              triggerType="listbox"
-              placement="bottom-start"
-              disableDialogFocus
-              isOpen={currentMatch && focus}
-              shouldCloseOnBlur={false}
-              shouldCloseOnScroll={false}
-              classNames={{
-                content: "p-1",
+    <div className="relative">
+      {label ? (
+        <TextField>
+          <Label>{label}</Label>
+          {textarea}
+        </TextField>
+      ) : (
+        textarea
+      )}
+      {currentMatch && isFocused && (
+        <div className="border-border bg-surface absolute inset-x-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-md border p-1 shadow-lg">
+          {users.map((user) => (
+            <button
+              key={user._id}
+              type="button"
+              className="hover:bg-default/40 flex w-full flex-row items-center gap-2 rounded-md p-2 text-left"
+              onMouseDown={(e) => {
+                // Prevent the textarea from blurring before the selection
+                // is applied.
+                e.preventDefault();
+                onValueChange?.(
+                  value.replace(reMentionAtEnd, `@${user.username} `),
+                );
+                inputRef.current?.focus();
               }}
             >
-              <ScrollShadow className="max-h-64" orientation="vertical">
-                <Listbox
-                  shouldHighlightOnFocus={false}
-                  ref={listBoxRef}
-                  className="m-0 p-0"
-                  items={[...(users ?? [])]}
-                >
-                  {(user) => (
-                    <ListboxItem
-                      key={user.username}
-                      onPress={() => {
-                        props.onValueChange?.(
-                          value.replace(reMentionAtEnd, `@${user.username} `),
-                        );
-                        inputRef.current?.focus();
-                      }}
-                    >
-                      <User
-                        avatarProps={{
-                          src: user.imageURL,
-                          size: "sm",
-                        }}
-                        name={user.name}
-                        description={`@${user.username}`}
-                      />
-                    </ListboxItem>
-                  )}
-                </Listbox>
-              </ScrollShadow>
-            </FreeSoloPopover>
-          </>
-        )}
-      </AnimatePresence>
-
-      <Textarea
-        wrapperRef={inputWrapperRef}
-        ref={inputRef}
-        {...props}
-        onFocusChange={setFocus}
-      />
-    </>
+              <Avatar size="sm">
+                {user.imageURL && (
+                  <Avatar.Image src={user.imageURL} alt={user.name} />
+                )}
+                <Avatar.Fallback>
+                  {user.name
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((part: string) => part[0])
+                    .join("")
+                    .toUpperCase()}
+                </Avatar.Fallback>
+              </Avatar>
+              <span className="flex flex-col items-start">
+                <span className="font-semibold">{user.name}</span>
+                <span className="text-foreground/60 text-sm">
+                  @{user.username}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

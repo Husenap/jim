@@ -8,14 +8,7 @@ import { TypographyH1 } from "@/components/typography";
 import { api } from "@/convex/_generated/api";
 import type { MuscleGroup } from "@/convex/schema";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableHeader,
-  TableRow,
-} from "@heroui/react";
+import { Table } from "@heroui/react";
 import { ResponsiveRadar } from "@nivo/radar";
 import { DateTime } from "luxon";
 import Image, { StaticImageData } from "next/image";
@@ -266,39 +259,43 @@ export default function PageClient() {
               </div>
             </div>
 
-            <Table isCompact aria-label="Sets per muscle">
-              <TableHeader>
-                <TableColumn>Muscle</TableColumn>
-                <TableColumn className="text-right">Sets</TableColumn>
-              </TableHeader>
-              <TableBody>
-                <>
-                  <TableRow>
-                    <TableCell>Total</TableCell>
-                    <TableCell className="text-right">
-                      {Math.round(
+            <Table aria-label="Sets per muscle">
+              <Table.Header>
+                <Table.Column id="muscle">Muscle</Table.Column>
+                <Table.Column id="sets" className="text-right">
+                  Sets
+                </Table.Column>
+              </Table.Header>
+              <Table.Body
+                items={[
+                  {
+                    id: "__total",
+                    muscle: "Total",
+                    sets:
+                      Math.round(
                         10.0 *
                           _(setsPerMuscle)
                             .values()
                             .reduce((a, b) => a + b, 0),
-                      ) / 10.0}
-                    </TableCell>
-                  </TableRow>
-                  {_.chain(tableRows)
+                      ) / 10.0,
+                  },
+                  ..._.chain(tableRows)
                     .sortBy((a) => -(setsPerMuscle[a] ?? 0))
-                    .map((mg) => (
-                      <TableRow key={mg}>
-                        <TableCell>
-                          {mg[0].toUpperCase() + mg.slice(1)}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {Math.round(10.0 * (setsPerMuscle[mg] ?? 0)) / 10.0}
-                        </TableCell>
-                      </TableRow>
-                    ))
-                    .value()}
-                </>
-              </TableBody>
+                    .map((mg) => ({
+                      id: mg,
+                      muscle: mg[0].toUpperCase() + mg.slice(1),
+                      sets: Math.round(10.0 * (setsPerMuscle[mg] ?? 0)) / 10.0,
+                    }))
+                    .value(),
+                ]}
+              >
+                {(row) => (
+                  <Table.Row key={row.id} id={row.id}>
+                    <Table.Cell>{row.muscle}</Table.Cell>
+                    <Table.Cell className="text-right">{row.sets}</Table.Cell>
+                  </Table.Row>
+                )}
+              </Table.Body>
             </Table>
           </>
         )}

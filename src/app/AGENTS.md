@@ -25,8 +25,8 @@ repo root.
   (next-themes, `attribute="class"`, system, `scriptProps={{ "data-cfasync": "false" }}`)
   → `ThemeWrappedProviders` (calls `useTheme()`, must sit inside `ThemeProvider`;
   passes Clerk `appearance.theme: dark` (from `@clerk/ui/themes`) only when `resolvedTheme == "dark"`,
-  loose `==`) → `HeroUIProvider` (`locale="en-GB"`, `className="h-full min-h-full"`)
-  → `ToastProvider` (direct child of `HeroUIProvider`, outside auth/Convex) →
+  loose `==`) → a plain `h-full min-h-full` div (no `HeroUIProvider` in v3;
+  `Toast.Provider` is its first child, outside auth/Convex) →
   `ClerkProvider` (`@clerk/react`) → `ConvexProviderWithClerk` (Clerk
   `useAuth`). The `ConvexReactClient` is a module-level singleton built from
   `NEXT_PUBLIC_CONVEX_URL as string` with no fallback — a missing env var crashes at
@@ -45,8 +45,9 @@ repo root.
   it being a username string — hrefs always use the username string, mutations/queries
   key by `_id`.
 - Server files: `src/app/layout.tsx` (the only file with
-  `metadata`/`viewport`), `(welcome-area)/page.tsx`, `manifest.ts`, `heroui.ts`,
-  and every member-area `page.tsx` (server wrapper calling `auth.protect()`;
+  `metadata`/`viewport`), `(welcome-area)/page.tsx`, `manifest.ts`
+  (no `heroui.ts` — v3 is CSS-first via `@import "@heroui/styles"` in
+  `globals.css`), and every member-area `page.tsx` (server wrapper calling `auth.protect()`;
   its client UI lives in the sibling `page-client.tsx`, except
   `profile/page.tsx`, which renders client children directly).
   No `loading.tsx`/`error.tsx`/`not-found.tsx` exist. Absence of `"use client"`
@@ -57,8 +58,8 @@ repo root.
 ## Theme, styling & PWA shell
 
 - Tailwind v4 via `@tailwindcss/postcss` (no `tailwind.config.*`, no `@theme`);
-  `src/app/globals.css` imports `tailwindcss`, the typography plugin, and the HeroUI
-  plugin (`src/app/heroui.ts` = `heroui()`), with `@custom-variant dark (&:is(.dark *))`.
+  `src/app/globals.css` imports `tailwindcss` and `@heroui/styles`, plus the
+  typography plugin, with `@custom-variant dark (&:is(.dark *))`.
   Custom utilities: `my-prose`, `iphone-safe-inset` (bottom inset only), and
   `under-construction` (diagonal orange overlay, `z-index: 49` — deliberately just
   below the fixed `z-50` navbar). `cn()` comes only from `@heroui/react` and is used
@@ -67,8 +68,8 @@ repo root.
 - Theme: `next-themes` with `attribute="class"`, `defaultTheme="system"`,
   `enableSystem`. The static `viewport.themeColor` media queries do not follow the
   app theme. `ThemeSwitcher` gates on a `mounted` flag (Skeleton until mount) and
-  changes theme only via `SelectItem onPress` — no `onSelectionChange`.
-  `TypographyH3` uses `text-md`, which is not a Tailwind default font-size.
+  changes theme only via the `Select` `value`/`onChange` handler (items
+  carry no `onAction`). `TypographyH3` uses `text-base`.
   Clerk checks `resolvedTheme == "dark"` (loose) while `ChartWrapper` uses strict
   `===` — switching either to raw `theme` breaks System mode; `suppressHydrationWarning`
   sits only on `<html>`; `ChartWrapper` has no mounted gate, so dark loads flash

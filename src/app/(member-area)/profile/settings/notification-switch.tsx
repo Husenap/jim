@@ -29,10 +29,15 @@ export default function NotificationSwitch() {
       <Switch
         isDisabled={isSupported !== true || isPending}
         isSelected={subscription !== null}
-        onValueChange={subscriptionHandler}
+        onChange={subscriptionHandler}
       >
-        {subscription !== null ? "Disable" : "Enable"} Notifications
-        {isPending && <>...</>}
+        <Switch.Content>
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+          {subscription !== null ? "Disable" : "Enable"} Notifications
+          {isPending && <>...</>}
+        </Switch.Content>
       </Switch>
     </>
   );

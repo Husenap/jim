@@ -102,27 +102,34 @@ function ExerciseListCategory({
     <div className="-mx-2 flex flex-col py-2">
       {exercises?.map((exercise) => (
         <Button
-          variant="light"
+          variant="tertiary"
           key={exercise._id}
           className="flex h-auto justify-start p-2"
-          radius="none"
-          endContent={<ChevronRight />}
           onPress={() => onSelect && onSelect(exercise)}
         >
           <div className="w-full">
             <div className="flex flex-row items-center gap-2">
-              <Avatar src={exercise.imageURL ?? "/favicon.ico"} size="lg" />
+              <Avatar size="lg">
+                <Avatar.Image
+                  src={exercise.imageURL ?? "/favicon.ico"}
+                  alt={exercise.name}
+                />
+                <Avatar.Fallback>
+                  {exercise.name.slice(0, 2).toUpperCase()}
+                </Avatar.Fallback>
+              </Avatar>
               <div className="flex max-w-64 flex-col items-start text-left">
                 <h2 className="w-full overflow-hidden text-ellipsis">
                   {exercise.name}
                 </h2>
-                <span className="text-default-400 w-full overflow-hidden text-ellipsis">
+                <span className="text-foreground/60 w-full overflow-hidden text-ellipsis">
                   {exercise.muscleGroups
                     .toSorted((a, b) => b.weight - a.weight)
                     .map((mg) => mg.muscleGroup)
                     .join(", ")}
                 </span>
               </div>
+              <ChevronRight className="ml-auto shrink-0" />
             </div>
           </div>
         </Button>

@@ -1,6 +1,15 @@
 import { usePostContext } from "@/components/post/post-context";
 import { Avatar, AvatarGroup, Link } from "@heroui/react";
 
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 export default function WorkoutLikesAndComments() {
   const { workout, commentsDisclosure } = usePostContext();
 
@@ -11,16 +20,15 @@ export default function WorkoutLikesAndComments() {
       <div className="flex flex-row items-center gap-2">
         <AvatarGroup max={3} size="sm">
           {workout.likers.map((l) => (
-            <Avatar key={l._id} src={l.imageURL} />
+            <Avatar key={l._id}>
+              {l.imageURL && <Avatar.Image src={l.imageURL} />}
+              <Avatar.Fallback>{initials(l.name)}</Avatar.Fallback>
+            </Avatar>
           ))}
         </AvatarGroup>
         <span className="text-sm">{workout.likers.length} likes</span>
       </div>
-      <Link
-        className="text-sm"
-        color="foreground"
-        onPress={commentsDisclosure.onOpen}
-      >
+      <Link className="text-sm" onPress={commentsDisclosure.open}>
         {workout.comments.length} comments
       </Link>
     </div>

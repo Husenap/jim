@@ -1,12 +1,12 @@
-import { useDisclosure } from "@heroui/react";
-import type { UseDisclosureReturn } from "@heroui/use-disclosure";
+import { useOverlayState } from "@heroui/react";
+import type { UseOverlayStateReturn } from "@heroui/react";
 
-export function useDrawerMenu(customDisclosure?: UseDisclosureReturn) {
-  const internalDisclosure = useDisclosure();
+export function useDrawerMenu(customDisclosure?: UseOverlayStateReturn) {
+  const internalDisclosure = useOverlayState();
   const disclosure = customDisclosure ?? internalDisclosure;
 
   return {
-    onPress: disclosure.onOpen,
+    onPress: disclosure.open,
     disclosure,
   };
 }

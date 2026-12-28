@@ -1,19 +1,19 @@
 import { useRoutineContext } from "@/components/routine/routine-context";
-import { Form, Input } from "@heroui/react";
+import { FieldError, Input, TextField } from "@heroui/react";
 
 export default function RoutineTitle() {
   const { title, setTitle, errors } = useRoutineContext();
 
   return (
-    <Form validationErrors={errors}>
-      <Input
-        aria-label="Routine title"
-        name="title"
-        placeholder="Routine title"
-        size="lg"
-        value={title}
-        onValueChange={setTitle}
-      />
-    </Form>
+    <TextField
+      aria-label="Routine title"
+      name="title"
+      value={title}
+      onChange={setTitle}
+      isInvalid={"title" in errors}
+    >
+      <Input placeholder="Routine title" />
+      {"title" in errors && <FieldError>{errors["title"]}</FieldError>}
+    </TextField>
   );
 }

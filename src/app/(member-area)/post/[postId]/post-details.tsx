@@ -11,7 +11,7 @@ import WorkoutMuscleSplit from "@/components/workout/workout-muscle-split";
 import WorkoutStats from "@/components/workout/workout-stats";
 import WorkoutTitleDescription from "@/components/workout/workout-title-description";
 import WorkoutUser from "@/components/workout/workout-user";
-import { Divider } from "@heroui/react";
+import { Separator } from "@heroui/react";
 
 export default function PostDetails() {
   const { workout, user } = usePostContext();
@@ -33,12 +33,12 @@ export default function PostDetails() {
       <WorkoutStats />
       <WorkoutLikesAndComments />
       <div className="-mx-2">
-        <Divider />
+        <Separator />
       </div>
       <WorkoutButtons />
       <WorkoutCommentsPreview />
       <div className="-mx-2">
-        <Divider />
+        <Separator />
       </div>
       <WorkoutMuscleSplit />
       <div>

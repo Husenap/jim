@@ -46,7 +46,7 @@ dates and zones likewise. The local superset-cleanup copy in
   renders its raw `useQuery` result directly, showing a `FullscreenSpinner`
   whenever `users === undefined` (so the spinner reappears on every search).
 - Mutations: `useMutation` from `convex/react`, usually fire-and-forget with no
-  `await`/`try`/`catch`. Only two call sites use `addToast({ color: "danger" })` on
+  `await`/`try`/`catch`. Only two call sites use `toast.danger(...)` on
   failure (`workout/page-client.tsx`, `routine-editor.tsx`). Optimistic updates via
   `.withOptimisticUpdate(localStore…)` exist in only three files (seven sites) and must match the
   exact query + args — `use-active-workout.ts`'s `removeExercise`/`setBodyweight`
@@ -65,13 +65,14 @@ dates and zones likewise. The local superset-cleanup copy in
   `use-profile.ts` (`username ? useQuery(...) : currentUser` — both stable only
   because each mount has a fixed mode; toggling the arg between renders breaks
   hook order), and `use-drawer-menu.ts` / `exercises-drawer.tsx`
-  (`disclosure ?? useDisclosure()`, safe only by caller discipline).
+  (`customDisclosure ?? useOverlayState()`, safe only by caller discipline).
 
 ## Feature house style
 
 - Each feature folder has `use-<feature>.ts` (returns a `useMemo`'d object typed as
   `UseXReturn`) + `<feature>-context.ts` using `createContext` from
-  `@heroui/react-utils` (not React) returning a `[Provider, useXContext]` tuple with
+  the local `createContext` from `@/components/create-context` (React-native
+  replacement for the removed `@heroui/react-utils`) returning a `[Provider, useXContext]` tuple with
   `strict: true` (except `drawer-menu`, which omits `strict`, so its context hook
   returns `undefined` instead of throwing). Wrappers mount providers per-page,
   never globally. Deviations: `routine/use-routine.ts` owns only `errors`
@@ -107,16 +108,18 @@ dates and zones likewise. The local superset-cleanup copy in
 
 ## Overlays, inputs & small components
 
-- Overlays use HeroUI `useDisclosure`: `DrawerMenu` (`placement="bottom"`) expects
+- Overlays use HeroUI `useOverlayState` (`{isOpen, open, close, toggle, setOpen}`):
+  `DrawerMenu` (`placement="bottom"`) expects
   exactly 2 children (trigger, then content) — 1 child renders content with no
   trigger, ≥3 silently drops the trigger and all middle children (only the last
   renders); `SupersetDrawer` passes only content plus an externally-owned
-  disclosure (its inner `DrawerMenuProvider` has no consumer). The render-prop
+  disclosure (consumed by `DrawerMenuContent`, which closes it via the
+  `Menu` `onAction`). The render-prop
   drawers (`ExercisesDrawer`/`CreateExerciseDrawer`, `children(onOpen)`) are
   mutually incompatible with `DrawerMenu`'s positional children — a function
   child is not invoked, an element child throws `children is not a function`.
-  Full-page right Drawers use `placement="right"`, `size="full"`,
-  `hideCloseButton`. `ConfirmationDialog` requires a `disclosure` prop and renders
+  Full-page right Drawers use `placement="right"` with
+  `className="h-full w-full max-w-none"` (v3 compound `Drawer`). `ConfirmationDialog` requires a `disclosure` prop and renders
   no body/description (confirm is inert without `onConfirm`).
   `BackButton` calls `router.back()` then hard-navigates to `fallbackUrl` (default
   `"/"`) after 500ms if the URL didn't change. `zap()` from `@/utils/vibration`

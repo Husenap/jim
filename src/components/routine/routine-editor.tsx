@@ -6,7 +6,7 @@ import RoutineExercises from "@/components/routine/routine-exercises";
 import RoutineTitle from "@/components/routine/routine-title";
 import { Id } from "@/convex/_generated/dataModel";
 import { RoutineExerciseData } from "@/convex/schema";
-import { addToast, Divider } from "@heroui/react";
+import { Separator, toast } from "@heroui/react";
 import { Dumbbell } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -54,10 +54,7 @@ export default function RoutineEditor({
       });
       back();
     } catch {
-      addToast({
-        title: "An error occurred!",
-        color: "danger",
-      });
+      toast.danger("An error occurred!");
     }
   };
 
@@ -75,7 +72,7 @@ export default function RoutineEditor({
       >
         <RoutineTitle />
 
-        <Divider />
+        <Separator />
 
         {exercises.length === 0 && (
           <div className="flex flex-col items-center gap-2 py-8">

@@ -9,13 +9,19 @@ import {
   Avatar,
   Button,
   Drawer,
-  DrawerBody,
-  DrawerContent,
   Skeleton,
-  useDisclosure,
-  User,
+  useOverlayState,
 } from "@heroui/react";
 import Link from "next/link";
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
 
 export default function ProfileUserData() {
   const {
@@ -31,7 +37,12 @@ export default function ProfileUserData() {
     <>
       {profileUser ? (
         <div className="flex w-full flex-row items-center gap-4">
-          <Avatar src={profileUser.imageURL} className="h-20 w-20" />
+          <Avatar className="h-20 w-20">
+            {profileUser.imageURL && (
+              <Avatar.Image src={profileUser.imageURL} />
+            )}
+            <Avatar.Fallback>{initials(profileUser.name)}</Avatar.Fallback>
+          </Avatar>
           <div className="flex flex-1 flex-col">
             <TypographyH1>{profileUser.name}</TypographyH1>
             <div className="grid w-full grid-cols-3">
@@ -76,29 +87,23 @@ function FollowerDrawer({
   numFollowers: number;
   followers: Doc<"users">[];
 }) {
-  const { isOpen, onOpen, onOpenChange } = useDisclosure();
+  const disclosure = useOverlayState();
 
   return (
     <>
-      <div onClick={onOpen}>
+      <div onClick={disclosure.open}>
         <TypographyH4>{title}</TypographyH4>
         <span>{numFollowers}</span>
       </div>
-      <Drawer
-        isOpen={isOpen}
-        onOpenChange={onOpenChange}
-        hideCloseButton
-        size="full"
-        placement="right"
-      >
-        <DrawerContent>
-          {(onClose) => (
-            <DrawerBody className="p-0">
+      <Drawer state={disclosure}>
+        <Drawer.Backdrop>
+          <Drawer.Content placement="right">
+            <Drawer.Dialog className="h-full w-full max-w-none">
               <PageContainer
                 topNavbar={
                   <div className="grid w-full grid-cols-3 items-center py-3">
                     <div>
-                      <BackButton onPress={onClose} />
+                      <BackButton onPress={disclosure.close} />
                     </div>
                     <span className="text-center">{title}</span>
                   </div>
@@ -106,26 +111,33 @@ function FollowerDrawer({
               >
                 <div className="-mx-2 flex flex-col justify-start">
                   {followers.map((u, i) => (
-                    <Button
+                    <Link
                       key={u._id + i}
-                      radius="none"
-                      className="h-auto justify-start p-2"
-                      as={Link}
                       href={`/user/${u.username}`}
-                      variant="light"
+                      className="w-full"
                     >
-                      <User
-                        name={u.name}
-                        description={`@${u.username}`}
-                        avatarProps={{ src: u.imageURL }}
-                      />
-                    </Button>
+                      <Button
+                        className="h-auto w-full justify-start p-2"
+                        variant="tertiary"
+                      >
+                        <Avatar>
+                          {u.imageURL && <Avatar.Image src={u.imageURL} />}
+                          <Avatar.Fallback>{initials(u.name)}</Avatar.Fallback>
+                        </Avatar>
+                        <span className="flex flex-col items-start">
+                          <span className="font-semibold">{u.name}</span>
+                          <span className="text-foreground/70 text-sm">
+                            @{u.username}
+                          </span>
+                        </span>
+                      </Button>
+                    </Link>
                   ))}
                 </div>
               </PageContainer>
-            </DrawerBody>
-          )}
-        </DrawerContent>
+            </Drawer.Dialog>
+          </Drawer.Content>
+        </Drawer.Backdrop>
       </Drawer>
     </>
   );

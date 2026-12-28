@@ -6,28 +6,43 @@ import TextareaWithMentions from "@/components/input/textarea-with-mentions";
 import { TypographyH4 } from "@/components/typography";
 import { api } from "@/convex/_generated/api";
 import { humanReadableDuration } from "@/utils/time-diff";
-import type { TimeInputValue } from "@heroui/react";
 import {
   Button,
+  Calendar,
+  DateField,
   DatePicker,
-  Divider,
   Drawer,
-  DrawerContent,
   Input,
-  Progress,
-  TimeInput,
-  useDisclosure,
+  Label,
+  ProgressBar,
+  Separator,
+  TextField,
+  TimeField,
+  useOverlayState,
 } from "@heroui/react";
 import {
   fromAbsolute,
   getLocalTimeZone,
   parseDateTime,
   toLocalTimeZone,
+  type Time,
 } from "@internationalized/date";
 import type { DateValue } from "@react-types/datepicker";
 import { useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+} from "react";
+
+// HeroUI v3 bundles @internationalized/date 3.12 while the app pins 3.10;
+// the runtime date/time values are interchangeable, only the nominal types
+// differ, so cast between them at the picker boundary.
+type DatePickerValue = ComponentProps<typeof DatePicker>["value"];
+type TimeFieldValue = ComponentProps<typeof TimeField>["value"];
 
 export default function Navbar() {
   const { activeWorkout, isOwner, loadError } = useActiveWorkoutContext();
@@ -88,7 +103,7 @@ function WorkoutDetails({
       <div className="grid w-full grid-cols-3 text-center">
         <div className="flex flex-col">
           <TypographyH4>Duration</TypographyH4>
-          <span className="text-primary text-nowrap">{timeString}</span>
+          <span className="text-accent text-nowrap">{timeString}</span>
         </div>
         <div className="flex flex-col">
           <TypographyH4>Volume</TypographyH4>
@@ -111,14 +126,17 @@ function WorkoutDetailsNavbarSection() {
   return (
     <>
       <div className="-mx-2">
-        <Progress
+        <ProgressBar
           aria-label="Sets completed"
           size="sm"
-          radius="none"
           value={finishedSets}
           minValue={0}
           maxValue={totalSets}
-        />
+        >
+          <ProgressBar.Track>
+            <ProgressBar.Fill />
+          </ProgressBar.Track>
+        </ProgressBar>
         <WorkoutDetails />
       </div>
     </>
@@ -127,30 +145,28 @@ function WorkoutDetailsNavbarSection() {
 
 function FinishButton() {
   const { totalSets, finishedSets } = useActiveWorkoutContext();
-  const { isOpen, onOpen, onOpenChange } = useDisclosure();
+  const disclosure = useOverlayState();
 
   return (
     <>
       <div className="text-right">
         <Button
-          onPress={onOpen}
-          color="primary"
+          onPress={disclosure.open}
+          variant="primary"
           isDisabled={totalSets !== finishedSets}
         >
           Finish
         </Button>
       </div>
 
-      <Drawer
-        placement="right"
-        hideCloseButton
-        size="full"
-        onOpenChange={onOpenChange}
-        isOpen={isOpen}
-      >
-        <DrawerContent>
-          {(onClose) => <WorkoutForm onClose={onClose} />}
-        </DrawerContent>
+      <Drawer state={disclosure}>
+        <Drawer.Backdrop>
+          <Drawer.Content placement="right">
+            <Drawer.Dialog className="h-full w-full max-w-none">
+              <WorkoutForm onClose={disclosure.close} />
+            </Drawer.Dialog>
+          </Drawer.Content>
+        </Drawer.Backdrop>
       </Drawer>
     </>
   );
@@ -169,7 +185,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
     ),
   );
 
-  const [timeDuration, setTimeDuration] = useState<TimeInputValue | null>(null);
+  const [timeDuration, setTimeDuration] = useState<Time | null>(null);
 
   // Snapshot of "now" captured on mount. The memos below were already
   // cached by their dependencies, so Date.now() inside them only ran when
@@ -221,7 +237,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
     replace,
   ]);
 
-  const removeDisclosure = useDisclosure();
+  const removeDisclosure = useOverlayState();
   const removeActiveWorkout = useMutation(api.activeWorkouts.remove);
 
   return (
@@ -233,7 +249,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
               <BackButton onPress={onClose} />
               <span className="col-span-2 text-center">Save Workout</span>
               <div className="text-right">
-                <Button color="primary" onPress={onSave}>
+                <Button variant="primary" onPress={onSave}>
                   Save
                 </Button>
               </div>
@@ -246,31 +262,26 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
           startTime={finalStartTime}
           endTime={finalEndTime}
         />
-        <Divider />
-        <Input
-          label="Title"
-          labelPlacement="outside"
-          name="title"
-          placeholder="Workout Title"
-          value={title}
-          onValueChange={setTitle}
-          isClearable
-        />
+        <Separator />
+        <TextField name="title">
+          <Label>Title</Label>
+          <Input
+            placeholder="Workout Title"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+        </TextField>
         <TextareaWithMentions
           label="Description"
-          labelPlacement="outside"
           name="description"
           placeholder="How was your workout? Describe your workout here..."
-          type="text"
           value={description}
           onValueChange={setDescription}
           minRows={2}
         />
         <DatePicker
-          label="When workout started"
-          labelPlacement="outside"
           hourCycle={24}
-          value={startTime}
+          value={startTime as unknown as DatePickerValue}
           onChange={(v) =>
             setStartTime(
               fromAbsolute(
@@ -293,22 +304,60 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
             )
           }
           granularity="second"
-          minValue={parseDateTime("2020-01-01")}
-          maxValue={fromAbsolute(now, "utc")}
-        />
-        <TimeInput
-          label="Workout duration"
-          labelPlacement="outside"
-          hourCycle={24}
-          value={timeDuration}
-          onChange={setTimeDuration}
-          granularity="second"
-        />
-        <Button
-          variant="light"
-          color="danger"
-          onPress={removeDisclosure.onOpen}
+          minValue={parseDateTime("2020-01-01") as unknown as DatePickerValue}
+          maxValue={fromAbsolute(now, "utc") as unknown as DatePickerValue}
         >
+          <Label>When workout started</Label>
+          <DateField.Group>
+            <DateField.Input>
+              {(segment) => <DateField.Segment segment={segment} />}
+            </DateField.Input>
+            <DateField.Suffix>
+              <DatePicker.Trigger>
+                <DatePicker.TriggerIndicator />
+              </DatePicker.Trigger>
+            </DateField.Suffix>
+          </DateField.Group>
+          <DatePicker.Popover>
+            <Calendar aria-label="Choose date">
+              <Calendar.Header>
+                <Calendar.YearPickerTrigger>
+                  <Calendar.YearPickerTriggerHeading />
+                  <Calendar.YearPickerTriggerIndicator />
+                </Calendar.YearPickerTrigger>
+                <Calendar.NavButton slot="previous" />
+                <Calendar.NavButton slot="next" />
+              </Calendar.Header>
+              <Calendar.Grid>
+                <Calendar.GridHeader>
+                  {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
+                </Calendar.GridHeader>
+                <Calendar.GridBody>
+                  {(date) => <Calendar.Cell date={date} />}
+                </Calendar.GridBody>
+              </Calendar.Grid>
+              <Calendar.YearPickerGrid>
+                <Calendar.YearPickerGridBody>
+                  {({ year }) => <Calendar.YearPickerCell year={year} />}
+                </Calendar.YearPickerGridBody>
+              </Calendar.YearPickerGrid>
+            </Calendar>
+          </DatePicker.Popover>
+        </DatePicker>
+        <TimeField
+          hourCycle={24}
+          value={timeDuration as unknown as TimeFieldValue}
+          onChange={(v) => setTimeDuration(v as Time | null)}
+          granularity="second"
+        >
+          <Label>Workout duration</Label>
+          <TimeField.Group>
+            <TimeField.Input>
+              {(segment) => <TimeField.Segment segment={segment} />}
+            </TimeField.Input>
+          </TimeField.Group>
+        </TimeField>
+        <Button variant="danger-soft" onPress={removeDisclosure.open}>
           Discard Workout
         </Button>
         <ConfirmationDialog

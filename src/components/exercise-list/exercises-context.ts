@@ -1,5 +1,5 @@
 import { UseExercisesReturn } from "@/components/exercise-list/use-exercises";
-import { createContext } from "@heroui/react-utils";
+import { createContext } from "@/components/create-context";
 
 export const [ExercisesProvider, useExercisesContext] =
   createContext<UseExercisesReturn>({

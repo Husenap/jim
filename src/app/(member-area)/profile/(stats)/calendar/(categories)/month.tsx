@@ -53,18 +53,18 @@ export default function Month() {
               .map((d) => (
                 <div
                   key={d.start!.toISODate()}
-                  className="border-content4 flex border-t p-2"
+                  className="border-border flex border-t p-2"
                 >
                   <div
                     className={cn(
                       "flex aspect-square h-8 items-center justify-center rounded-full",
                       {
-                        "bg-secondary text-secondary-foreground": daysSick.has(
+                        "bg-surface-secondary text-foreground": daysSick.has(
                           d.start!.toISODate(),
                         ),
                       },
                       {
-                        "bg-primary text-primary-foreground": daysWorkedOut.has(
+                        "bg-accent text-accent-foreground": daysWorkedOut.has(
                           d.start!.toISODate(),
                         ),
                       },

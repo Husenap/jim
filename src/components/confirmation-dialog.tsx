@@ -1,11 +1,5 @@
-import {
-  Button,
-  Modal,
-  ModalBody,
-  ModalContent,
-  ModalHeader,
-} from "@heroui/react";
-import type { UseDisclosureReturn } from "@heroui/use-disclosure";
+import { Button, Modal } from "@heroui/react";
+import type { UseOverlayStateReturn } from "@heroui/react";
 
 export default function ConfirmationDialog({
   disclosure,
@@ -14,46 +8,41 @@ export default function ConfirmationDialog({
   cancelText,
   onConfirm,
 }: {
-  disclosure: UseDisclosureReturn;
+  disclosure: UseOverlayStateReturn;
   titleText: string;
   confirmText: string;
   cancelText?: string;
   onConfirm?: () => void;
 }) {
   return (
-    <>
-      <Modal
-        isOpen={disclosure.isOpen}
-        onOpenChange={disclosure.onOpenChange}
-        placement="center"
-        backdrop="blur"
-      >
-        <ModalContent>
-          {(onClose) => (
-            <>
-              <ModalHeader className="text-center text-balance">
-                {titleText}
-              </ModalHeader>
-              <ModalBody className="py-4">
-                <Button
-                  color="danger"
-                  onPress={
-                    onConfirm
-                      ? () => {
-                          onConfirm();
-                          onClose();
-                        }
-                      : undefined
-                  }
-                >
-                  {confirmText}
-                </Button>
-                <Button onPress={onClose}>{cancelText ?? "Cancel"}</Button>
-              </ModalBody>
-            </>
-          )}
-        </ModalContent>
-      </Modal>
-    </>
+    <Modal state={disclosure}>
+      <Modal.Backdrop variant="blur">
+        <Modal.Container placement="center">
+          <Modal.Dialog>
+            <Modal.Header className="text-center text-balance">
+              <Modal.Heading>{titleText}</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body className="py-4">
+              <Button
+                variant="danger"
+                onPress={
+                  onConfirm
+                    ? () => {
+                        onConfirm();
+                        disclosure.close();
+                      }
+                    : undefined
+                }
+              >
+                {confirmText}
+              </Button>
+              <Button onPress={disclosure.close}>
+                {cancelText ?? "Cancel"}
+              </Button>
+            </Modal.Body>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
+    </Modal>
   );
 }

@@ -19,8 +19,8 @@ export default function PageContainer({
         </nav>
       )}
       {topNavbar && (
-        <nav className="bg-content2/70 fixed top-0 right-0 left-0 z-50 backdrop-blur-lg">
-          <div className="from-content2 flex w-full justify-center bg-linear-to-b to-transparent px-2">
+        <nav className="bg-surface-secondary/70 fixed top-0 right-0 left-0 z-50 backdrop-blur-lg">
+          <div className="from-surface-secondary flex w-full justify-center bg-linear-to-b to-transparent px-2">
             <div className="w-full max-w-5xl">{topNavbar}</div>
           </div>
         </nav>
@@ -40,8 +40,8 @@ export default function PageContainer({
         )}
       </div>
       {bottomNavbar && (
-        <nav className="bg-content2/70 fixed right-0 bottom-0 left-0 z-50 w-full rounded-t-xl backdrop-blur-lg">
-          <div className="iphone-safe-inset from-content2 flex w-full justify-center bg-linear-to-t to-transparent">
+        <nav className="bg-surface-secondary/70 fixed right-0 bottom-0 left-0 z-50 w-full rounded-t-xl backdrop-blur-lg">
+          <div className="iphone-safe-inset from-surface-secondary flex w-full justify-center bg-linear-to-t to-transparent">
             <div className="w-full max-w-5xl">{bottomNavbar}</div>
           </div>
         </nav>

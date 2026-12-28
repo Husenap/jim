@@ -4,21 +4,23 @@ import { usePostContext } from "@/components/post/post-context";
 import WorkoutTitleDescription from "@/components/workout/workout-title-description";
 import WorkoutUser from "@/components/workout/workout-user";
 import { humanReadableTimeDiff } from "@/utils/time-diff";
-import {
-  Avatar,
-  Button,
-  Divider,
-  Drawer,
-  DrawerContent,
-  Textarea,
-} from "@heroui/react";
+import { Avatar, Button, Drawer, Separator, TextArea } from "@heroui/react";
 import { useState } from "react";
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
 
 function CommentsTopNavbar() {
   const { commentsDisclosure } = usePostContext();
   return (
     <div className="grid grid-cols-3 items-center py-3">
-      <BackButton onPress={commentsDisclosure.onClose} />
+      <BackButton onPress={commentsDisclosure.close} />
       <span className="text-center text-sm">{"Comments"}</span>
     </div>
   );
@@ -29,17 +31,15 @@ function CommentsBottomNavbar() {
   const [text, setText] = useState("");
   return (
     <div className="flex flex-row items-center gap-2 py-3">
-      <Textarea
-        isMultiline
-        minRows={1}
+      <TextArea
+        rows={1}
         aria-label="Write a comment"
         placeholder="Write a comment..."
         value={text}
-        onValueChange={setText}
+        onChange={(e) => setText(e.target.value)}
       />
       <Button
-        color="primary"
-        variant="light"
+        variant="tertiary"
         onPress={() => {
           const trimmedText = text.trim();
           if (trimmedText.length > 0 && addComment) {
@@ -58,49 +58,52 @@ export default function WorkoutCommentsDrawer() {
   const { workout, commentsDisclosure } = usePostContext();
   if (!workout) return <></>;
   return (
-    <Drawer
-      placement="right"
-      hideCloseButton
-      size="full"
-      isOpen={commentsDisclosure.isOpen}
-      onOpenChange={commentsDisclosure.onOpenChange}
-    >
-      <DrawerContent>
-        {() => (
-          <DrawerPageContainer
-            topNavbar={<CommentsTopNavbar />}
-            bottomNavbar={<CommentsBottomNavbar />}
-          >
-            <div className="flex w-full flex-row">
-              <WorkoutUser />
-            </div>
-            <WorkoutTitleDescription />
-            <div className="-mx-2">
-              <Divider />
-            </div>
-            <div className="flex flex-col gap-4">
-              {workout.comments.map((comment) => (
-                <div key={comment._id} className="flex flex-row gap-2">
-                  <Avatar size="md" src={comment.author.imageURL} />
-                  <div className="flex flex-1 flex-col">
-                    <div className="flex w-full flex-row items-center justify-between">
-                      <span className="font-semibold">
-                        {comment.author.name}
-                      </span>
-                      <span className="text-foreground/70 text-sm">
-                        {humanReadableTimeDiff({
-                          startTime: comment._creationTime,
-                        })}
-                      </span>
+    <Drawer state={commentsDisclosure}>
+      <Drawer.Backdrop>
+        <Drawer.Content placement="right">
+          <Drawer.Dialog className="h-full w-full max-w-none">
+            <DrawerPageContainer
+              topNavbar={<CommentsTopNavbar />}
+              bottomNavbar={<CommentsBottomNavbar />}
+            >
+              <div className="flex w-full flex-row">
+                <WorkoutUser />
+              </div>
+              <WorkoutTitleDescription />
+              <div className="-mx-2">
+                <Separator />
+              </div>
+              <div className="flex flex-col gap-4">
+                {workout.comments.map((comment) => (
+                  <div key={comment._id} className="flex flex-row gap-2">
+                    <Avatar size="md">
+                      {comment.author.imageURL && (
+                        <Avatar.Image src={comment.author.imageURL} />
+                      )}
+                      <Avatar.Fallback>
+                        {initials(comment.author.name)}
+                      </Avatar.Fallback>
+                    </Avatar>
+                    <div className="flex flex-1 flex-col">
+                      <div className="flex w-full flex-row items-center justify-between">
+                        <span className="font-semibold">
+                          {comment.author.name}
+                        </span>
+                        <span className="text-foreground/70 text-sm">
+                          {humanReadableTimeDiff({
+                            startTime: comment._creationTime,
+                          })}
+                        </span>
+                      </div>
+                      <span>{comment.text}</span>
                     </div>
-                    <span>{comment.text}</span>
                   </div>
-                </div>
-              ))}
-            </div>
-          </DrawerPageContainer>
-        )}
-      </DrawerContent>
+                ))}
+              </div>
+            </DrawerPageContainer>
+          </Drawer.Dialog>
+        </Drawer.Content>
+      </Drawer.Backdrop>
     </Drawer>
   );
 }

@@ -1,5 +1,5 @@
 import { UsePostReturn } from "@/components/post/use-post";
-import { createContext } from "@heroui/react-utils";
+import { createContext } from "@/components/create-context";
 
 export const [PostProvider, usePostContext] = createContext<UsePostReturn>({
   name: "PostContext",

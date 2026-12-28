@@ -1,5 +1,5 @@
 import { UseServiceWorkerReturn } from "@/components/service-worker/use-service-worker";
-import { createContext } from "@heroui/react-utils";
+import { createContext } from "@/components/create-context";
 
 export const [ServiceWorkerProvider, useServiceWorkerContext] =
   createContext<UseServiceWorkerReturn>({

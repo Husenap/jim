@@ -11,23 +11,19 @@ import {
 } from "@/convex/schema";
 import {
   Accordion,
-  AccordionItem,
   Button,
   Form,
   Input,
+  Label,
+  ListBox,
   Select,
-  SelectItem,
   Slider,
+  TextField,
 } from "@heroui/react";
+import type { Key } from "@react-types/shared";
 import { useMutation } from "convex/react";
 import { Save } from "lucide-react";
-import {
-  ChangeEvent,
-  Dispatch,
-  FormEvent,
-  SetStateAction,
-  useState,
-} from "react";
+import { Dispatch, FormEvent, SetStateAction, useState } from "react";
 
 export default function CreateExerciseForm({
   onClose,
@@ -92,9 +88,9 @@ export default function CreateExerciseForm({
     otherValues?: Set<T>,
     setOtherValues?: Dispatch<SetStateAction<Set<T>>>,
   ) => {
-    return (e: ChangeEvent<HTMLSelectElement>) => {
+    return (keys: Key | Key[] | null) => {
       const newSet = new Set(
-        (e.target.value === "" ? [] : e.target.value.split(",")) as T[],
+        (keys == null ? [] : Array.isArray(keys) ? keys : [keys]) as T[],
       );
 
       if (otherValues && setOtherValues) {
@@ -119,35 +115,52 @@ export default function CreateExerciseForm({
 
   return (
     <Form validationBehavior="native" onSubmit={onSave}>
-      <Input
-        isRequired
-        name="name"
-        label="Exercise Name"
-        placeholder="Exercise Name"
-        value={name}
-        onValueChange={setName}
-        type="search"
-        autoComplete="off"
-      />
+      <TextField name="name" isRequired>
+        <Label>Exercise Name</Label>
+        <Input
+          placeholder="Exercise Name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          type="search"
+          autoComplete="off"
+        />
+      </TextField>
       <Select
         name="equipment"
         isRequired
-        label="Equipment"
+        selectionMode="single"
         placeholder="Select"
-        selectedKeys={equipment}
+        value={Array.from(equipment)[0] ?? null}
         onChange={handleSelectionChange(equipment, setEquipment)}
       >
-        {EquipmentValidator.members.map((equipment) => (
-          <SelectItem key={equipment.value}>{equipment.value}</SelectItem>
-        ))}
+        <Label>Equipment</Label>
+        <Select.Trigger>
+          <Select.Value />
+          <Select.ClearButton />
+          <Select.Indicator />
+        </Select.Trigger>
+        <Select.Popover>
+          <ListBox>
+            {EquipmentValidator.members.map((equipment) => (
+              <ListBox.Item
+                key={equipment.value}
+                id={equipment.value}
+                textValue={equipment.value}
+              >
+                {equipment.value}
+                <ListBox.ItemIndicator />
+              </ListBox.Item>
+            ))}
+          </ListBox>
+        </Select.Popover>
       </Select>
 
       <Select
         name="primaryMuscleGroup"
         isRequired
-        label="Primary Muscle Group"
+        selectionMode="single"
         placeholder="Select"
-        selectedKeys={primaryMuscleGroup}
+        value={Array.from(primaryMuscleGroup)[0] ?? null}
         onChange={handleSelectionChange(
           primaryMuscleGroup,
           setPrimaryMuscleGroup,
@@ -156,79 +169,148 @@ export default function CreateExerciseForm({
           setSecondaryMuscleGroups,
         )}
       >
-        {MuscleGroupValidator.members.map((muscleGroup) => (
-          <SelectItem key={muscleGroup.value}>{muscleGroup.value}</SelectItem>
-        ))}
+        <Label>Primary Muscle Group</Label>
+        <Select.Trigger>
+          <Select.Value />
+          <Select.ClearButton />
+          <Select.Indicator />
+        </Select.Trigger>
+        <Select.Popover>
+          <ListBox>
+            {MuscleGroupValidator.members.map((muscleGroup) => (
+              <ListBox.Item
+                key={muscleGroup.value}
+                id={muscleGroup.value}
+                textValue={muscleGroup.value}
+              >
+                {muscleGroup.value}
+                <ListBox.ItemIndicator />
+              </ListBox.Item>
+            ))}
+          </ListBox>
+        </Select.Popover>
       </Select>
 
       <Select
         name="secondaryMuscleGroups"
-        label="Secondary Muscle Groups"
-        placeholder="Select (optional)"
         selectionMode="multiple"
-        selectedKeys={secondaryMuscleGroups.difference(
-          new Set(filteredSecondaryMuscleGroups),
-        )}
+        placeholder="Select (optional)"
+        value={[
+          ...secondaryMuscleGroups.difference(
+            new Set(filteredSecondaryMuscleGroups),
+          ),
+        ]}
         onChange={handleSelectionChange(
           secondaryMuscleGroups,
           setSecondaryMuscleGroups,
           0.5,
         )}
       >
-        {filteredSecondaryMuscleGroups.map((muscleGroup) => (
-          <SelectItem key={muscleGroup.value}>{muscleGroup.value}</SelectItem>
-        ))}
+        <Label>Secondary Muscle Groups</Label>
+        <Select.Trigger>
+          <Select.Value />
+          <Select.ClearButton />
+          <Select.Indicator />
+        </Select.Trigger>
+        <Select.Popover>
+          <ListBox>
+            {filteredSecondaryMuscleGroups.map((muscleGroup) => (
+              <ListBox.Item
+                key={muscleGroup.value}
+                id={muscleGroup.value}
+                textValue={muscleGroup.value}
+              >
+                {muscleGroup.value}
+                <ListBox.ItemIndicator />
+              </ListBox.Item>
+            ))}
+          </ListBox>
+        </Select.Popover>
       </Select>
 
       <Select
         name="exerciseType"
         isRequired
-        label="Exercise Type"
+        selectionMode="single"
         placeholder="Select"
-        selectedKeys={exerciseType}
+        value={Array.from(exerciseType)[0] ?? null}
         onChange={handleSelectionChange(exerciseType, setExerciseType)}
       >
-        {ExerciseTypeValidator.members.map((exercise) => (
-          <SelectItem key={exercise.value}>{exercise.value}</SelectItem>
-        ))}
+        <Label>Exercise Type</Label>
+        <Select.Trigger>
+          <Select.Value />
+          <Select.ClearButton />
+          <Select.Indicator />
+        </Select.Trigger>
+        <Select.Popover>
+          <ListBox>
+            {ExerciseTypeValidator.members.map((exercise) => (
+              <ListBox.Item
+                key={exercise.value}
+                id={exercise.value}
+                textValue={exercise.value}
+              >
+                {exercise.value}
+                <ListBox.ItemIndicator />
+              </ListBox.Item>
+            ))}
+          </ListBox>
+        </Select.Popover>
       </Select>
 
       <Button
         type="submit"
-        startContent={isSaving ? undefined : <Save />}
         className="w-full"
-        color="primary"
-        isLoading={isSaving}
+        variant="primary"
+        isPending={isSaving}
       >
+        {isSaving ? undefined : <Save />}
         {isSaving ? "Saving..." : "Save"}
       </Button>
 
-      <Accordion selectionMode="multiple">
-        <AccordionItem
+      <Accordion allowsMultipleExpanded>
+        <Accordion.Item
+          id="muscle-group-coefficients"
           isDisabled={allMuscleGroups.length === 0}
-          title="Muscle Group Coefficients"
         >
-          {allMuscleGroups.map((mg) => (
-            <Slider
-              key={mg}
-              name={mg}
-              maxValue={1.0}
-              minValue={0.1}
-              step={0.1}
-              value={muscleGroupWeight[mg] ?? 0.5}
-              onChange={(weight) =>
-                setMuscleGroupWeight({
-                  ...muscleGroupWeight,
-                  [mg]: weight,
-                })
-              }
-              label={mg}
-              color="secondary"
-              showSteps
-            />
-          ))}
-        </AccordionItem>
-        <AccordionItem
+          <Accordion.Heading>
+            <Accordion.Trigger>
+              Muscle Group Coefficients
+              <Accordion.Indicator />
+            </Accordion.Trigger>
+          </Accordion.Heading>
+          <Accordion.Panel>
+            <Accordion.Body>
+              {allMuscleGroups.map((mg) => (
+                <Slider
+                  key={mg}
+                  maxValue={1.0}
+                  minValue={0.1}
+                  step={0.1}
+                  value={muscleGroupWeight[mg] ?? 0.5}
+                  onChange={(weight) => {
+                    if (typeof weight === "number") {
+                      setMuscleGroupWeight({
+                        ...muscleGroupWeight,
+                        [mg]: weight,
+                      });
+                    }
+                  }}
+                >
+                  <Label>{mg}</Label>
+                  <Slider.Output />
+                  <Slider.Track>
+                    <Slider.Fill />
+                    <Slider.Thumb />
+                    <Slider.Steps />
+                  </Slider.Track>
+                </Slider>
+              ))}
+            </Accordion.Body>
+          </Accordion.Panel>
+        </Accordion.Item>
+        <Accordion.Item
+          id="bodyweight-factor"
           isDisabled={
             exerciseType.intersection(
               new Set([
@@ -238,21 +320,41 @@ export default function CreateExerciseForm({
               ] as ExerciseType[]),
             ).size === 0
           }
-          title="Bodyweight Factor"
         >
-          <Slider
-            name={"bodyweightFactor"}
-            maxValue={1}
-            minValue={0.05}
-            value={bodyweightFactor}
-            getValue={(v) => `${Math.round((v as number) * 100)}%`}
-            step={0.05}
-            onChange={(value) => setBodyweightFactor(value as number)}
-            label="Bodyweight Factor"
-            color="secondary"
-            showSteps
-          />
-        </AccordionItem>
+          <Accordion.Heading>
+            <Accordion.Trigger>
+              Bodyweight Factor
+              <Accordion.Indicator />
+            </Accordion.Trigger>
+          </Accordion.Heading>
+          <Accordion.Panel>
+            <Accordion.Body>
+              <Slider
+                maxValue={1}
+                minValue={0.05}
+                value={bodyweightFactor}
+                step={0.05}
+                onChange={(value) => {
+                  if (typeof value === "number") {
+                    setBodyweightFactor(value);
+                  }
+                }}
+              >
+                <Label>Bodyweight Factor</Label>
+                <Slider.Output>
+                  {({ state }) =>
+                    `${Math.round((state.values[0] ?? 0) * 100)}%`
+                  }
+                </Slider.Output>
+                <Slider.Track>
+                  <Slider.Fill />
+                  <Slider.Thumb />
+                  <Slider.Steps />
+                </Slider.Track>
+              </Slider>
+            </Accordion.Body>
+          </Accordion.Panel>
+        </Accordion.Item>
       </Accordion>
     </Form>
   );

@@ -1,6 +1,7 @@
 "use client";
 
-import { Button, ButtonVariantProps } from "@heroui/react";
+import { Button } from "@heroui/react";
+import type { ButtonVariants } from "@heroui/react";
 import { Share } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
@@ -10,7 +11,7 @@ export default function ShareButton({
   className,
 }: {
   data: ShareData;
-  size?: ButtonVariantProps["size"];
+  size?: ButtonVariants["size"];
   className?: string;
 }) {
   // Detect Web Share support without setting state in an effect. The
@@ -32,7 +33,7 @@ export default function ShareButton({
       className={className}
       size={size}
       isIconOnly
-      variant="light"
+      variant="tertiary"
       onPress={share}
       isDisabled={!isSupported}
     >

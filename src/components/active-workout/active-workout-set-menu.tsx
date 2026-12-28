@@ -102,14 +102,9 @@ export default function ActiveWorkoutSetMenu({
             {setTypeButtons.map(({ color, shortLabel, label, value }) => (
               <MenuItem
                 key={value}
-                startContent={
-                  <span
-                    className={cn("w-6 text-center text-lg font-bold", color)}
-                  >
-                    {shortLabel}
-                  </span>
-                }
-                onPress={() =>
+                id={value}
+                textValue={label}
+                onAction={() =>
                   updateSet({
                     id: activeWorkout!._id,
                     exerciseIndex,
@@ -118,15 +113,20 @@ export default function ActiveWorkoutSetMenu({
                   })
                 }
               >
+                <span
+                  className={cn("w-6 text-center text-lg font-bold", color)}
+                >
+                  {shortLabel}
+                </span>
                 {label}
               </MenuItem>
             ))}
             <MenuItem
-              key="delete"
-              color="danger"
+              id="delete"
+              variant="danger"
               className="text-danger"
-              startContent={<X />}
-              onPress={() =>
+              textValue="Remove Set"
+              onAction={() =>
                 removeSet({
                   id: activeWorkout!._id,
                   exerciseIndex,
@@ -134,6 +134,7 @@ export default function ActiveWorkoutSetMenu({
                 })
               }
             >
+              <X />
               Remove Set
             </MenuItem>
           </>

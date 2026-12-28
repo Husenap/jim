@@ -3,7 +3,7 @@
 import ConfirmationDialog from "@/components/confirmation-dialog";
 import { api } from "@/convex/_generated/api";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
-import { Button, Divider, useDisclosure } from "@heroui/react";
+import { Button, Separator, useOverlayState } from "@heroui/react";
 import { useMutation } from "convex/react";
 import { Dumbbell, Home, Play, User, X } from "lucide-react";
 import Link from "next/link";
@@ -42,18 +42,17 @@ export default function BottomNavbar() {
             <span className="text-center">Workout in progress</span>
             <div className="flex flex-row justify-around">
               <Button
-                color="primary"
-                variant="light"
-                startContent={<Play size={20} />}
+                variant="primary"
                 size="lg"
                 onPress={() => push(`/workout/live/${activeWorkout?._id}`)}
               >
+                <Play size={20} />
                 Resume
               </Button>
               <WorkoutDiscardButton />
             </div>
           </div>
-          <Divider />
+          <Separator />
         </>
       )}
       <div className="flex w-full flex-row items-center justify-around">
@@ -62,16 +61,14 @@ export default function BottomNavbar() {
             key={tab.href}
             className="flex flex-1 items-center justify-center gap-2 p-2"
           >
-            <Button
-              color="primary"
-              startContent={tab.icon}
-              variant={pathname.startsWith(tab.href) ? "shadow" : "light"}
-              as={Link}
-              href={tab.href}
-              prefetch
-            >
-              {tab.title}
-            </Button>
+            <Link href={tab.href} prefetch>
+              <Button
+                variant={pathname.startsWith(tab.href) ? "primary" : "tertiary"}
+              >
+                {tab.icon}
+                {tab.title}
+              </Button>
+            </Link>
           </div>
         ))}
       </div>
@@ -80,18 +77,13 @@ export default function BottomNavbar() {
 }
 
 function WorkoutDiscardButton() {
-  const disclosure = useDisclosure();
+  const disclosure = useOverlayState();
   const removeActiveWorkout = useMutation(api.activeWorkouts.remove);
 
   return (
     <>
-      <Button
-        color="danger"
-        variant="light"
-        size="lg"
-        startContent={<X size={20} />}
-        onPress={disclosure.onOpen}
-      >
+      <Button variant="danger" size="lg" onPress={disclosure.open}>
+        <X size={20} />
         Discard
       </Button>
       <ConfirmationDialog

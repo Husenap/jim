@@ -7,7 +7,7 @@ import ConfirmationDialog from "@/components/confirmation-dialog";
 import FullscreenSpinner from "@/components/fullscreen-spinner";
 import PageContainer from "@/components/page-container";
 import { api } from "@/convex/_generated/api";
-import { Button, Divider, useDisclosure } from "@heroui/react";
+import { Button, Separator, useOverlayState } from "@heroui/react";
 import { useMutation } from "convex/react";
 import { FunctionReturnType } from "convex/server";
 import { Trash } from "lucide-react";
@@ -46,7 +46,7 @@ function Entry({
   sickLeave: FunctionReturnType<typeof api.sickLeaves.get>[0];
 }) {
   const remove = useMutation(api.sickLeaves.remove);
-  const disclosure = useDisclosure();
+  const disclosure = useOverlayState();
 
   return (
     <>
@@ -60,12 +60,7 @@ function Entry({
             "yyyy/MM/dd",
           )}
         </span>
-        <Button
-          isIconOnly
-          variant="light"
-          color="danger"
-          onPress={disclosure.onOpen}
-        >
+        <Button isIconOnly variant="tertiary" onPress={disclosure.open}>
           <Trash />
         </Button>
       </div>
@@ -77,7 +72,7 @@ function Entry({
           await remove({ id: sickLeave.id });
         }}
       />
-      <Divider />
+      <Separator />
     </>
   );
 }

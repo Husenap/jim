@@ -5,7 +5,7 @@ import ExercisesDrawer from "@/components/exercise-list/exercises-drawer";
 import { useRoutineContext } from "@/components/routine/routine-context";
 import SupersetDrawer from "@/components/superset/superset-drawer";
 import { Doc } from "@/convex/_generated/dataModel";
-import { Button, MenuItem, useDisclosure } from "@heroui/react";
+import { Button, MenuItem, useOverlayState } from "@heroui/react";
 import { Ellipsis, Plus, Replace, X } from "lucide-react";
 
 export default function RoutineExerciseMenu({
@@ -13,8 +13,8 @@ export default function RoutineExerciseMenu({
 }: {
   exerciseIndex: number;
 }) {
-  const replaceDisclosure = useDisclosure();
-  const supersetDisclosure = useDisclosure();
+  const replaceDisclosure = useOverlayState();
+  const supersetDisclosure = useOverlayState();
   const { exercises, setExercises } = useRoutineContext();
 
   const exercise = exercises[exerciseIndex];
@@ -77,43 +77,46 @@ export default function RoutineExerciseMenu({
     <>
       <DrawerMenu>
         <DrawerMenuTrigger>
-          <Button isIconOnly variant="light" size="md">
+          <Button isIconOnly variant="tertiary" size="md">
             <Ellipsis size={20} />
           </Button>
         </DrawerMenuTrigger>
         <DrawerMenuContent ariaLabel="Exercise Menu">
           <MenuItem
-            startContent={<Replace />}
-            key="replace"
-            title="Replace Exercise"
-            onPress={() => {
-              replaceDisclosure.onOpen();
-            }}
-          />
+            id="replace"
+            textValue="Replace Exercise"
+            onAction={replaceDisclosure.open}
+          >
+            <Replace />
+            Replace Exercise
+          </MenuItem>
           {exercise.superset !== undefined ? (
             <MenuItem
-              startContent={<X />}
-              key="remove-superset"
-              title="Remove from Superset"
-              onPress={() => {
+              id="remove-superset"
+              textValue="Remove from Superset"
+              onAction={() => {
                 updateSuperset(exerciseIndex, undefined);
               }}
-            />
+            >
+              <X />
+              Remove from Superset
+            </MenuItem>
           ) : (
             <MenuItem
-              startContent={<Plus />}
-              key="add-superset"
-              title="Add to Superset"
-              onPress={supersetDisclosure.onOpen}
-            />
+              id="add-superset"
+              textValue="Add to Superset"
+              onAction={supersetDisclosure.open}
+            >
+              <Plus />
+              Add to Superset
+            </MenuItem>
           )}
           <MenuItem
-            startContent={<X />}
-            key="delete"
-            color="danger"
+            id="delete"
+            variant="danger"
             className="text-danger"
-            title="Remove Exercise"
-            onPress={() => {
+            textValue="Remove Exercise"
+            onAction={() => {
               const removedExercise = exercises[exerciseIndex];
               if (!removedExercise) {
                 return;
@@ -127,7 +130,10 @@ export default function RoutineExerciseMenu({
                   : next,
               );
             }}
-          />
+          >
+            <X />
+            Remove Exercise
+          </MenuItem>
         </DrawerMenuContent>
       </DrawerMenu>
 

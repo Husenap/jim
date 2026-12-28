@@ -6,7 +6,14 @@ import PageContainer from "@/components/page-container";
 import { TypographyH2 } from "@/components/typography";
 import { api } from "@/convex/_generated/api";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
-import { Button, Form, Input, Textarea } from "@heroui/react";
+import {
+  Button,
+  Form,
+  InputGroup,
+  Label,
+  TextArea,
+  TextField,
+} from "@heroui/react";
 import { useMutation } from "convex/react";
 import { FormEvent, useState } from "react";
 
@@ -63,55 +70,54 @@ export default function PageClient() {
             validationBehavior="aria"
             onSubmit={onSubmit}
           >
-            <Textarea
-              label="Bio"
-              labelPlacement="outside"
-              name="bio"
-              placeholder="Describe yourself"
-              type="text"
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              isDisabled={!user}
-            />
-            <Input
-              label="Link"
-              labelPlacement="outside"
-              name="link"
-              placeholder="example.com"
-              startContent={
-                <div className="pointer-events-none flex items-center">
-                  <span className="text-small text-default-400">https://</span>
-                </div>
-              }
-              type="url"
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
-              isDisabled={!user}
-            />
-            <Input
-              label="Bodyweight (hidden)"
-              labelPlacement="outside"
-              name="bodyweight"
-              placeholder="Your bodyweight"
-              endContent={
-                <div className="pointer-events-none flex items-center">
-                  <span className="text-small text-default-400">kg</span>
-                </div>
-              }
-              type="number"
-              min={0}
-              step={0.1}
-              value={bodyweight}
-              onChange={(e) => setBodyweight(e.target.value)}
-              isDisabled={!user}
-            />
+            <TextField isDisabled={!user}>
+              <Label>Bio</Label>
+              <TextArea
+                name="bio"
+                placeholder="Describe yourself"
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+              />
+            </TextField>
+            <TextField isDisabled={!user}>
+              <Label>Link</Label>
+              <InputGroup>
+                <InputGroup.Prefix>
+                  <span className="text-foreground/60 text-sm">https://</span>
+                </InputGroup.Prefix>
+                <InputGroup.Input
+                  name="link"
+                  placeholder="example.com"
+                  type="url"
+                  value={link}
+                  onChange={(e) => setLink(e.target.value)}
+                />
+              </InputGroup>
+            </TextField>
+            <TextField isDisabled={!user}>
+              <Label>Bodyweight (hidden)</Label>
+              <InputGroup>
+                <InputGroup.Input
+                  name="bodyweight"
+                  placeholder="Your bodyweight"
+                  type="number"
+                  min={0}
+                  step={0.1}
+                  value={bodyweight}
+                  onChange={(e) => setBodyweight(e.target.value)}
+                />
+                <InputGroup.Suffix>
+                  <span className="text-foreground/60 text-sm">kg</span>
+                </InputGroup.Suffix>
+              </InputGroup>
+            </TextField>
             <Button
               isDisabled={
                 (user?.link ?? "") === link &&
                 (user?.bio ?? "") === bio &&
                 (user?.bodyweight ?? "").toString() === bodyweight
               }
-              color="primary"
+              variant="primary"
               type="submit"
             >
               Save

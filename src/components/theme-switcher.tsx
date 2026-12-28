@@ -1,7 +1,7 @@
 // app/components/ThemeSwitcher.tsx
 "use client";
 
-import { Select, SelectItem, Skeleton } from "@heroui/react";
+import { Label, ListBox, Select, Skeleton } from "@heroui/react";
 import { Computer, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
@@ -17,44 +17,37 @@ export function ThemeSwitcher() {
   );
   const { theme, setTheme } = useTheme();
 
-  if (!mounted)
-    return <Skeleton className="rounded-medium h-10 w-10"></Skeleton>;
+  if (!mounted) return <Skeleton className="h-10 w-10 rounded-md" />;
 
   return (
     <Select
-      label="Theme"
-      labelPlacement="outside"
-      selectedKeys={[theme || "light"]}
-      selectionMode="single"
-      fullWidth={false}
-      startContent={
-        theme == "light" ? <Sun /> : theme == "dark" ? <Moon /> : <Computer />
-      }
+      aria-label="Theme"
+      value={theme || "light"}
+      onChange={(key) => {
+        if (typeof key === "string") setTheme(key);
+      }}
     >
-      <SelectItem
-        startContent={<Sun />}
-        key="light"
-        textValue="Light"
-        onPress={() => setTheme("light")}
-      >
-        Light
-      </SelectItem>
-      <SelectItem
-        startContent={<Moon />}
-        key="dark"
-        textValue="Dark"
-        onPress={() => setTheme("dark")}
-      >
-        Dark
-      </SelectItem>
-      <SelectItem
-        startContent={<Computer />}
-        key="system"
-        textValue="System"
-        onPress={() => setTheme("system")}
-      >
-        System
-      </SelectItem>
+      <Label>Theme</Label>
+      <Select.Trigger>
+        <Select.Value />
+        <Select.Indicator />
+      </Select.Trigger>
+      <Select.Popover>
+        <ListBox>
+          <ListBox.Item id="light" textValue="Light">
+            <Sun className="size-4" /> Light
+            <ListBox.ItemIndicator />
+          </ListBox.Item>
+          <ListBox.Item id="dark" textValue="Dark">
+            <Moon className="size-4" /> Dark
+            <ListBox.ItemIndicator />
+          </ListBox.Item>
+          <ListBox.Item id="system" textValue="System">
+            <Computer className="size-4" /> System
+            <ListBox.ItemIndicator />
+          </ListBox.Item>
+        </ListBox>
+      </Select.Popover>
     </Select>
   );
 }

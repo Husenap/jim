@@ -1,7 +1,7 @@
 import BackButton from "@/components/back-button";
 import CreateExerciseDrawer from "@/components/exercise-list/create/create-exercise-drawer";
 import ExercisesFilter from "@/components/exercise-list/exercises-filter";
-import { Button, Divider } from "@heroui/react";
+import { Button, Separator } from "@heroui/react";
 
 export default function ExercisesNavbar({
   onClose,
@@ -20,14 +20,14 @@ export default function ExercisesNavbar({
         <div className="text-right">
           <CreateExerciseDrawer>
             {(onOpen) => (
-              <Button onPress={onOpen} color="primary" variant="light">
+              <Button onPress={onOpen} variant="primary">
                 Create
               </Button>
             )}
           </CreateExerciseDrawer>
         </div>
       </div>
-      <Divider />
+      <Separator />
       <ExercisesFilter />
     </>
   );

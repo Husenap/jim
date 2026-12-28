@@ -7,16 +7,10 @@ import { TypographyH2 } from "@/components/typography";
 import WorkoutSetIndicator from "@/components/workout/workout-set-indicator";
 import { type WorkoutDetailsType } from "@/convex/workouts";
 import { isBodyweightExercise } from "@/utils/workout/exercise";
-import GetSupersetColor from "@/utils/workout/superset";
-import {
-  Avatar,
-  Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableHeader,
-  TableRow,
-} from "@heroui/react";
+import GetSupersetColor, {
+  supersetRingClasses,
+} from "@/utils/workout/superset";
+import { Avatar, Table } from "@heroui/react";
 import { Dumbbell } from "lucide-react";
 import { useCallback } from "react";
 
@@ -49,27 +43,36 @@ function Exercise({
     <div className="-mx-2 flex flex-col gap-2 p-2">
       <div className="flex flex-row items-center gap-2">
         <Avatar
-          isBordered={exercise.superset !== undefined}
           color={
             exercise.superset !== undefined
               ? GetSupersetColor(exercise.superset)
               : undefined
           }
           size="sm"
-          src={exercise.exercise.imageURL}
-          icon={<Dumbbell />}
-        />
+          className={
+            exercise.superset !== undefined
+              ? `ring-2 ${supersetRingClasses[GetSupersetColor(exercise.superset)]}`
+              : undefined
+          }
+        >
+          {exercise.exercise.imageURL && (
+            <Avatar.Image src={exercise.exercise.imageURL} />
+          )}
+          <Avatar.Fallback>
+            <Dumbbell />
+          </Avatar.Fallback>
+        </Avatar>
         <span className="flex-1">{exercise.exercise.name}</span>
         {isBodyweightExercise(exercise.exercise.exerciseType) && (
           <>
-            <span className="text-default-500 text-xs">
+            <span className="text-foreground/60 text-xs">
               {Math.round((exercise.exercise.bodyweightFactor ?? 1) * 100)}% BW
             </span>
           </>
         )}
       </div>
       {exercise.note && (
-        <span className="text-default-500 text-sm font-semibold">
+        <span className="text-foreground/60 text-sm font-semibold">
           {exercise.note}
         </span>
       )}
@@ -85,7 +88,7 @@ function ExerciseSet({
 }) {
   const { exercise: e, sets } = exercise;
 
-  const columns = [];
+  const columns: { key: string; label: string }[] = [];
   columns.push({ key: "type", label: "SET" });
   switch (e.exerciseType) {
     case "weight & reps":
@@ -130,46 +133,34 @@ function ExerciseSet({
     [sets],
   );
 
-  const classNames = {
-    th: "bg-transparent text-default-500 border-b border-divider",
-    td: [
-      "group-data-[first=true]/tr:first:before:rounded-none",
-      "group-data-[first=true]/tr:last:before:rounded-none",
-      "group-data-[middle=true]/tr:before:rounded-none",
-      "group-data-[last=true]/tr:first:before:rounded-none",
-      "group-data-[last=true]/tr:last:before:rounded-none",
-      "group-data-[odd=true]/tr:before:bg-default/40",
-    ],
-  };
-
   return (
     <>
-      <Table
-        className="-mx-2 w-auto"
-        classNames={classNames}
-        removeWrapper
-        radius="none"
-        aria-label="Sets"
-        isStriped
-      >
-        <TableHeader>
-          {columns.map((column) => (
-            <TableColumn allowsResizing key={column.key}>
-              {column.label}
-            </TableColumn>
-          ))}
-        </TableHeader>
-        <TableBody items={rows}>
-          {(item) => (
-            <TableRow key={item.index}>
-              {(columnKey) => (
-                <TableCell>
-                  {renderCell(item, columnKey as SetRowColumnKey)}
-                </TableCell>
+      <Table className="-mx-2 w-auto">
+        <Table.ScrollContainer>
+          <Table.Content aria-label="Sets">
+            <Table.Header>
+              {columns.map((column) => (
+                <Table.Column key={column.key} id={column.key}>
+                  {column.label}
+                </Table.Column>
+              ))}
+            </Table.Header>
+            <Table.Body items={rows}>
+              {(item) => (
+                <Table.Row key={item.index} id={item.index}>
+                  {columns.map((column) => (
+                    <Table.Cell key={column.key}>
+                      {renderCell(
+                        item,
+                        column.key as unknown as SetRowColumnKey,
+                      )}
+                    </Table.Cell>
+                  ))}
+                </Table.Row>
               )}
-            </TableRow>
-          )}
-        </TableBody>
+            </Table.Body>
+          </Table.Content>
+        </Table.ScrollContainer>
       </Table>
     </>
   );

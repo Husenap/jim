@@ -4,7 +4,7 @@ import Navbar from "@/app/(member-area)/home/search/navbar";
 import FullscreenSpinner from "@/components/fullscreen-spinner";
 import PageContainer from "@/components/page-container";
 import { api } from "@/convex/_generated/api";
-import { Button, User } from "@heroui/react";
+import { Avatar, Button } from "@heroui/react";
 import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -27,20 +27,32 @@ export default function PageClient() {
           ) : (
             <div className="-mx-2 flex flex-col">
               {users.map((u) => (
-                <Button
-                  key={u._id}
-                  radius="none"
-                  className="h-auto justify-start p-2"
-                  as={Link}
-                  href={`/user/${u.username}`}
-                  variant="light"
-                >
-                  <User
-                    name={u.name}
-                    description={`@${u.username}`}
-                    avatarProps={{ src: u.imageURL }}
-                  />
-                </Button>
+                <Link key={u._id} href={`/user/${u.username}`}>
+                  <Button
+                    className="h-auto justify-start p-2"
+                    variant="tertiary"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Avatar size="sm">
+                        <Avatar.Image src={u.imageURL} alt={u.name} />
+                        <Avatar.Fallback>
+                          {u.name
+                            .split(/\s+/)
+                            .slice(0, 2)
+                            .map((part: string) => part[0])
+                            .join("")
+                            .toUpperCase()}
+                        </Avatar.Fallback>
+                      </Avatar>
+                      <span className="flex flex-col items-start">
+                        <span className="text-sm">{u.name}</span>
+                        <span className="text-foreground/60 text-xs">
+                          @{u.username}
+                        </span>
+                      </span>
+                    </span>
+                  </Button>
+                </Link>
               ))}
             </div>
           )}

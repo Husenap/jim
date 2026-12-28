@@ -1,7 +1,7 @@
 import { DrawerMenuProvider } from "@/components/drawer-menu/drawer-menu-context";
 import { useDrawerMenu } from "@/components/drawer-menu/use-drawer-menu";
 import { Drawer } from "@heroui/react";
-import type { UseDisclosureReturn } from "@heroui/use-disclosure";
+import type { UseOverlayStateReturn } from "@heroui/react";
 import React, { Children } from "react";
 
 export default function DrawerMenu({
@@ -9,7 +9,7 @@ export default function DrawerMenu({
   disclosure,
 }: {
   children: React.ReactNode;
-  disclosure?: UseDisclosureReturn;
+  disclosure?: UseOverlayStateReturn;
 }) {
   const context = useDrawerMenu(disclosure);
   const childArray = Children.toArray(children);
@@ -17,19 +17,15 @@ export default function DrawerMenu({
   const content = childArray[childArray.length - 1];
 
   return (
-    <>
-      <DrawerMenuProvider value={context}>
-        {trigger}
-        <Drawer
-          hideCloseButton
-          isDismissable
-          placement="bottom"
-          isOpen={context.disclosure.isOpen}
-          onOpenChange={context.disclosure.onOpenChange}
-        >
-          {content}
-        </Drawer>
-      </DrawerMenuProvider>
-    </>
+    <DrawerMenuProvider value={context}>
+      {trigger}
+      <Drawer state={context.disclosure}>
+        <Drawer.Backdrop>
+          <Drawer.Content placement="bottom">
+            <Drawer.Dialog>{content}</Drawer.Dialog>
+          </Drawer.Content>
+        </Drawer.Backdrop>
+      </Drawer>
+    </DrawerMenuProvider>
   );
 }

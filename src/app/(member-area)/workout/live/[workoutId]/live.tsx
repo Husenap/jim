@@ -17,27 +17,22 @@ import {
   isBodyweightExercise,
   setDetailString,
 } from "@/utils/workout/exercise";
-import GetSupersetColor from "@/utils/workout/superset";
+import GetSupersetColor, {
+  supersetRingClasses,
+} from "@/utils/workout/superset";
 import {
   Avatar,
   Button,
   Checkbox,
   cn,
   Modal,
-  ModalBody,
-  ModalContent,
-  ModalHeader,
   Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableHeader,
-  TableRow,
   Tooltip,
+  useOverlayState,
 } from "@heroui/react";
 import { Check, Dumbbell, Plus, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
 
 export default function Live() {
   const {
@@ -49,6 +44,9 @@ export default function Live() {
     addExercise,
   } = useActiveWorkoutContext();
   const { replace } = useRouter();
+  // Always-open modals for the load-error / finished states: the drawer
+  // never closes, so a default-open overlay state is enough.
+  const alwaysOpen = useOverlayState({ defaultOpen: true });
 
   if (loadError) {
     // The queries report errors as state instead of throwing; only
@@ -56,21 +54,18 @@ export default function Live() {
     // other failure is a generic load error.
     const unauthorized = classifyLiveLoadError(loadError) === "unauthorized";
     return (
-      <Modal
-        placement="center"
-        isDismissable={false}
-        hideCloseButton
-        isOpen={true}
-      >
-        <ModalContent>
-          {() => (
-            <>
-              <ModalHeader>
-                {unauthorized
-                  ? "You don't have access to this workout"
-                  : "Something went wrong"}
-              </ModalHeader>
-              <ModalBody>
+      <Modal state={alwaysOpen}>
+        <Modal.Backdrop isDismissable={false}>
+          <Modal.Container placement="center">
+            <Modal.Dialog>
+              <Modal.Header>
+                <Modal.Heading>
+                  {unauthorized
+                    ? "You don't have access to this workout"
+                    : "Something went wrong"}
+                </Modal.Heading>
+              </Modal.Header>
+              <Modal.Body>
                 {unauthorized ? (
                   <p>
                     Live workouts are only visible to the owner and their
@@ -85,14 +80,14 @@ export default function Live() {
                       Try again
                     </Button>
                   )}
-                  <Button onPress={() => replace("/home")} color="primary">
+                  <Button onPress={() => replace("/home")} variant="primary">
                     Exit
                   </Button>
                 </div>
-              </ModalBody>
-            </>
-          )}
-        </ModalContent>
+              </Modal.Body>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
       </Modal>
     );
   }
@@ -103,24 +98,21 @@ export default function Live() {
 
   if (activeWorkout === null) {
     return (
-      <Modal
-        placement="center"
-        isDismissable={false}
-        hideCloseButton
-        isOpen={true}
-      >
-        <ModalContent>
-          {() => (
-            <>
-              <ModalHeader>Workout is finished!</ModalHeader>
-              <ModalBody>
-                <Button onPress={() => replace("/home")} color="primary">
+      <Modal state={alwaysOpen}>
+        <Modal.Backdrop isDismissable={false}>
+          <Modal.Container placement="center">
+            <Modal.Dialog>
+              <Modal.Header>
+                <Modal.Heading>Workout is finished!</Modal.Heading>
+              </Modal.Header>
+              <Modal.Body>
+                <Button onPress={() => replace("/home")} variant="primary">
                   Exit
                 </Button>
-              </ModalBody>
-            </>
-          )}
-        </ModalContent>
+              </Modal.Body>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
       </Modal>
     );
   }
@@ -132,16 +124,28 @@ export default function Live() {
           <div className="flex flex-col gap-2">
             <div className="flex flex-row items-center gap-2">
               <Avatar
-                isBordered={e.superset !== undefined}
+                size="sm"
                 color={
                   e.superset !== undefined
                     ? GetSupersetColor(e.superset)
                     : undefined
                 }
-                size="sm"
-                src={e.exercise.imageURL}
-                icon={<Dumbbell />}
-              />
+                className={
+                  e.superset !== undefined
+                    ? `ring-offset-background ring-2 ring-offset-2 ${supersetRingClasses[GetSupersetColor(e.superset)]}`
+                    : undefined
+                }
+              >
+                {e.exercise.imageURL && (
+                  <Avatar.Image
+                    src={e.exercise.imageURL}
+                    alt={e.exercise.name}
+                  />
+                )}
+                <Avatar.Fallback>
+                  <Dumbbell />
+                </Avatar.Fallback>
+              </Avatar>
               <span className="flex-1">{e.exercise.name}</span>
               {isBodyweightExercise(e.exercise.exerciseType) && (
                 <>
@@ -150,18 +154,19 @@ export default function Live() {
                   </span>
                   {(!activeWorkout.bodyweight ||
                     activeWorkout.bodyweight <= 0) && (
-                    <Tooltip
-                      color="warning"
-                      placement="left"
-                      content="No Bodyweight"
-                    >
-                      <Button
-                        isIconOnly
-                        variant="light"
-                        aria-label="No bodyweight set"
-                      >
-                        <TriangleAlert className="text-warning" />
-                      </Button>
+                    <Tooltip>
+                      <Tooltip.Trigger>
+                        <Button
+                          isIconOnly
+                          variant="tertiary"
+                          aria-label="No bodyweight set"
+                        >
+                          <TriangleAlert className="text-warning" />
+                        </Button>
+                      </Tooltip.Trigger>
+                      <Tooltip.Content placement="left">
+                        No Bodyweight
+                      </Tooltip.Content>
                     </Tooltip>
                   )}
                 </>
@@ -170,7 +175,6 @@ export default function Live() {
             </div>
             {isOwner ? (
               <DebouncedInput
-                size="sm"
                 aria-label="Exercise note"
                 placeholder={e.previous.note ?? "Add a note..."}
                 isMultiLine
@@ -214,10 +218,9 @@ export default function Live() {
                 zap();
                 onOpen();
               }}
-              color="primary"
-              startContent={<Plus />}
+              variant="primary"
             >
-              Add exercise
+              <Plus /> Add exercise
             </Button>
           )}
         </ExercisesDrawer>
@@ -241,7 +244,7 @@ function ExerciseSet({
 }) {
   const { activeWorkout, updateSet, addSet } = useActiveWorkoutContext();
 
-  const columns = [];
+  const columns: Array<{ key: string; label: ReactNode }> = [];
   columns.push({ key: "type", label: "SET" });
   columns.push({ key: "previous", label: "PREVIOUS" });
   switch (exercise.exerciseType) {
@@ -322,11 +325,7 @@ function ExerciseSet({
             <DebouncedInput
               type="number"
               aria-label={`${columnKey === "reps" ? "Reps" : "Weight"} for set ${item.index + 1}`}
-              classNames={{
-                input: "font-black",
-              }}
-              validationBehavior="aria"
-              inputMode={columnKey === "reps" ? "numeric" : "decimal"}
+              className="font-black"
               numberOnly
               autoSelect
               allowDecimals={columnKey === "weight"}
@@ -367,10 +366,7 @@ function ExerciseSet({
               <Checkbox
                 aria-label={`Mark set ${item.index + 1} as done`}
                 isSelected={item.set.done}
-                size="lg"
-                color="success"
-                classNames={{ icon: "text-background" }}
-                onValueChange={(v) => {
+                onChange={(v) => {
                   zap();
                   updateSet({
                     id: activeWorkout!._id,
@@ -381,7 +377,13 @@ function ExerciseSet({
                     },
                   });
                 }}
-              />
+              >
+                <Checkbox.Content>
+                  <Checkbox.Control>
+                    <Checkbox.Indicator />
+                  </Checkbox.Control>
+                </Checkbox.Content>
+              </Checkbox>
             </div>
           );
         default:
@@ -393,49 +395,45 @@ function ExerciseSet({
 
   return (
     <>
-      <Table
-        className="-mx-2 w-auto"
-        classNames={{
-          thead: "[&>tr]:last:hidden",
-          th: "bg-transparent text-foreground/70 border-b border-divider",
-          td: "group-data-[odd=true]/tr:bg-default/40",
-        }}
-        removeWrapper
-        radius="none"
-        aria-label={`Sets for ${exercise.name}`}
-      >
-        <TableHeader>
-          {columns.map((column) => (
-            <TableColumn key={column.key}>{column.label}</TableColumn>
-          ))}
-        </TableHeader>
-        <TableBody items={rows}>
-          {(item) => (
-            <TableRow
-              className={cn({
-                "bg-success-200": item.set.done,
-              })}
-              key={item.index}
-            >
-              {(columnKey) => (
-                <TableCell>
-                  {renderCell(item, columnKey as SetRowColumnKey)}
-                </TableCell>
+      <Table className="-mx-2 w-auto">
+        <Table.ScrollContainer>
+          <Table.Content aria-label={`Sets for ${exercise.name}`}>
+            <Table.Header>
+              {columns.map((column) => (
+                <Table.Column key={column.key} id={column.key}>
+                  {column.label}
+                </Table.Column>
+              ))}
+            </Table.Header>
+            <Table.Body items={rows}>
+              {(item) => (
+                <Table.Row
+                  key={item.index}
+                  id={item.index}
+                  className={cn({
+                    "bg-success-soft": item.set.done,
+                  })}
+                >
+                  {columns.map((column) => (
+                    <Table.Cell key={column.key}>
+                      {renderCell(item, column.key as SetRowColumnKey)}
+                    </Table.Cell>
+                  ))}
+                </Table.Row>
               )}
-            </TableRow>
-          )}
-        </TableBody>
+            </Table.Body>
+          </Table.Content>
+        </Table.ScrollContainer>
       </Table>
       {isMutable && (
         <Button
           size="sm"
-          startContent={<Plus size={16} />}
           onPress={() => {
             zap();
             addSet({ id: activeWorkout!._id, exerciseIndex });
           }}
         >
-          Add Set
+          <Plus size={16} /> Add Set
         </Button>
       )}
     </>

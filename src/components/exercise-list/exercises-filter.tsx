@@ -5,7 +5,7 @@ import {
   MuscleGroup,
   MuscleGroupValidator,
 } from "@/convex/schema";
-import { Input, Select, SelectItem } from "@heroui/react";
+import { Input, Label, ListBox, Select } from "@heroui/react";
 import { Search } from "lucide-react";
 
 export default function ExercisesFilter() {
@@ -23,53 +23,61 @@ export default function ExercisesFilter() {
       <Input
         aria-label="Search exercises"
         placeholder="Type to search..."
-        size="sm"
-        startContent={<Search size={18} />}
         type="search"
         autoComplete="off"
         onChange={(e) => setSearch(e.currentTarget.value)}
         value={search}
-      />
+      >
+        <Search size={18} />
+      </Input>
       <div className="grid grid-cols-2 gap-2">
         <Select
-          placeholder="All Equipment"
           aria-label="Equipment"
-          size="md"
-          selectedKeys={equipment}
-          isClearable
-          onChange={(e) => {
-            setEquipment(
-              new Set(
-                (e.target.value === ""
-                  ? []
-                  : e.target.value.split(",")) as Equipment[],
-              ),
-            );
-          }}
+          selectionMode="multiple"
+          placeholder="All Equipment"
+          value={[...equipment]}
+          onChange={(keys) => setEquipment(new Set(keys as Equipment[]))}
         >
-          {EquipmentValidator.members.map((eq) => (
-            <SelectItem key={eq.value}>{eq.value}</SelectItem>
-          ))}
+          <Label>All Equipment</Label>
+          <Select.Trigger>
+            <Select.Value />
+            <Select.ClearButton />
+            <Select.Indicator />
+          </Select.Trigger>
+          <Select.Popover>
+            <ListBox>
+              {EquipmentValidator.members.map((eq) => (
+                <ListBox.Item key={eq.value} id={eq.value} textValue={eq.value}>
+                  {eq.value}
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              ))}
+            </ListBox>
+          </Select.Popover>
         </Select>
         <Select
-          placeholder="All Muscles"
           aria-label="Muscle Group"
-          size="md"
-          selectedKeys={muscleGroup}
-          isClearable
-          onChange={(e) => {
-            setMuscleGroup(
-              new Set(
-                (e.target.value === ""
-                  ? []
-                  : e.target.value.split(",")) as MuscleGroup[],
-              ),
-            );
-          }}
+          selectionMode="multiple"
+          placeholder="All Muscles"
+          value={[...muscleGroup]}
+          onChange={(keys) => setMuscleGroup(new Set(keys as MuscleGroup[]))}
         >
-          {MuscleGroupValidator.members.map((mg) => (
-            <SelectItem key={mg.value}>{mg.value}</SelectItem>
-          ))}
+          <Label>All Muscles</Label>
+          <Select.Trigger>
+            <Select.Value />
+            <Select.ClearButton />
+            <Select.Indicator />
+          </Select.Trigger>
+          <Select.Popover>
+            <ListBox>
+              {MuscleGroupValidator.members.map((mg) => (
+                <ListBox.Item key={mg.value} id={mg.value} textValue={mg.value}>
+                  {mg.value}
+                  <ListBox.ItemIndicator />
+                </ListBox.Item>
+              ))}
+            </ListBox>
+          </Select.Popover>
         </Select>
       </div>
     </div>

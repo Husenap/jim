@@ -16,7 +16,7 @@ export default function WorkoutButtons() {
         isIconOnly
         className="w-full"
         size="sm"
-        variant="light"
+        variant="tertiary"
         onPress={() => {
           if (toggleLike) {
             zap();
@@ -26,7 +26,7 @@ export default function WorkoutButtons() {
       >
         <ThumbsUp
           className={cn({
-            "text-primary": workout.likers.some(
+            "text-accent": workout.likers.some(
               (l) => l._id === currentUser?._id,
             ),
           })}
@@ -36,8 +36,8 @@ export default function WorkoutButtons() {
         isIconOnly
         className="w-full"
         size="sm"
-        variant="light"
-        onPress={commentsDisclosure.onOpen}
+        variant="tertiary"
+        onPress={commentsDisclosure.open}
       >
         <MessageCircle />
       </Button>

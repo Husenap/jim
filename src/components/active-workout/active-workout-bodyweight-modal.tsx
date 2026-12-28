@@ -1,65 +1,53 @@
 import { useActiveWorkoutContext } from "@/components/active-workout/active-workout-context";
 import InputField from "@/components/input/input-field";
-import {
-  Button,
-  Modal,
-  ModalBody,
-  ModalContent,
-  ModalHeader,
-} from "@heroui/react";
-import type { UseDisclosureReturn } from "@heroui/use-disclosure";
+import { Button, Modal } from "@heroui/react";
+import type { UseOverlayStateReturn } from "@heroui/react";
 import { useState } from "react";
 
 export default function ActiveWorkoutBodyweightModal({
   disclosure,
 }: {
-  disclosure: UseDisclosureReturn;
+  disclosure: UseOverlayStateReturn;
 }) {
-  const { isOpen, onOpenChange } = disclosure;
   const [value, setValue] = useState("");
   const { activeWorkout, setBodyweight } = useActiveWorkoutContext();
 
   return (
-    <>
-      <Modal
-        isOpen={isOpen}
-        onOpenChange={onOpenChange}
-        placement="center"
-        backdrop="blur"
-      >
-        <ModalContent>
-          {(onClose) => (
-            <>
-              <ModalHeader>Set Bodyweight</ModalHeader>
-              <ModalBody>
-                <InputField
-                  numberOnly
-                  allowDecimals
-                  label="Today's Bodyweight"
-                  value={value?.toString() ?? ""}
-                  onValueChange={setValue}
-                />
-                <Button
-                  color="primary"
-                  isDisabled={value.length <= 0}
-                  onPress={() => {
-                    setBodyweight({
-                      workoutId: activeWorkout!._id,
-                      bodyweight: parseFloat(value) || undefined,
-                    });
-                    onClose();
-                  }}
-                >
-                  Set Bodyweight
-                </Button>
-                <Button variant="light" color="primary" onPress={onClose}>
-                  Cancel
-                </Button>
-              </ModalBody>
-            </>
-          )}
-        </ModalContent>
-      </Modal>
-    </>
+    <Modal state={disclosure}>
+      <Modal.Backdrop variant="blur">
+        <Modal.Container placement="center">
+          <Modal.Dialog>
+            <Modal.Header>
+              <Modal.Heading>Set Bodyweight</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body>
+              <InputField
+                numberOnly
+                allowDecimals
+                label="Today's Bodyweight"
+                value={value?.toString() ?? ""}
+                onValueChange={setValue}
+              />
+              <Button
+                variant="primary"
+                isDisabled={value.length <= 0}
+                onPress={() => {
+                  setBodyweight({
+                    workoutId: activeWorkout!._id,
+                    bodyweight: parseFloat(value) || undefined,
+                  });
+                  disclosure.close();
+                }}
+              >
+                Set Bodyweight
+              </Button>
+              <Button variant="tertiary" onPress={disclosure.close}>
+                Cancel
+              </Button>
+            </Modal.Body>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
+    </Modal>
   );
 }

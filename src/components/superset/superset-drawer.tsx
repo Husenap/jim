@@ -2,12 +2,20 @@ import DrawerMenu from "@/components/drawer-menu/drawer-menu";
 import DrawerMenuContent from "@/components/drawer-menu/drawer-menu-content";
 import GetSupersetColor from "@/utils/workout/superset";
 import { cn, MenuItem } from "@heroui/react";
-import type { UseDisclosureReturn } from "@heroui/use-disclosure";
+import type { UseOverlayStateReturn } from "@heroui/react";
 import { Check } from "lucide-react";
 
 type Exercise = {
   name: string;
   superset?: number;
+};
+
+const supersetBarColors: Record<ReturnType<typeof GetSupersetColor>, string> = {
+  accent: "bg-accent",
+  default: "bg-default",
+  success: "bg-success",
+  warning: "bg-warning",
+  danger: "bg-danger",
 };
 
 export default function SupersetDrawer({
@@ -16,38 +24,41 @@ export default function SupersetDrawer({
   onSelect,
   exercises,
 }: {
-  disclosure: UseDisclosureReturn;
+  disclosure: UseOverlayStateReturn;
   exerciseIndex: number;
   onSelect: (selectedExercise: number) => void;
   exercises: Exercise[];
 }) {
   return (
     <DrawerMenu disclosure={disclosure}>
-      <DrawerMenuContent ariaLabel={"Superset Menu"}>
+      <DrawerMenuContent
+        ariaLabel={"Superset Menu"}
+        closeOnSelect={(key) => Number(key) !== exerciseIndex}
+      >
         {exercises!.map((exercise, index) => (
           <MenuItem
             key={index}
-            title={exercise.name}
-            closeOnSelect={exerciseIndex !== index}
-            endContent={
-              index === exerciseIndex ? (
-                <Check className="text-primary" />
-              ) : null
+            id={index}
+            textValue={exercise.name}
+            onAction={
+              exerciseIndex !== index ? () => onSelect(index) : undefined
             }
-            startContent={
-              exercise.superset !== undefined ? (
+          >
+            <span className="flex w-full flex-row items-center gap-2">
+              {exercise.superset !== undefined ? (
                 <span
                   className={cn(
                     "h-5 w-1 rounded-full",
-                    `bg-${GetSupersetColor(exercise.superset)}`,
+                    supersetBarColors[GetSupersetColor(exercise.superset)],
                   )}
                 />
-              ) : null
-            }
-            onPress={
-              exerciseIndex !== index ? () => onSelect(index) : undefined
-            }
-          />
+              ) : (
+                <span className="h-5 w-1" />
+              )}
+              <span className="flex-1">{exercise.name}</span>
+              {index === exerciseIndex && <Check className="text-accent" />}
+            </span>
+          </MenuItem>
         ))}
       </DrawerMenuContent>
     </DrawerMenu>

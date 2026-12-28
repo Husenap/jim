@@ -1,5 +1,5 @@
 import type { Selection } from "@heroui/react";
-import { Button, Select, SelectItem } from "@heroui/react";
+import { Button, ListBox, Select } from "@heroui/react";
 import { Search } from "lucide-react";
 import Link from "next/link";
 
@@ -13,18 +13,39 @@ export default function Navbar({
   return (
     <div className="grid grid-cols-3 items-center py-3">
       <Select
-        selectedKeys={page}
-        onSelectionChange={(s) => Array.from(s).length !== 0 && setPage(s)}
+        value={
+          page instanceof Set && page.has("discovery") ? "discovery" : "home"
+        }
+        onChange={(key) => {
+          if (typeof key === "string") {
+            setPage(new Set([key]));
+          }
+        }}
         aria-label="Feed selection"
-        defaultSelectedKeys={["home"]}
       >
-        <SelectItem key="home">Home</SelectItem>
-        <SelectItem key="discovery">Discover</SelectItem>
+        <Select.Trigger>
+          <Select.Value />
+          <Select.Indicator />
+        </Select.Trigger>
+        <Select.Popover>
+          <ListBox>
+            <ListBox.Item id="home" textValue="Home">
+              Home
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+            <ListBox.Item id="discovery" textValue="Discover">
+              Discover
+              <ListBox.ItemIndicator />
+            </ListBox.Item>
+          </ListBox>
+        </Select.Popover>
       </Select>
       <div className="col-start-4 text-right">
-        <Button as={Link} href="/home/search" variant="light" isIconOnly>
-          <Search />
-        </Button>
+        <Link href="/home/search">
+          <Button variant="tertiary" isIconOnly aria-label="Search">
+            <Search />
+          </Button>
+        </Link>
       </div>
     </div>
   );

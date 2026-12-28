@@ -1,6 +1,15 @@
 import { usePostContext } from "@/components/post/post-context";
 import { Avatar } from "@heroui/react";
 
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 export default function WorkoutCommentsPreview() {
   const { workout, commentsDisclosure, currentUser } = usePostContext();
 
@@ -12,11 +21,18 @@ export default function WorkoutCommentsPreview() {
       <div className="flex w-full p-3">
         <div
           className="flex cursor-pointer flex-col gap-2"
-          onClick={commentsDisclosure.onOpen}
+          onClick={commentsDisclosure.open}
         >
           {workout.comments.slice(0, 2).map((comment) => (
             <div key={comment._id} className="flex flex-row gap-2">
-              <Avatar size="sm" src={comment.author.imageURL} />
+              <Avatar size="sm">
+                {comment.author.imageURL && (
+                  <Avatar.Image src={comment.author.imageURL} />
+                )}
+                <Avatar.Fallback>
+                  {initials(comment.author.name)}
+                </Avatar.Fallback>
+              </Avatar>
               <span className="flex-1 pt-1">
                 <span className="pr-2 font-semibold">
                   {comment.author.name}
@@ -26,7 +42,14 @@ export default function WorkoutCommentsPreview() {
             </div>
           ))}
           <div className="flex flex-row gap-2">
-            {currentUser && <Avatar size="sm" src={currentUser.imageURL} />}
+            {currentUser && (
+              <Avatar size="sm">
+                {currentUser.imageURL && (
+                  <Avatar.Image src={currentUser.imageURL} />
+                )}
+                <Avatar.Fallback>{initials(currentUser.name)}</Avatar.Fallback>
+              </Avatar>
+            )}
             <span className="text-foreground/70 pt-1">Write a comment...</span>
           </div>
         </div>

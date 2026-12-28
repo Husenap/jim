@@ -1,7 +1,7 @@
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { WorkoutDetailsType } from "@/convex/workouts";
-import { useDisclosure } from "@heroui/react";
+import { useOverlayState } from "@heroui/react";
 import { useMutation, useQuery } from "convex/react";
 import { useCallback, useMemo } from "react";
 
@@ -13,7 +13,7 @@ export function usePost({
   workoutDetails?: WorkoutDetailsType;
 }) {
   const currentUser = useQuery(api.users.current);
-  const commentsDisclosure = useDisclosure();
+  const commentsDisclosure = useOverlayState();
 
   // Fetch workout details if workoutId is provided
   const queriedWorkoutDetails = useQuery(

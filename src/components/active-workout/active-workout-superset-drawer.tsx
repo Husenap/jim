@@ -1,12 +1,12 @@
 import { useActiveWorkoutContext } from "@/components/active-workout/active-workout-context";
 import SupersetDrawer from "@/components/superset/superset-drawer";
-import type { UseDisclosureReturn } from "@heroui/use-disclosure";
+import type { UseOverlayStateReturn } from "@heroui/react";
 
 export default function ActiveWorkoutSupersetDrawer({
   disclosure,
   exerciseIndex,
 }: {
-  disclosure: UseDisclosureReturn;
+  disclosure: UseOverlayStateReturn;
   exerciseIndex: number;
 }) {
   const { activeWorkout, exercises, updateSuperset } =

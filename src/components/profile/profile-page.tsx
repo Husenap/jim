@@ -39,15 +39,20 @@ export default function ProfilePage({
         </p>
       )}
       {profileUser?.link && (
-        <Link isExternal href={`https://${profileUser.link}`}>
+        <Link
+          href={`https://${profileUser.link}`}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           {profileUser.link}
+          <Link.Icon />
         </Link>
       )}
       {profileUser && currentUser && isVisitor && (
         <Button
           onPress={() => toggleFollow({ userId: profileUser._id })}
           className="w-full"
-          color={isFollowee ? "default" : "primary"}
+          variant={isFollowee ? "secondary" : "primary"}
         >
           {isFollowee ? "Following" : isFollower ? "Follow Back" : "Follow"}
         </Button>

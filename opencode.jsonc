@@ -37,6 +37,12 @@
         "type": "remote",
         "url": "https://mcp.vercel.com",
       },
+      // HeroUI v2 -> v3 migration guide (remote). Project-scoped so every
+      // clone gets it; see the server's get_agent_migration_guide tool.
+      "heroui-migration": {
+        "type": "remote",
+        "url": "https://migration-mcp.heroui.com",
+      },
     },
   },
   // Permissions (last matching rule wins; rules are checked in order).

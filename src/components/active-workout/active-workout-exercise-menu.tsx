@@ -7,7 +7,7 @@ import DrawerMenuTrigger from "@/components/drawer-menu/drawer-menu-trigger";
 import ExercisesDrawer from "@/components/exercise-list/exercises-drawer";
 import { Doc } from "@/convex/_generated/dataModel";
 import { isBodyweightExercise } from "@/utils/workout/exercise";
-import { Button, MenuItem, useDisclosure } from "@heroui/react";
+import { Button, MenuItem, useOverlayState } from "@heroui/react";
 import { ArrowUpDown, Ellipsis, Plus, Replace, Scale, X } from "lucide-react";
 
 export default function ExerciseMenu({
@@ -24,9 +24,9 @@ export default function ExerciseMenu({
   } = useActiveWorkoutContext();
   const exercise = exercises![exerciseIndex];
 
-  const bodyweightDisclosure = useDisclosure();
-  const supersetDisclosure = useDisclosure();
-  const exercisesDrawerDisclosure = useDisclosure();
+  const bodyweightDisclosure = useOverlayState();
+  const supersetDisclosure = useOverlayState();
+  const exercisesDrawerDisclosure = useOverlayState();
 
   const onReplaceExercise = async (e: Doc<"exercises">) => {
     replaceExercise({
@@ -42,7 +42,7 @@ export default function ExerciseMenu({
         <DrawerMenuTrigger>
           <Button
             isIconOnly
-            variant="light"
+            variant="tertiary"
             size="md"
             aria-label="Exercise menu"
           >
@@ -51,59 +51,71 @@ export default function ExerciseMenu({
         </DrawerMenuTrigger>
         <DrawerMenuContent ariaLabel="Exercise Menu">
           <MenuItem
-            startContent={<ArrowUpDown />}
-            key="reorder"
-            title="Reorder Exercises"
+            id="reorder"
+            textValue="Reorder Exercises"
             className="under-construction"
-          />
+          >
+            <ArrowUpDown />
+            Reorder Exercises
+          </MenuItem>
           <MenuItem
-            startContent={<Replace />}
-            key="replace"
-            title="Replace Exercise"
-            onPress={exercisesDrawerDisclosure.onOpen}
-          />
+            id="replace"
+            textValue="Replace Exercise"
+            onAction={exercisesDrawerDisclosure.open}
+          >
+            <Replace />
+            Replace Exercise
+          </MenuItem>
           {isBodyweightExercise(exercise.exercise.exerciseType) && (
             <MenuItem
-              startContent={<Scale />}
-              key="update-bodyweight"
-              title="Update Bodyweight"
-              onPress={bodyweightDisclosure.onOpen}
-            />
+              id="update-bodyweight"
+              textValue="Update Bodyweight"
+              onAction={bodyweightDisclosure.open}
+            >
+              <Scale />
+              Update Bodyweight
+            </MenuItem>
           )}
           {exercise.superset !== undefined ? (
             <MenuItem
-              startContent={<X />}
-              key="remove-superset"
-              title="Remove from Superset"
-              onPress={() => {
+              id="remove-superset"
+              textValue="Remove from Superset"
+              onAction={() => {
                 updateSuperset({
                   id: activeWorkout!._id,
                   exerciseIndex,
                   withIndex: undefined,
                 });
               }}
-            />
+            >
+              <X />
+              Remove from Superset
+            </MenuItem>
           ) : (
             <MenuItem
-              startContent={<Plus />}
-              key="add-superset"
-              title="Add to Superset"
-              onPress={supersetDisclosure.onOpen}
-            />
+              id="add-superset"
+              textValue="Add to Superset"
+              onAction={supersetDisclosure.open}
+            >
+              <Plus />
+              Add to Superset
+            </MenuItem>
           )}
           <MenuItem
-            startContent={<X />}
-            key="delete"
-            color="danger"
+            id="delete"
+            variant="danger"
             className="text-danger"
-            title="Remove Exercise"
-            onPress={() => {
+            textValue="Remove Exercise"
+            onAction={() => {
               removeExercise({
                 workoutId: activeWorkout!._id,
                 exerciseIndex,
               });
             }}
-          />
+          >
+            <X />
+            Remove Exercise
+          </MenuItem>
         </DrawerMenuContent>
       </DrawerMenu>
 

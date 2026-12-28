@@ -19,9 +19,9 @@ export default function RoutineAddExerciseButton() {
             onPress={() => {
               onOpen();
             }}
-            color="primary"
-            startContent={<Plus />}
+            variant="primary"
           >
+            <Plus />
             Add exercise
           </Button>
         )}

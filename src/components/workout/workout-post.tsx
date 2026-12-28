@@ -13,17 +13,16 @@ import WorkoutStats from "@/components/workout/workout-stats";
 import WorkoutTitleDescription from "@/components/workout/workout-title-description";
 import WorkoutUser from "@/components/workout/workout-user";
 import { api } from "@/convex/_generated/api";
-import GetSupersetColor from "@/utils/workout/superset";
+import GetSupersetColor, {
+  supersetRingClasses,
+} from "@/utils/workout/superset";
 import {
   Avatar,
   Button,
   Card,
-  CardBody,
-  CardFooter,
-  CardHeader,
-  Divider,
   MenuItem,
-  useDisclosure,
+  Separator,
+  useOverlayState,
 } from "@heroui/react";
 import { useMutation } from "convex/react";
 import { Dumbbell, Ellipsis, X } from "lucide-react";
@@ -53,40 +52,42 @@ export default function WorkoutPost() {
   );
 
   const { push } = useRouter();
-  const removeDisclosure = useDisclosure();
+  const removeDisclosure = useOverlayState();
 
   if (!workout || !user) return <FullscreenSpinner></FullscreenSpinner>;
 
   return (
-    <Card radius="none">
-      <CardHeader className="flex flex-col items-start gap-2">
+    <Card>
+      <Card.Header className="flex flex-col items-start gap-2">
         <div className="flex w-full flex-row">
           <WorkoutUser />
           {workout.userId === currentUser?._id && (
             <DrawerMenu>
               <DrawerMenuTrigger>
-                <Button isIconOnly variant="light" size="md">
+                <Button isIconOnly variant="tertiary" size="md">
                   <Ellipsis size={20} />
                 </Button>
               </DrawerMenuTrigger>
               <DrawerMenuContent ariaLabel="Workout Menu">
                 <MenuItem
-                  startContent={<X />}
-                  key="delete"
-                  color="danger"
+                  id="delete"
+                  variant="danger"
                   className="text-danger"
-                  title="Remove workout"
-                  onPress={removeDisclosure.onOpen}
-                />
+                  textValue="Remove workout"
+                  onAction={removeDisclosure.open}
+                >
+                  <X />
+                  Remove workout
+                </MenuItem>
               </DrawerMenuContent>
             </DrawerMenu>
           )}
         </div>
         <WorkoutTitleDescription />
         <WorkoutStats />
-      </CardHeader>
-      <Divider />
-      <CardBody
+      </Card.Header>
+      <Separator />
+      <Card.Content
         className="flex cursor-pointer flex-col gap-4"
         onClick={() => push(`/post/${workout._id}`)}
       >
@@ -94,33 +95,42 @@ export default function WorkoutPost() {
         {workout.exercises.slice(0, 3).map((w, i) => (
           <div key={i} className="flex flex-row items-center gap-2">
             <Avatar
-              isBordered={w.superset !== undefined}
               color={
                 w.superset !== undefined
                   ? GetSupersetColor(w.superset)
                   : undefined
               }
-              src={w.exercise.imageURL}
-              icon={<Dumbbell />}
-            />
+              className={
+                w.superset !== undefined
+                  ? `ring-2 ${supersetRingClasses[GetSupersetColor(w.superset)]}`
+                  : undefined
+              }
+            >
+              {w.exercise.imageURL && (
+                <Avatar.Image src={w.exercise.imageURL} />
+              )}
+              <Avatar.Fallback>
+                <Dumbbell />
+              </Avatar.Fallback>
+            </Avatar>
             <span className="flex-1">
               {w.sets.length} sets {w.exercise.name}
             </span>
           </div>
         ))}
         {workout.exercises.length > 3 && (
-          <div className="text-default-400 text-center text-sm">
+          <div className="text-foreground/60 text-center text-sm">
             See {workout.exercises.length - 3} more exercises
           </div>
         )}
-      </CardBody>
-      <CardBody>
+      </Card.Content>
+      <Card.Content>
         <WorkoutLikesAndComments />
-      </CardBody>
-      <Divider />
-      <CardFooter>
+      </Card.Content>
+      <Separator />
+      <Card.Footer>
         <WorkoutButtons />
-      </CardFooter>
+      </Card.Footer>
       <WorkoutCommentsPreview />
       <WorkoutCommentsDrawer />
       <ConfirmationDialog

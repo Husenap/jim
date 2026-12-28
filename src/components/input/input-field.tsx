@@ -1,14 +1,31 @@
-import { Input, InputProps, Textarea } from "@heroui/react";
+import { Description, Input, Label, TextArea, TextField } from "@heroui/react";
 import { useControlledState } from "@react-stately/utils";
 import { Ref, useCallback } from "react";
 
-export interface InputFieldProps extends Omit<InputProps, "ref"> {
+export interface InputFieldProps {
+  label?: string;
+  description?: string;
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
   numberOnly?: boolean;
   allowDecimals?: boolean;
   autoSelect?: boolean;
   isMultiLine?: boolean;
+  isDisabled?: boolean;
+  isReadOnly?: boolean;
+  type?: string;
+  placeholder?: string;
+  autoComplete?: string;
+  className?: string;
+  name?: string;
+  minRows?: number;
+  "aria-label"?: string;
   ref?: Ref<HTMLInputElement | HTMLTextAreaElement>;
 }
+
 export default function InputField(props: InputFieldProps) {
   const {
     onValueChange = () => {},
@@ -17,9 +34,14 @@ export default function InputField(props: InputFieldProps) {
     value,
     defaultValue,
     isMultiLine,
+    label,
+    description,
+    onFocus,
+    onBlur,
+    ref,
+    minRows,
+    ...otherProps
   } = props;
-
-  const { ref, ...otherProps } = props;
 
   const handleValueChange = useCallback(
     (v: string | undefined) => {
@@ -33,7 +55,10 @@ export default function InputField(props: InputFieldProps) {
     handleValueChange,
   );
 
-  const onValueChangeHandler = (v: string) => {
+  const onChangeHandler = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+  ) => {
+    let v = e.target.value;
     if (numberOnly) {
       v = v.replaceAll(/[^\d,.]/g, "");
       if (allowDecimals) {
@@ -48,28 +73,38 @@ export default function InputField(props: InputFieldProps) {
     setInputValue(v);
   };
 
-  if (isMultiLine) {
+  const input = isMultiLine ? (
+    <TextArea
+      {...otherProps}
+      ref={ref as Ref<HTMLTextAreaElement>}
+      autoComplete="off"
+      value={inputValue}
+      onChange={onChangeHandler}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      rows={minRows ?? 1}
+    />
+  ) : (
+    <Input
+      {...otherProps}
+      ref={ref as Ref<HTMLInputElement>}
+      type="search"
+      autoComplete="off"
+      value={inputValue}
+      onChange={onChangeHandler}
+      onFocus={onFocus}
+      onBlur={onBlur}
+    />
+  );
+
+  if (label) {
     return (
-      <Textarea
-        {...otherProps}
-        ref={ref as Ref<HTMLTextAreaElement>}
-        type="search"
-        autoComplete="off"
-        value={inputValue}
-        onValueChange={onValueChangeHandler}
-        minRows={1}
-      />
-    );
-  } else {
-    return (
-      <Input
-        {...otherProps}
-        ref={ref as Ref<HTMLInputElement>}
-        type="search"
-        autoComplete="off"
-        value={inputValue}
-        onValueChange={onValueChangeHandler}
-      />
+      <TextField>
+        <Label>{label}</Label>
+        {description ? <Description>{description}</Description> : null}
+        {input}
+      </TextField>
     );
   }
+  return input;
 }

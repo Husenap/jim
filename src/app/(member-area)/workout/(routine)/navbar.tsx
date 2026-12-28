@@ -29,13 +29,13 @@ export default function Navbar({
     <>
       <div className="grid grid-cols-3 items-center py-3">
         <div className="text-left">
-          <Button onPress={onCancel} color="danger" variant="light">
+          <Button onPress={onCancel} variant="danger">
             {cancelText || "Cancel"}
           </Button>
         </div>
         <span className="text-center">{titleText}</span>
         <div className="text-right">
-          <Button onPress={onConfirmWithValidation} color="primary">
+          <Button onPress={onConfirmWithValidation} variant="primary">
             {confirmText || "Save"}
           </Button>
         </div>

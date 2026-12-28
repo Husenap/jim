@@ -1,5 +1,5 @@
 import { UseProfileReturn } from "@/components/profile/use-profile";
-import { createContext } from "@heroui/react-utils";
+import { createContext } from "@/components/create-context";
 
 export const [ProfileProvider, useProfileContext] =
   createContext<UseProfileReturn>({

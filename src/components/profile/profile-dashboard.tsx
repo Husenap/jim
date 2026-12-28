@@ -9,29 +9,35 @@ export default function ProfileDashboard() {
     <>
       <TypographyH2>Dashboard</TypographyH2>
       <div className="grid grid-cols-2 grid-rows-2 gap-2">
-        <Button
-          startContent={<BicepsFlexed />}
-          as={Link}
-          href="profile/statistics"
-        >
-          Muscles
-        </Button>
+        <Link href="profile/statistics">
+          <Button className="w-full">
+            <BicepsFlexed />
+            Muscles
+          </Button>
+        </Link>
 
         <ExercisesDrawer>
           {(onOpen) => (
-            <Button onPress={onOpen} startContent={<Dumbbell />}>
+            <Button onPress={onOpen}>
+              <Dumbbell />
               Exercises
             </Button>
           )}
         </ExercisesDrawer>
 
-        <Button startContent={<ChartLine />} as={Link} href="profile/measures">
-          Bodyweight
-        </Button>
+        <Link href="profile/measures">
+          <Button className="w-full">
+            <ChartLine />
+            Bodyweight
+          </Button>
+        </Link>
 
-        <Button startContent={<Calendar />} as={Link} href="profile/calendar">
-          Calendar
-        </Button>
+        <Link href="profile/calendar">
+          <Button className="w-full">
+            <Calendar />
+            Calendar
+          </Button>
+        </Link>
       </div>
     </>
   );

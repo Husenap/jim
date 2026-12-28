@@ -3,25 +3,26 @@
 import BackButton from "@/components/back-button";
 import { useCalendarContext } from "@/components/calendar/calendar-context";
 import { api } from "@/convex/_generated/api";
-import {
-  Button,
-  Modal,
-  ModalBody,
-  ModalContent,
-  ModalHeader,
-  RangeCalendar,
-  useDisclosure,
-} from "@heroui/react";
+import { Button, Modal, RangeCalendar, useOverlayState } from "@heroui/react";
 import { fromAbsolute } from "@internationalized/date";
+import type { DateValue } from "@react-types/datepicker";
 import { useMutation } from "convex/react";
 import { ClipboardPlus } from "lucide-react";
 import { DateTime } from "luxon";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
+
+// HeroUI v3 bundles @internationalized/date 3.12 while the app pins 3.10;
+// the runtime date values are interchangeable, only the nominal types
+// differ, so cast between them at the RangeCalendar boundary.
+type RangeCalendarValue = ComponentProps<typeof RangeCalendar>["value"];
+type RangeCalendarDate = ComponentProps<typeof RangeCalendar>["minValue"];
 
 export default function Navbar() {
-  const { isOpen, onOpen, onOpenChange } = useDisclosure();
-  const [value, setValue] =
-    useState<Parameters<typeof RangeCalendar>[0]["value"]>();
+  const disclosure = useOverlayState();
+  const [value, setValue] = useState<{
+    start: DateValue;
+    end: DateValue;
+  } | null>(null);
   const create = useMutation(api.sickLeaves.create);
   const { dates } = useCalendarContext();
 
@@ -42,56 +43,100 @@ export default function Navbar() {
         <div className="text-center">Sick Leave</div>
 
         <div className="flex justify-end">
-          <Button
-            startContent={<ClipboardPlus />}
-            color="secondary"
-            onPress={onOpen}
-          >
+          <Button variant="secondary" onPress={disclosure.open}>
+            <ClipboardPlus />
             Log
           </Button>
-          <Modal isOpen={isOpen} onOpenChange={onOpenChange} placement="center">
-            <ModalContent>
-              {(onClose) => (
-                <>
-                  <ModalHeader>Add a new sick leave entry</ModalHeader>
-                  <ModalBody>
+          <Modal state={disclosure}>
+            <Modal.Backdrop>
+              <Modal.Container placement="center">
+                <Modal.Dialog>
+                  <Modal.Header>
+                    <Modal.Heading>Add a new sick leave entry</Modal.Heading>
+                  </Modal.Header>
+                  <Modal.Body>
                     <div className="flex justify-center">
                       <RangeCalendar
-                        showMonthAndYearPickers
+                        aria-label="Sick leave range"
                         firstDayOfWeek="mon"
-                        value={value}
-                        onChange={setValue}
-                        color="secondary"
-                        minValue={fromAbsolute(firstDate, "utc")}
-                        maxValue={fromAbsolute(lastDate, "utc")}
-                      />
+                        value={value as unknown as RangeCalendarValue}
+                        onChange={(v) =>
+                          setValue(
+                            v as unknown as {
+                              start: DateValue;
+                              end: DateValue;
+                            },
+                          )
+                        }
+                        minValue={
+                          fromAbsolute(
+                            firstDate,
+                            "utc",
+                          ) as unknown as RangeCalendarDate
+                        }
+                        maxValue={
+                          fromAbsolute(
+                            lastDate,
+                            "utc",
+                          ) as unknown as RangeCalendarDate
+                        }
+                      >
+                        <RangeCalendar.Header>
+                          <RangeCalendar.YearPickerTrigger>
+                            <RangeCalendar.YearPickerTriggerHeading />
+                            <RangeCalendar.YearPickerTriggerIndicator />
+                          </RangeCalendar.YearPickerTrigger>
+                          <RangeCalendar.NavButton slot="previous" />
+                          <RangeCalendar.NavButton slot="next" />
+                        </RangeCalendar.Header>
+                        <RangeCalendar.Grid>
+                          <RangeCalendar.GridHeader>
+                            {(day) => (
+                              <RangeCalendar.HeaderCell>
+                                {day}
+                              </RangeCalendar.HeaderCell>
+                            )}
+                          </RangeCalendar.GridHeader>
+                          <RangeCalendar.GridBody>
+                            {(date) => <RangeCalendar.Cell date={date} />}
+                          </RangeCalendar.GridBody>
+                        </RangeCalendar.Grid>
+                        <RangeCalendar.YearPickerGrid>
+                          <RangeCalendar.YearPickerGridBody>
+                            {({ year }) => (
+                              <RangeCalendar.YearPickerCell year={year} />
+                            )}
+                          </RangeCalendar.YearPickerGridBody>
+                        </RangeCalendar.YearPickerGrid>
+                      </RangeCalendar>
                     </div>
                     <Button
-                      color="secondary"
+                      variant="secondary"
                       isDisabled={!value}
                       onPress={async () => {
+                        if (!value) return;
                         await create({
                           startTime: DateTime.utc(
-                            value!.start.year,
-                            value!.start.month,
-                            value!.start.day,
+                            value.start.year,
+                            value.start.month,
+                            value.start.day,
                           ).toMillis(),
                           endTime: DateTime.utc(
-                            value!.end.year,
-                            value!.end.month,
-                            value!.end.day,
+                            value.end.year,
+                            value.end.month,
+                            value.end.day,
                           ).toMillis(),
                         });
-                        onClose();
+                        disclosure.close();
                         setValue(null);
                       }}
                     >
                       Register sick leave
                     </Button>
-                  </ModalBody>
-                </>
-              )}
-            </ModalContent>
+                  </Modal.Body>
+                </Modal.Dialog>
+              </Modal.Container>
+            </Modal.Backdrop>
           </Modal>
         </div>
       </div>

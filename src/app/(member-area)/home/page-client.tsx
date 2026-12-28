@@ -38,26 +38,36 @@ export default function PageClient() {
                   key={activeWorkout._id}
                   className="flex flex-col items-center gap-1"
                 >
-                  <Badge
-                    classNames={{
-                      badge:
-                        "bg-linear-to-tr from-orange-400 via-pink-500 to-blue-500 text-white",
-                    }}
-                    content="live"
-                    size="sm"
-                  >
+                  <Badge.Anchor>
                     <div className="inline-block rounded-full bg-linear-to-tr from-orange-400 via-pink-500 to-blue-500 p-[3px]">
                       <div className="bg-background rounded-full p-[3px]">
                         <Avatar
                           className="h-[72px] w-[72px]"
                           size="lg"
                           color="danger"
-                          radius="full"
-                          src={user.imageURL}
-                        />
+                        >
+                          <Avatar.Image
+                            src={user.imageURL}
+                            alt={user.username}
+                          />
+                          <Avatar.Fallback>
+                            {user.name
+                              .split(/\s+/)
+                              .slice(0, 2)
+                              .map((part) => part[0])
+                              .join("")
+                              .toUpperCase()}
+                          </Avatar.Fallback>
+                        </Avatar>
                       </div>
                     </div>
-                  </Badge>
+                    <Badge
+                      size="sm"
+                      className="bg-linear-to-tr from-orange-400 via-pink-500 to-blue-500 text-white"
+                    >
+                      <Badge.Label>live</Badge.Label>
+                    </Badge>
+                  </Badge.Anchor>
                   <span className="w-24 overflow-hidden text-center text-xs text-nowrap text-ellipsis">
                     {user.username}
                   </span>
