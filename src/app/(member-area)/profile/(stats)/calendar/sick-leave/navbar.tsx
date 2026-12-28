@@ -7,7 +7,7 @@ import { Button, Modal, RangeCalendar, useOverlayState } from "@heroui/react";
 import { fromAbsolute } from "@internationalized/date";
 import type { DateValue } from "@react-types/datepicker";
 import { useMutation } from "convex/react";
-import { ClipboardPlus } from "lucide-react";
+import { ClipboardPlus, X } from "lucide-react";
 import { DateTime } from "luxon";
 import { useState, type ComponentProps } from "react";
 
@@ -55,6 +55,11 @@ export default function Navbar() {
             <Modal.Backdrop>
               <Modal.Container placement="center">
                 <Modal.Dialog>
+                  <Modal.CloseTrigger aria-label="Close dialog">
+                    {/* size prop is dead: CloseButton CSS forces svg to
+                        size-4 (16px), matching the v2 bare X. */}
+                    <X />
+                  </Modal.CloseTrigger>
                   <Modal.Header>
                     <Modal.Heading>Add a new sick leave entry</Modal.Heading>
                   </Modal.Header>

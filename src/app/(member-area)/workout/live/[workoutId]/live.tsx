@@ -422,10 +422,15 @@ function ExerciseSet({
                     {
                       type: "w-10 px-2",
                       previous: "px-2",
-                      weight: "w-20 px-2",
-                      reps: "w-20 px-2",
+                      // w-24 + px-2 cells: 96 - 16 - 24 (input px-3) =
+                      // ~56px of text space. With w-20/px-4 cells it was
+                      // ~24px, clipping two-digit values ("80"→"8").
+                      weight: "w-24 px-2",
+                      reps: "w-24 px-2",
                       done: "w-10 px-2",
-                    }[column.key] + " rounded-s-none rounded-e-none"
+                    }[column.key] +
+                    // v2 header: transparent, muted, bottom border only.
+                    " border-separator text-foreground/70 rounded-s-none rounded-e-none border-b bg-transparent"
                   }
                 >
                   {column.label}
@@ -438,11 +443,15 @@ function ExerciseSet({
                   key={item.index}
                   id={item.index}
                   className={cn({
+                    // v2 zebra striping on odd rows (cells are
+                    // transparent in the secondary variant, so the row
+                    // background shows through).
+                    "bg-default/40": item.index % 2 === 1 && !item.set.done,
                     "bg-success-soft": item.set.done,
                   })}
                 >
                   {columns.map((column) => (
-                    <Table.Cell key={column.key}>
+                    <Table.Cell key={column.key} className="px-2">
                       {renderCell(item, column.key as SetRowColumnKey)}
                     </Table.Cell>
                   ))}

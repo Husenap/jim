@@ -150,7 +150,10 @@ function ExerciseSet({
                       weight_reps: "px-2",
                       reps: "px-2",
                       padding: "w-10 px-2",
-                    }[column.key] + " rounded-s-none rounded-e-none"
+                    }[column.key] +
+                    // v2 header: transparent with a bottom border only
+                    // (isStriped zebra restored on rows below).
+                    " border-separator rounded-s-none rounded-e-none border-b bg-transparent"
                   }
                 >
                   {column.label}
@@ -159,7 +162,11 @@ function ExerciseSet({
             </Table.Header>
             <Table.Body items={rows}>
               {(item) => (
-                <Table.Row key={item.index} id={item.index}>
+                <Table.Row
+                  key={item.index}
+                  id={item.index}
+                  className={item.index % 2 === 1 ? "bg-default/40" : undefined}
+                >
                   {columns.map((column) => (
                     <Table.Cell key={column.key}>
                       {renderCell(

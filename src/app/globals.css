@@ -16,6 +16,23 @@
   .avatar {
     --avatar-radius: 9999px;
   }
+
+  /*
+   * v3 forces button icons to 16-20px (`size-4`/`size-5` svg rules in
+   * button.css), shrinking the 24px lucide default v2 rendered inside
+   * icon-only buttons (and overriding explicit `size` props, since CSS
+   * beats the width/height attributes). Restore the v2 24px icon size
+   * for icon-only buttons; non-icon-only buttons keep the v3 sizes,
+   * which match the explicit `size={16|20}` props used there.
+   * Side effect: the four icon-only `<Ellipsis size={20} />` sites
+   * render 24px instead of v2's 20px — acceptable, still fits the
+   * 36-40px icon-only square.
+   */
+  .button--icon-only
+    svg:not([data-slot="spinner"] svg, [data-slot="link-icon"] svg) {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
 }
 
 @plugin "@tailwindcss/typography";

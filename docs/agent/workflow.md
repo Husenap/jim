@@ -32,6 +32,17 @@ change, in order.
    (`POST .../issues/{index}/assets` — multipart field named
    `attachment`, see `docs/agent/forgejo.md`) so they persist after
    the branch is deleted — don't embed relative repo paths, which 404. Screenshots are not committed to the repo.
+   Layout: one table per surface, two columns × two rows — light
+   before/after on the first row, dark before/after on the second —
+   so each theme is compared side by side. Every screenshot in a
+   table must use the same viewport, resolution, and device scale
+   factor (e.g. 390×844 for mobile), so before and after are the
+   same size. Every `<img>` pins only `width` (e.g.
+   `<img src="..." width="340" alt="...">`, matching PR #231) and
+   never `height`: pinning both distorts the aspect ratio in
+   Forgejo's rendering, so the browser stretches the images
+   vertically. Same resolution is what keeps before and after
+   matching, not pinned heights.
    Whenever the change (or its fixes) moves after the PR is opened,
    re-capture the "after" screenshots and update the PR body to the
    latest version — a PR must never show stale after-screenshots
