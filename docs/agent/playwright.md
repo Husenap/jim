@@ -30,28 +30,29 @@ running server locally) and uses the system Google Chrome
 (`.env.local`). There is no CI yet; a full run takes several minutes.
 
 Staging runs use the `staging-*` project mirrors, which run the same
-specs against the deployed non-production app at
-`https://jim-dev.husseintaher.eu` (override with
-`E2E_STAGING_BASE_URL`). Set `E2E_STAGING=1` (as `test:e2e:staging`
-does) to skip starting a local dev server and point the shared
-`setup` project at staging; `--project=staging-*` alone also selects
-the mirrors but leaves an unused local dev server running. This
-assumes staging shares the same Clerk/Convex instance as local dev,
-so the per-test Convex resets still wipe the data the tests create;
-if staging ever gets its own backend, the purge/reset helpers and
-the Clerk keys need staging-specific values.
+specs against the deployed non-production app (default URL and
+`E2E_STAGING_BASE_URL` override live in `playwright.config.ts`). Set
+`E2E_STAGING=1` (as `test:e2e:staging` does) to skip starting a local
+dev server and point the shared `setup` project at staging;
+`--project=staging-*` alone also selects the mirrors but leaves an
+unused local dev server running. This assumes staging shares the same
+Clerk/Convex instance as local dev, so the per-test Convex resets
+still wipe the data the tests create; if staging ever gets its own
+backend, the purge/reset helpers and the Clerk keys need
+staging-specific values.
 
-Projects (all `workers: 1`, serial — they share one Clerk/Convex
-instance):
-
-| Project                   | Covers                                                                                                                                                                                                                             |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `setup` / `teardown`      | Ensure throwaway users exist; wipe their Convex data afterwards (accounts kept).                                                                                                                                                   |
-| `unauthenticated`         | `unauthenticated.spec.ts` — one flow: welcome, 404, protected-route redirects.                                                                                                                                                     |
-| `authenticated-owner`     | `signed-in.spec.ts`, `publish-social.spec.ts` (finish + post detail), `feed.spec.ts`, `exercise-library.spec.ts`, `routine-flow.spec.ts`, `live-workout.spec.ts`, `stats-with-data.spec.ts`, `measures-bodyweight-dedupe.spec.ts`. |
-| `authenticated-spectator` | `signed-in.spec.ts` (as spectator), `spectator-flow.spec.ts` (search, profile, follow, settings/theme, sign-out).                                                                                                                  |
-| `live`                    | `live.spec.ts` — one flow of three two-context realtime scenarios.                                                                                                                                                                 |
-| `staging-*`               | Mirrors of the four projects above (`staging-unauthenticated`, `staging-authenticated-owner`, `staging-authenticated-spectator`, `staging-live`) against the staging URL.                                                          |
+Projects are defined in `playwright.config.ts` (local projects plus
+`staging-*` mirrors of them); read the config for which specs each
+project runs rather than relying on a restated table here. The
+owner/spectator projects (and their mirrors) share the
+`ownerTestMatch`/`spectatorTestMatch` patterns; the other projects use
+literal patterns. All run serially (`workers: 1`) because they share one
+Clerk/Convex instance: `setup` ensures the throwaway users exist and
+`teardown` wipes their Convex data (accounts kept). In flow terms:
+`unauthenticated` covers welcome/404/protected-route redirects, the
+owner projects cover workout/routine/feed/stats flows, the spectator
+projects cover search/profile/follow/settings flows, and `live` covers
+two-context realtime spectating.
 
 **Flow tests, not one test per assertion:** each spec file is a single
 test that signs in once per browser context and groups its scenarios

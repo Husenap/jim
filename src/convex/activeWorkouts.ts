@@ -55,23 +55,26 @@ export const create = mutation({
       }
       // Routines seeded before the routines.create/update checks (or via
       // any other path) may embed foreign/deleted exercises: re-assert
-      // usability and the parallel-array length before snapshotting.
-      if (routine.exercises.length !== (routine.exercisesData?.length ?? 0)) {
-        throw new Error(
-          `exercisesData length (${routine.exercisesData?.length ?? 0}) must match exercises length (${routine.exercises.length})`,
-        );
-      }
+      // usability before snapshotting. `exercisesData` only carries the
+      // superset per exercise, so a missing/shorter array (legacy rows)
+      // just means "no superset" for the missing entries — pad it instead
+      // of refusing to start; a longer array's extra entries have no
+      // exercise to attach to and are truncated. The stored routine is
+      // left untouched.
       for (const exerciseId of routine.exercises) {
         await assertExerciseUsable(ctx, user._id, exerciseId);
       }
       title = routine.name;
+      const exercisesData = routine.exercises.map(
+        (_, i) => routine.exercisesData?.[i] ?? {},
+      );
       // Sequential: a routine may list the same exercise twice, and
       // concurrent createOrTake calls would both read the same refCount.
       exercises = [];
       for (const [i, re] of routine.exercises.entries()) {
         exercises.push({
           exercise: await createOrTake(ctx, re),
-          superset: routine.exercisesData?.[i].superset,
+          superset: exercisesData[i].superset,
         });
       }
     }

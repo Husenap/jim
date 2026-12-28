@@ -950,7 +950,59 @@ test("activeWorkouts.create rejects a legacy routine embedding another user's ex
   expect(await collect(t, "activeWorkouts")).toHaveLength(0);
 });
 
-test("activeWorkouts.create rejects a routine with mismatched exercisesData length", async () => {
+test("activeWorkouts.create starts a legacy routine with shorter exercisesData, padding missing entries", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const squat = await seedExercise(t, { name: "Squat" });
+  // Seeded directly, bypassing routines.create: exercisesData is shorter
+  // than exercises, as in routines saved before the parallel array was
+  // enforced. The missing entry means no superset, not a start failure.
+  const routineId = await seedRoutine(t, {
+    ownerId: aliceId,
+    exercises: [bench, squat],
+    exercisesData: [{ superset: 0 }],
+  });
+
+  const workoutId = await asUser(t, "clerk-alice").mutation(
+    api.activeWorkouts.create,
+    { id: routineId },
+  );
+  const workout = await getDoc(t, "activeWorkouts", workoutId);
+
+  expect(workout?.exercises).toHaveLength(2);
+  expect(workout?.exercises[0]?.superset).toBe(0);
+  expect(workout?.exercises[1]?.superset).toBeUndefined();
+  // Starting must not rewrite the stored routine.
+  expect((await getDoc(t, "routines", routineId))?.exercisesData).toEqual([
+    { superset: 0 },
+  ]);
+});
+
+test("activeWorkouts.create starts a legacy routine with no exercisesData", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const routineId = await seedRoutine(t, {
+    ownerId: aliceId,
+    exercises: [bench],
+  });
+
+  const workoutId = await asUser(t, "clerk-alice").mutation(
+    api.activeWorkouts.create,
+    { id: routineId },
+  );
+  const workout = await getDoc(t, "activeWorkouts", workoutId);
+
+  expect(workout?.exercises).toHaveLength(1);
+  expect(workout?.exercises[0]?.superset).toBeUndefined();
+  // Starting must not rewrite the stored routine.
+  expect(
+    (await getDoc(t, "routines", routineId))?.exercisesData,
+  ).toBeUndefined();
+});
+
+test("activeWorkouts.create starts a legacy routine with empty exercisesData", async () => {
   const t = convexTest(schema, modules);
   const aliceId = await seedUser(t, { externalId: "clerk-alice" });
   const bench = await seedExercise(t, { name: "Bench Press" });
@@ -960,12 +1012,42 @@ test("activeWorkouts.create rejects a routine with mismatched exercisesData leng
     exercisesData: [],
   });
 
-  await expect(
-    asUser(t, "clerk-alice").mutation(api.activeWorkouts.create, {
-      id: routineId,
-    }),
-  ).rejects.toThrow(/exercisesData/);
-  expect(await collect(t, "activeWorkouts")).toHaveLength(0);
+  const workoutId = await asUser(t, "clerk-alice").mutation(
+    api.activeWorkouts.create,
+    { id: routineId },
+  );
+  const workout = await getDoc(t, "activeWorkouts", workoutId);
+
+  expect(workout?.exercises).toHaveLength(1);
+  expect(workout?.exercises[0]?.superset).toBeUndefined();
+  expect((await getDoc(t, "routines", routineId))?.exercisesData).toEqual([]);
+});
+
+test("activeWorkouts.create truncates a longer exercisesData instead of failing", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  // A longer array should not occur (routines.create/update require an
+  // exact match), but if one slips in, entries past the last exercise
+  // have nothing to attach to and are dropped.
+  const routineId = await seedRoutine(t, {
+    ownerId: aliceId,
+    exercises: [bench],
+    exercisesData: [{ superset: 1 }, { superset: 2 }],
+  });
+
+  const workoutId = await asUser(t, "clerk-alice").mutation(
+    api.activeWorkouts.create,
+    { id: routineId },
+  );
+  const workout = await getDoc(t, "activeWorkouts", workoutId);
+
+  expect(workout?.exercises).toHaveLength(1);
+  expect(workout?.exercises[0]?.superset).toBe(1);
+  expect((await getDoc(t, "routines", routineId))?.exercisesData).toEqual([
+    { superset: 1 },
+    { superset: 2 },
+  ]);
 });
 
 test("activeWorkouts.create counts the refCount once per slot when a routine lists an exercise twice", async () => {

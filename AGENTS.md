@@ -22,44 +22,40 @@ discovery mode: everyone).
 
 ```sh
 pnpm install
-pnpm dev      # NODE_OPTIONS='--trace-deprecation' next dev --turbopack
-pnpm build    # next build --turbopack
+pnpm dev
+pnpm build
 pnpm start
 pnpm exec convex dev   # separate process: syncs schema, regenerates _generated
-pnpm typecheck         # tsc --noEmit
-pnpm lint              # eslint . (flat config: eslint.config.mjs)
-pnpm format            # prettier --write .
-pnpm format:check      # prettier --check .
-pnpm verify            # typecheck + lint + format:check + vitest run
+pnpm typecheck
+pnpm lint
+pnpm format
+pnpm format:check
+pnpm verify
 ```
 
-- Scripts: `dev`/`build`/`start`, `typecheck`/`lint`/`format`/`format:check`/`verify`,
-  `test*` (Vitest), `test:e2e*` (Playwright). ESLint is flat config (`eslint.config.mjs`:
-  `eslint-config-next/core-web-vitals` + `typescript` + `eslint-config-prettier`, ESLint 9
-  pinned; ESLint 10 trips peer warnings). The three ignore lists differ
-  (exhaustive): `tsconfig.json` excludes only `node_modules`,
-  `public/sw.js`, and `./src/convex/_generated`; ESLint's `globalIgnores`
-  is `.next/**`, `out/**`, `build/**`, `coverage/**`, `test-results/**`,
-  `playwright-report/**`, `next-env.d.ts`, `src/convex/_generated/**`,
-  and `public/sw.js`; `.prettierignore` is `.next/`, `node_modules/`,
-  `out/`, `build/`, `coverage/`, `test-results/`, `playwright-report/`,
-  `pnpm-lock.yaml`, and `src/convex/_generated/**` (no `next-env.d.ts`
-  or `public/sw.js`).
-- pnpm only, pinned via `"packageManager": "pnpm@11.3.0"` — `npm`/`yarn` break the
-  lockfile. No `engines` pin; the only Node pin is Convex's `"nodeVersion": "22"`.
-  Don't hand-edit `pnpm-lock.yaml` (v9). `pnpm-workspace.yaml` has no `packages:`
-  field (single package, not a workspace); pnpm 11 reads only auth/registry/TLS/proxy
+- Script definitions live in `package.json` (`dev`/`build`/`start`,
+  `typecheck`/`lint`/`format`/`format:check`/`verify`, `test*` (Vitest),
+  `test:e2e*` (Playwright)) — don't restate them here; check there first.
+  The ignore lists for `tsconfig.json`, `eslint.config.mjs`, and
+  `.prettierignore` are likewise each file's own and they differ — edit
+  the file you mean, don't assume the others match. ESLint is pinned to 9
+  (ESLint 10 trips peer warnings).
+- pnpm only — `npm`/`yarn` break the lockfile. Don't hand-edit
+  `pnpm-lock.yaml`. No `engines` pin; the only Node pin is Convex's
+  `nodeVersion`. `pnpm-workspace.yaml` has no `packages:` field (single
+  package, not a workspace); pnpm 11 reads only auth/registry/TLS/proxy
   settings from `.npmrc` (none exists) — hoisting/build approvals live in
   `pnpm-workspace.yaml`. Before touching `package.json`, `pnpm-workspace.yaml`,
   `tsconfig.json`, or `convex.json`, read `docs/agent/toolchain.md`.
-- `tsconfig.json`: strict, `noEmit`, `moduleResolution: "bundler"` (Next 16.5 manages
-  this file and re-adds `esModuleInterop` on build; `@clerk/ui/themes` only resolves
-  under `bundler`), Convex-required `target: ESNext` + `webworker` in `lib`, no
-  `noUncheckedIndexedAccess`; _includes_ `next-env.d.ts` (gitignored, not excluded), excludes
-  only `node_modules`, `public/sw.js`, `src/convex/_generated/**`.
-- `.prettierrc` has only the Tailwind plugin, no options. Verification order: `convex dev`
-  (if backend changed) → `pnpm verify` → `pnpm build`. If `pnpm` aborts on a modules-dir
-  purge prompt in a non-TTY shell (only when `node_modules` settings changed), use `CI=true pnpm …` or the local binaries (`./node_modules/.bin/tsc`, `eslint`, `prettier`).
+- `tsconfig.json` traps: Next manages this file and re-adds
+  `esModuleInterop` on build; `@clerk/ui/themes` only resolves under
+  `moduleResolution: "bundler"`; Convex requires `target: ESNext` and
+  `webworker` in `lib`. `.prettierrc` is Tailwind-plugin only.
+  Verification order: `convex dev` (if backend changed) → `pnpm verify` →
+  `pnpm build`. If `pnpm` aborts on a modules-dir purge prompt in a
+  non-TTY shell (only when `node_modules` settings changed), use
+  `CI=true pnpm …` or the local binaries (`./node_modules/.bin/tsc`,
+  `eslint`, `prettier`).
 
 ## Branching & deployment flow
 
