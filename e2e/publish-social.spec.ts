@@ -162,11 +162,15 @@ test("publish a workout, then post-detail and finish/social flows", async ({
     await page.getByLabel("Title").fill(title);
     const description = page.getByLabel("Description");
     await description.pressSequentially(`@${TEST_USERS.spectator.username}`);
-    // Mention popover lists matching users; pick the spectator.
-    await expect(page.getByText("E2E Spectator").first()).toBeVisible({
-      timeout: 10_000,
-    });
-    await page.getByText("E2E Spectator").first().click();
+    // Mention popover lists matching users; pick this machine's spectator
+    // by exact @username — display names are shared across machines, so
+    // matching on "E2E Spectator" can pick another machine's spectator.
+    await expect(
+      page.getByText(`@${TEST_USERS.spectator.username}`, { exact: true }),
+    ).toBeVisible({ timeout: 10_000 });
+    await page
+      .getByText(`@${TEST_USERS.spectator.username}`, { exact: true })
+      .click();
     await expect(description).toHaveValue(
       new RegExp(`@${TEST_USERS.spectator.username}`),
     );
