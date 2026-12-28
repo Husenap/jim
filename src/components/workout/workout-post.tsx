@@ -21,6 +21,7 @@ import {
   Button,
   Card,
   MenuItem,
+  Pressable,
   Separator,
   useOverlayState,
 } from "@heroui/react";
@@ -88,42 +89,43 @@ export default function WorkoutPost() {
         <WorkoutStats />
       </Card.Header>
       <Separator />
-      <Card.Content
-        className="flex cursor-pointer flex-col gap-4"
-        onClick={() => push(`/post/${workout._id}`)}
-      >
-        <TypographyH2>Workout</TypographyH2>
-        {workout.exercises.slice(0, 3).map((w, i) => (
-          <div key={i} className="flex flex-row items-center gap-2">
-            <Avatar
-              color={
-                w.superset !== undefined
-                  ? GetSupersetColor(w.superset)
-                  : undefined
-              }
-              className={
-                w.superset !== undefined
-                  ? `ring-2 ${supersetRingClasses[GetSupersetColor(w.superset)]}`
-                  : undefined
-              }
-            >
-              {w.exercise.imageURL && (
-                <Avatar.Image src={w.exercise.imageURL} />
-              )}
-              <Avatar.Fallback>
-                <Dumbbell />
-              </Avatar.Fallback>
-            </Avatar>
-            <span className="flex-1">
-              {w.sets.length} sets {w.exercise.name}
-            </span>
+      <Card.Content className="flex flex-col gap-4">
+        <Pressable onPress={() => push(`/post/${workout._id}`)}>
+          <div role="button" className="flex cursor-pointer flex-col gap-4">
+            <TypographyH2>Workout</TypographyH2>
+            {workout.exercises.slice(0, 3).map((w, i) => (
+              <div key={i} className="flex flex-row items-center gap-2">
+                <Avatar
+                  color={
+                    w.superset !== undefined
+                      ? GetSupersetColor(w.superset)
+                      : undefined
+                  }
+                  className={
+                    w.superset !== undefined
+                      ? `ring-2 ${supersetRingClasses[GetSupersetColor(w.superset)]}`
+                      : undefined
+                  }
+                >
+                  {w.exercise.imageURL && (
+                    <Avatar.Image src={w.exercise.imageURL} />
+                  )}
+                  <Avatar.Fallback>
+                    <Dumbbell />
+                  </Avatar.Fallback>
+                </Avatar>
+                <span className="flex-1">
+                  {w.sets.length} sets {w.exercise.name}
+                </span>
+              </div>
+            ))}
+            {workout.exercises.length > 3 && (
+              <div className="text-foreground/60 text-center text-sm">
+                See {workout.exercises.length - 3} more exercises
+              </div>
+            )}
           </div>
-        ))}
-        {workout.exercises.length > 3 && (
-          <div className="text-foreground/60 text-center text-sm">
-            See {workout.exercises.length - 3} more exercises
-          </div>
-        )}
+        </Pressable>
       </Card.Content>
       <Card.Content>
         <WorkoutLikesAndComments />

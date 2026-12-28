@@ -9,6 +9,7 @@ import {
   Avatar,
   Button,
   Drawer,
+  Pressable,
   Skeleton,
   useOverlayState,
 } from "@heroui/react";
@@ -91,10 +92,12 @@ function FollowerDrawer({
 
   return (
     <>
-      <div onClick={disclosure.open}>
-        <TypographyH4>{title}</TypographyH4>
-        <span>{numFollowers}</span>
-      </div>
+      <Pressable onPress={disclosure.open}>
+        <div role="button">
+          <TypographyH4>{title}</TypographyH4>
+          <span>{numFollowers}</span>
+        </div>
+      </Pressable>
       <Drawer state={disclosure}>
         <Drawer.Backdrop>
           <Drawer.Content placement="right">

@@ -13,12 +13,14 @@ its `architecture.md` link list.)
   `https://docs.convex.dev/llms.txt` (index linking Markdown twins). Its guidance
   recommends `returns:` validators — this repo deliberately omits them (see
   `src/convex/AGENTS.md`); don't copy that pattern blindly.
-- HeroUI: the installed `@heroui/react` is **v2**. The v2 site
-  (`https://v2.heroui.com/`) has **no** `llms.txt` (404). The `llms.txt` at
-  `https://heroui.com/llms.txt` and `https://heroui.com/react/llms.txt` (plus
-  `llms-full.txt` variants) are **v3 only** — a breaking rewrite. Do not use them
-  for current code; use the v2 docs site directly. Use the v3 `llms.txt` (its
-  `/migration` index) only when upgrading. Upgrade resources (v3):
+- HeroUI: the installed `@heroui/react` is **v3** (see `package.json`). Use the
+  `llms.txt` at `https://heroui.com/llms.txt` and
+  `https://heroui.com/react/llms.txt` (plus `llms-full.txt` variants) for current
+  code — the installed type definitions in
+  `node_modules/@heroui/react/dist/` are ground truth where docs and types
+  disagree. The v2 site (`https://v2.heroui.com/`) has **no** `llms.txt` (404)
+  and is historical reference only. The v3 `llms.txt` `/migration` index covers
+  v2→v3 upgrades. Upgrade resources (v3):
   `https://heroui.com/en/docs/react/getting-started/llms-txt` and
   `https://heroui.com/en/docs/react/getting-started/agent-skills` (agent skill
   install, incl. `.opencode/skills/`).

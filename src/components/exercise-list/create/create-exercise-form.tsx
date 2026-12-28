@@ -195,11 +195,9 @@ export default function CreateExerciseForm({
         name="secondaryMuscleGroups"
         selectionMode="multiple"
         placeholder="Select (optional)"
-        value={[
-          ...secondaryMuscleGroups.difference(
-            new Set(filteredSecondaryMuscleGroups),
-          ),
-        ]}
+        value={[...secondaryMuscleGroups].filter(
+          (group) => !primaryMuscleGroup.has(group),
+        )}
         onChange={handleSelectionChange(
           secondaryMuscleGroups,
           setSecondaryMuscleGroups,

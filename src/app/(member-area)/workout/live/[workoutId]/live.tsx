@@ -26,6 +26,7 @@ import {
   Checkbox,
   cn,
   Modal,
+  Pressable,
   Table,
   Tooltip,
   useOverlayState,
@@ -295,9 +296,9 @@ function ExerciseSet({
         case "previous":
           if (previousSets && item.index < previousSets.length) {
             return (
-              <div
-                className="text-foreground/70 text-nowrap"
-                onClick={
+              <Pressable
+                isDisabled={!isMutable}
+                onPress={
                   isMutable
                     ? () =>
                         updateSet({
@@ -313,8 +314,13 @@ function ExerciseSet({
                     : undefined
                 }
               >
-                {setDetailString(previousSets[item.index])}
-              </div>
+                <div
+                  role={isMutable ? "button" : undefined}
+                  className="text-foreground/70 text-nowrap"
+                >
+                  {setDetailString(previousSets[item.index])}
+                </div>
+              </Pressable>
             );
           } else {
             return <div className="text-foreground/70">-</div>;

@@ -41,12 +41,17 @@ export default function InputField(props: InputFieldProps) {
     ref,
     minRows,
     isReadOnly,
+    isDisabled,
     // Accepted for call-site compatibility; intentionally not forwarded
     // (v3 Input/TextArea do not take it, and it would leak to the DOM).
     autoSelect: _autoSelect,
+    // Kept out of the spread: `type` is meaningless on a <textarea>, and the
+    // Input branch below hardcodes type="search" by design.
+    type: _type,
     ...otherProps
   } = props;
   void _autoSelect;
+  void _type;
 
   const handleValueChange = useCallback(
     (v: string | undefined) => {
@@ -78,6 +83,9 @@ export default function InputField(props: InputFieldProps) {
     setInputValue(v);
   };
 
+  // RAC Input/TextArea take no isDisabled of their own: the labelled path
+  // also passes it to TextField (below), and both branches set the native
+  // `disabled` attribute, which is what disables unlabelled inputs.
   const input = isMultiLine ? (
     <TextArea
       {...otherProps}
@@ -88,6 +96,7 @@ export default function InputField(props: InputFieldProps) {
       onFocus={onFocus}
       onBlur={onBlur}
       readOnly={isReadOnly}
+      disabled={isDisabled}
       rows={minRows ?? 1}
     />
   ) : (
@@ -101,12 +110,13 @@ export default function InputField(props: InputFieldProps) {
       onFocus={onFocus}
       onBlur={onBlur}
       readOnly={isReadOnly}
+      disabled={isDisabled}
     />
   );
 
   if (label) {
     return (
-      <TextField>
+      <TextField isDisabled={isDisabled}>
         <Label>{label}</Label>
         {description ? <Description>{description}</Description> : null}
         {input}

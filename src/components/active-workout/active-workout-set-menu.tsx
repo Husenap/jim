@@ -4,7 +4,7 @@ import DrawerMenu from "@/components/drawer-menu/drawer-menu";
 import DrawerMenuContent from "@/components/drawer-menu/drawer-menu-content";
 import DrawerMenuTrigger from "@/components/drawer-menu/drawer-menu-trigger";
 import { SetType } from "@/convex/schema";
-import { cn, MenuItem } from "@heroui/react";
+import { cn, MenuItem, Pressable } from "@heroui/react";
 import { X } from "lucide-react";
 
 const colorWarmup = "text-[#eeaa00]";
@@ -55,23 +55,25 @@ function SetIndicator({
   onPress?: () => void;
 }) {
   return (
-    <div
-      onClick={onPress}
-      className={cn("-m-3 min-w-6 p-3 text-center text-lg font-bold", {
-        [colorWarmup]: item.set.type === "warmup",
-        [colorDrop]: item.set.type === "drop",
-        [colorFailure]: item.set.type === "failure",
-        "cursor-pointer": isOwner,
-      })}
-    >
-      {item.set.type === "normal"
-        ? rows.reduce(
-            (acc, cur, ind) =>
-              acc + Number(ind <= item.index && cur.set.type !== "warmup"),
-            0,
-          )
-        : item.set.type[0].toUpperCase()}
-    </div>
+    <Pressable onPress={onPress} isDisabled={!onPress}>
+      <div
+        role={onPress ? "button" : undefined}
+        className={cn("-m-3 min-w-6 p-3 text-center text-lg font-bold", {
+          [colorWarmup]: item.set.type === "warmup",
+          [colorDrop]: item.set.type === "drop",
+          [colorFailure]: item.set.type === "failure",
+          "cursor-pointer": isOwner,
+        })}
+      >
+        {item.set.type === "normal"
+          ? rows.reduce(
+              (acc, cur, ind) =>
+                acc + Number(ind <= item.index && cur.set.type !== "warmup"),
+              0,
+            )
+          : item.set.type[0].toUpperCase()}
+      </div>
+    </Pressable>
   );
 }
 

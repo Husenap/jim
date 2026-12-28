@@ -5,9 +5,10 @@ On-demand reference. Read before touching `package.json`, `pnpm-workspace.yaml`,
 and verification order live in the root `AGENTS.md`.
 
 - `pnpm-workspace.yaml`'s `allowBuilds` and `publicHoistPattern` are deliberate
-  — don't drop entries. The hoist pattern exists so `tsc` can resolve
-  `@heroui/react-utils`/`@heroui/use-disclosure`; the file is short, read it
-  before editing rather than relying on a restated copy here.
+  — don't drop entries. The hoist pattern (`*@heroui/*`) hoists the HeroUI v3
+  packages (and their transitive `@heroui/*` deps) to the root `node_modules`
+  so `tsc` can resolve them; the file is short, read it before editing rather
+  than relying on a restated copy here.
 - Dual TypeScript compilers: Convex uses `tsgo` (`"typescriptCompiler": "tsgo"`
   in `convex.json`, supplied by `@typescript/native-preview`, which lives in
   `dependencies`, not `devDependencies`) while Next/`tsc` use classic
