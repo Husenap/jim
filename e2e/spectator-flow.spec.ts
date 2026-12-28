@@ -232,10 +232,11 @@ test("spectator flow: search, profile, follow, settings, sign-out", async ({
       "December",
     ];
     // Calendar buttons are named like
-    // "Today, Friday, 25 December 2026, First available date".
+    // "Today, Friday, December 25, 2026, First available date"
+    // (RAC renders en-US order).
     const todayButton = page
       .getByRole("button", {
-        name: new RegExp(`${today.day} ${MONTHS[today.month]} ${today.year}`),
+        name: new RegExp(`${MONTHS[today.month]} ${today.day}, ${today.year}`),
       })
       .first();
     await todayButton.click();

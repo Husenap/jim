@@ -40,8 +40,13 @@ export default function InputField(props: InputFieldProps) {
     onBlur,
     ref,
     minRows,
+    isReadOnly,
+    // Accepted for call-site compatibility; intentionally not forwarded
+    // (v3 Input/TextArea do not take it, and it would leak to the DOM).
+    autoSelect: _autoSelect,
     ...otherProps
   } = props;
+  void _autoSelect;
 
   const handleValueChange = useCallback(
     (v: string | undefined) => {
@@ -82,6 +87,7 @@ export default function InputField(props: InputFieldProps) {
       onChange={onChangeHandler}
       onFocus={onFocus}
       onBlur={onBlur}
+      readOnly={isReadOnly}
       rows={minRows ?? 1}
     />
   ) : (
@@ -94,6 +100,7 @@ export default function InputField(props: InputFieldProps) {
       onChange={onChangeHandler}
       onFocus={onFocus}
       onBlur={onBlur}
+      readOnly={isReadOnly}
     />
   );
 

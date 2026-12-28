@@ -1,19 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { signInAs } from "./helpers/auth";
 import { TEST_USERS } from "./helpers/env";
-import { selectNative, unique } from "./helpers/ui";
-
-/** Open the exercises drawer from the routine editor. */
-async function openExercisePicker(page: Page) {
-  // Enter via the hub link: routine confirm navigates with
-  // `router.back()`, which needs history to return to.
-  await page.goto("/workout");
-  await page.getByRole("button", { name: "New Routine" }).click();
-  await page.getByRole("button", { name: "Add exercise" }).click();
-  await expect(page.getByPlaceholder("Type to search...")).toBeVisible({
-    timeout: 10_000,
-  });
-}
+import { openExercisePicker, selectNative, unique } from "./helpers/ui";
 
 /**
  * Set a filter Select via its hidden native `<select>` (the popover
@@ -95,7 +83,12 @@ test("exercise library filters and custom-exercise visibility", async ({
     try {
       await signInAs(owner, TEST_USERS.owner);
       await openExercisePicker(owner);
-      await owner.getByRole("button", { name: "Create", exact: true }).click();
+      // `.last()`: PageContainer mounts the navbar twice (invisible
+      // placeholder + fixed); see docs/agent/playwright.md.
+      await owner
+        .getByRole("button", { name: "Create", exact: true })
+        .last()
+        .click();
       await expect(owner.getByText("Create Exercise")).toBeVisible({
         timeout: 10_000,
       });

@@ -59,6 +59,14 @@ export default function Navbar() {
                       <RangeCalendar
                         aria-label="Sick leave range"
                         firstDayOfWeek="mon"
+                        // Open on today, not on minValue (the earliest
+                        // measurement date, which can be years back).
+                        defaultFocusedValue={
+                          fromAbsolute(
+                            now,
+                            "utc",
+                          ) as unknown as RangeCalendarDate
+                        }
                         value={value as unknown as RangeCalendarValue}
                         onChange={(v) =>
                           setValue(

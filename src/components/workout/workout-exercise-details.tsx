@@ -139,8 +139,12 @@ function ExerciseSet({
         <Table.ScrollContainer>
           <Table.Content aria-label="Sets">
             <Table.Header>
-              {columns.map((column) => (
-                <Table.Column key={column.key} id={column.key}>
+              {columns.map((column, index) => (
+                <Table.Column
+                  key={column.key}
+                  id={column.key}
+                  isRowHeader={index === 0}
+                >
                   {column.label}
                 </Table.Column>
               ))}

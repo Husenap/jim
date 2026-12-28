@@ -2,25 +2,16 @@ import { expect, test, type Page } from "@playwright/test";
 import { signInAs } from "./helpers/auth";
 import { TEST_USERS } from "./helpers/env";
 import {
+  addExerciseFromEditor,
   discardFromBanner,
+  openCreateRoutine,
   openExerciseMenu,
+  openExercisePicker,
   pairSuperset,
   selectNative,
   setTable,
   unique,
 } from "./helpers/ui";
-
-/** Open the exercises drawer from the routine editor. */
-async function openExercisePicker(page: Page) {
-  // Enter via the hub link: routine confirm navigates with
-  // `router.back()`, which needs history to return to.
-  await page.goto("/workout");
-  await page.getByRole("button", { name: "New Routine" }).click();
-  await page.getByRole("button", { name: "Add exercise" }).click();
-  await expect(page.getByPlaceholder("Type to search...")).toBeVisible({
-    timeout: 10_000,
-  });
-}
 
 /** Pick the first exercise whose name matches (duplicate seed names exist). */
 async function pickExercise(page: Page, name: string) {
@@ -46,12 +37,22 @@ test("routine flow: validation, CRUD, start, supersets, custom exercise", async 
   await signInAs(page, TEST_USERS.owner);
 
   await test.step("validation blocks empty title and empty exercise list", async () => {
-    await page.goto("/workout");
-    await page.getByRole("button", { name: "New Routine" }).click();
-    await page
+    await openCreateRoutine(page);
+    // First click can land before hydration wires onPress; retry once.
+    const create = page
       .getByRole("button", { name: "Create", exact: true })
-      .last()
-      .click();
+      .last();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await create.click();
+      try {
+        await expect(page.getByText("Your routine needs a title.")).toBeVisible(
+          { timeout: 5_000 },
+        );
+        break;
+      } catch {
+        // Not hydrated yet; click again.
+      }
+    }
     await expect(page.getByText("Your routine needs a title.")).toBeVisible();
 
     await page.getByPlaceholder("Routine title").fill(unique("E2E Routine"));
@@ -131,10 +132,7 @@ test("routine flow: validation, CRUD, start, supersets, custom exercise", async 
     await openExercisePicker(page);
     await pickExercise(page, "Bench Press (Barbell)");
     // Add a second exercise from the same editor.
-    await page.getByRole("button", { name: "Add exercise" }).last().click();
-    await expect(page.getByPlaceholder("Type to search...")).toBeVisible({
-      timeout: 10_000,
-    });
+    await addExerciseFromEditor(page);
     await pickExercise(page, "Deadlift (Barbell)");
 
     await page.getByPlaceholder("Routine title").fill(name);
@@ -177,10 +175,7 @@ test("routine flow: validation, CRUD, start, supersets, custom exercise", async 
 
     await openExercisePicker(page);
     await pickExercise(page, "Bench Press (Barbell)");
-    await page.getByRole("button", { name: "Add exercise" }).last().click();
-    await expect(page.getByPlaceholder("Type to search...")).toBeVisible({
-      timeout: 10_000,
-    });
+    await addExerciseFromEditor(page);
     await pickExercise(page, "Deadlift (Barbell)");
 
     await pairSuperset(
@@ -219,7 +214,11 @@ test("routine flow: validation, CRUD, start, supersets, custom exercise", async 
   await test.step("create a custom exercise and see it under Custom exercises", async () => {
     const name = unique("E2E Curl");
     await openExercisePicker(page);
-    await page.getByRole("button", { name: "Create", exact: true }).click();
+    // `.last()`: the routine navbar also has a "Create" button.
+    await page
+      .getByRole("button", { name: "Create", exact: true })
+      .last()
+      .click();
 
     await expect(page.getByText("Create Exercise")).toBeVisible({
       timeout: 10_000,

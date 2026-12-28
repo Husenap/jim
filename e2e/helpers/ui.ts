@@ -25,9 +25,9 @@ export async function selectNative(
   const select = page.locator(`select[name="${name}"]`);
   await expect(select).toHaveCount(1, { timeout: 10_000 });
   await select.selectOption(value);
-  await expect(
-    page.getByRole("button", { name: new RegExp(value, "i") }),
-  ).toBeVisible({ timeout: 10_000 });
+  // Verify on the native select itself: a button-name check matches
+  // unrelated exercise-list buttons behind the drawer.
+  await expect(select).toHaveValue(value, { timeout: 10_000 });
 }
 
 /**
@@ -114,16 +114,17 @@ export async function toggleSetDone(
 ): Promise<void> {
   const table = setTable(page, exerciseName);
   const row = setRow(table, rowIndex);
+  // HeroUI v3 Checkbox renders a visually-hidden 1x1px <input> (role
+  // "checkbox") inside the wrapping <label>; the visible Control is a
+  // sibling. Playwright never considers the input actionable, so click
+  // the label instead — label activation toggles the input natively.
   const checkbox = row.getByRole("checkbox");
-  await expect(checkbox).toBeVisible({ timeout: 10_000 });
-  const isChecked = await checkbox
-    .evaluate((el) => el.classList.contains("data-[selected=true]"))
-    .catch(() => false);
-  // HeroUI Checkbox exposes `aria-checked`; fall back to that.
-  const checked =
-    (await checkbox.getAttribute("aria-checked")) === "true" || isChecked;
+  await expect(checkbox).toBeAttached({ timeout: 10_000 });
+  const checked = await checkbox.evaluate(
+    (el) => (el as HTMLInputElement).checked,
+  );
   if (checked !== done) {
-    await checkbox.click();
+    await checkbox.locator("xpath=ancestor::label[1]").click();
   }
 }
 
@@ -220,10 +221,12 @@ export async function openExerciseMenu(
           .getByText(exerciseName, { exact: true })
           .locator("xpath=ancestor::div[1]//button")
           .last()
-      : page
+      : // Menu trigger is the last button in the card (after the
+        // Move up/down buttons).
+        page
           .getByRole("heading", { name: exerciseName, exact: true })
           .locator("xpath=ancestor::div[3]//button")
-          .first();
+          .last();
   await expect(trigger).toBeVisible({ timeout: 20_000 });
   await trigger.click();
   await expect(page.getByRole("menu", { name: "Exercise Menu" })).toBeVisible({
@@ -440,4 +443,80 @@ export async function discardWorkout(page: Page): Promise<void> {
   await expect(page.getByText("Workout is finished!")).toBeVisible({
     timeout: 20_000,
   });
+}
+
+/**
+ * Click a drawer trigger and wait for the exercise picker. The first
+ * click after client-side navigation can land before hydration wires
+ * `onPress`, and drawer opening can lag on a cold dev server, so retry
+ * once — but only after a grace poll confirms the picker is still
+ * closed, which shrinks (but cannot fully eliminate) the window in
+ * which a second click would toggle an already-open drawer shut.
+ */
+export async function openExerciseDrawer(
+  page: Page,
+  trigger: Locator,
+): Promise<void> {
+  await expect(trigger).toBeVisible({ timeout: 10_000 });
+  const search = page.getByPlaceholder("Type to search...").last();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await trigger.click();
+    try {
+      await expect(search).toBeVisible({ timeout: 5_000 });
+      return;
+    } catch {
+      // Picker may have opened just after the wait expired; give it a
+      // grace poll before deciding to click again.
+      try {
+        await expect(search).toBeVisible({ timeout: 1_500 });
+        return;
+      } catch {
+        // Still closed; click again.
+      }
+    }
+  }
+  await expect(search).toBeVisible({ timeout: 10_000 });
+}
+
+/** Navigate from the workout hub to the routine editor. */
+export async function openCreateRoutine(page: Page): Promise<void> {
+  await page.goto("/workout");
+  // The first click can land before hydration wires `onPress`; retry
+  // once if the navigation has not happened.
+  const newRoutine = page.getByRole("button", { name: "New Routine" });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await newRoutine.click();
+    try {
+      await expect(page).toHaveURL(/\/workout\/create-routine$/, {
+        timeout: 5_000,
+      });
+      return;
+    } catch {
+      // A first click may have navigated just as the poll expired;
+      // only click again if still on the hub.
+      if (page.url().endsWith("/workout/create-routine")) return;
+    }
+  }
+  await expect(page).toHaveURL(/\/workout\/create-routine$/, {
+    timeout: 10_000,
+  });
+}
+
+/** Open the exercises drawer from the routine editor (via the hub). */
+export async function openExercisePicker(page: Page): Promise<void> {
+  // Enter via the hub link: routine confirm navigates with
+  // `router.back()`, which needs history to return to.
+  await openCreateRoutine(page);
+  await openExerciseDrawer(
+    page,
+    page.getByRole("button", { name: "Add exercise" }),
+  );
+}
+
+/** Add another exercise from an editor that already lists one. */
+export async function addExerciseFromEditor(page: Page): Promise<void> {
+  await openExerciseDrawer(
+    page,
+    page.getByRole("button", { name: "Add exercise" }).last(),
+  );
 }

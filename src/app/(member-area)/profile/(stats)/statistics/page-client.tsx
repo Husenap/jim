@@ -259,43 +259,52 @@ export default function PageClient() {
               </div>
             </div>
 
-            <Table aria-label="Sets per muscle">
-              <Table.Header>
-                <Table.Column id="muscle">Muscle</Table.Column>
-                <Table.Column id="sets" className="text-right">
-                  Sets
-                </Table.Column>
-              </Table.Header>
-              <Table.Body
-                items={[
-                  {
-                    id: "__total",
-                    muscle: "Total",
-                    sets:
-                      Math.round(
-                        10.0 *
-                          _(setsPerMuscle)
-                            .values()
-                            .reduce((a, b) => a + b, 0),
-                      ) / 10.0,
-                  },
-                  ..._.chain(tableRows)
-                    .sortBy((a) => -(setsPerMuscle[a] ?? 0))
-                    .map((mg) => ({
-                      id: mg,
-                      muscle: mg[0].toUpperCase() + mg.slice(1),
-                      sets: Math.round(10.0 * (setsPerMuscle[mg] ?? 0)) / 10.0,
-                    }))
-                    .value(),
-                ]}
-              >
-                {(row) => (
-                  <Table.Row key={row.id} id={row.id}>
-                    <Table.Cell>{row.muscle}</Table.Cell>
-                    <Table.Cell className="text-right">{row.sets}</Table.Cell>
-                  </Table.Row>
-                )}
-              </Table.Body>
+            <Table>
+              <Table.ScrollContainer>
+                <Table.Content aria-label="Sets per muscle">
+                  <Table.Header>
+                    <Table.Column id="muscle" isRowHeader>
+                      Muscle
+                    </Table.Column>
+                    <Table.Column id="sets" className="text-right">
+                      Sets
+                    </Table.Column>
+                  </Table.Header>
+                  <Table.Body
+                    items={[
+                      {
+                        id: "__total",
+                        muscle: "Total",
+                        sets:
+                          Math.round(
+                            10.0 *
+                              _(setsPerMuscle)
+                                .values()
+                                .reduce((a, b) => a + b, 0),
+                          ) / 10.0,
+                      },
+                      ..._.chain(tableRows)
+                        .sortBy((a) => -(setsPerMuscle[a] ?? 0))
+                        .map((mg) => ({
+                          id: mg,
+                          muscle: mg[0].toUpperCase() + mg.slice(1),
+                          sets:
+                            Math.round(10.0 * (setsPerMuscle[mg] ?? 0)) / 10.0,
+                        }))
+                        .value(),
+                    ]}
+                  >
+                    {(row) => (
+                      <Table.Row key={row.id} id={row.id}>
+                        <Table.Cell>{row.muscle}</Table.Cell>
+                        <Table.Cell className="text-right">
+                          {row.sets}
+                        </Table.Cell>
+                      </Table.Row>
+                    )}
+                  </Table.Body>
+                </Table.Content>
+              </Table.ScrollContainer>
             </Table>
           </>
         )}

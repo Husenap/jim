@@ -122,6 +122,7 @@ export default function ActiveWorkoutSetMenu({
               </MenuItem>
             ))}
             <MenuItem
+              key="delete"
               id="delete"
               variant="danger"
               className="text-danger"

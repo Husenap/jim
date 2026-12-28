@@ -70,6 +70,7 @@ export default function WorkoutPost() {
               </DrawerMenuTrigger>
               <DrawerMenuContent ariaLabel="Workout Menu">
                 <MenuItem
+                  key="delete"
                   id="delete"
                   variant="danger"
                   className="text-danger"

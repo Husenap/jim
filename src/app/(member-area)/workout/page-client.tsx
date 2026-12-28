@@ -143,6 +143,7 @@ function RoutineMenu({ id }: { id: Id<"routines"> }) {
         </DrawerMenuTrigger>
         <DrawerMenuContent ariaLabel="Routine Menu">
           <MenuItem
+            key="share"
             id="share"
             className="under-construction"
             textValue="Share routine"
@@ -151,6 +152,7 @@ function RoutineMenu({ id }: { id: Id<"routines"> }) {
             Share routine
           </MenuItem>
           <MenuItem
+            key="duplicate"
             id="duplicate"
             className="under-construction"
             textValue="Duplicate routine"
@@ -159,6 +161,7 @@ function RoutineMenu({ id }: { id: Id<"routines"> }) {
             Duplicate routine
           </MenuItem>
           <MenuItem
+            key="edit"
             id="edit"
             textValue="Edit routine"
             onAction={() => {
@@ -169,6 +172,7 @@ function RoutineMenu({ id }: { id: Id<"routines"> }) {
             Edit routine
           </MenuItem>
           <MenuItem
+            key="delete"
             id="delete"
             variant="danger"
             className="text-danger"

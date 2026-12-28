@@ -83,6 +83,7 @@ export default function RoutineExerciseMenu({
         </DrawerMenuTrigger>
         <DrawerMenuContent ariaLabel="Exercise Menu">
           <MenuItem
+            key="replace"
             id="replace"
             textValue="Replace Exercise"
             onAction={replaceDisclosure.open}
@@ -92,6 +93,7 @@ export default function RoutineExerciseMenu({
           </MenuItem>
           {exercise.superset !== undefined ? (
             <MenuItem
+              key="remove-superset"
               id="remove-superset"
               textValue="Remove from Superset"
               onAction={() => {
@@ -103,6 +105,7 @@ export default function RoutineExerciseMenu({
             </MenuItem>
           ) : (
             <MenuItem
+              key="add-superset"
               id="add-superset"
               textValue="Add to Superset"
               onAction={supersetDisclosure.open}
@@ -112,6 +115,7 @@ export default function RoutineExerciseMenu({
             </MenuItem>
           )}
           <MenuItem
+            key="delete"
             id="delete"
             variant="danger"
             className="text-danger"

@@ -5,7 +5,7 @@ import {
   MuscleGroup,
   MuscleGroupValidator,
 } from "@/convex/schema";
-import { Input, Label, ListBox, Select } from "@heroui/react";
+import { InputGroup, Label, ListBox, Select } from "@heroui/react";
 import { Search } from "lucide-react";
 
 export default function ExercisesFilter() {
@@ -20,16 +20,19 @@ export default function ExercisesFilter() {
 
   return (
     <div className="flex flex-col gap-2 py-3">
-      <Input
-        aria-label="Search exercises"
-        placeholder="Type to search..."
-        type="search"
-        autoComplete="off"
-        onChange={(e) => setSearch(e.currentTarget.value)}
-        value={search}
-      >
-        <Search size={18} />
-      </Input>
+      <InputGroup>
+        <InputGroup.Prefix>
+          <Search size={18} />
+        </InputGroup.Prefix>
+        <InputGroup.Input
+          aria-label="Search exercises"
+          placeholder="Type to search..."
+          type="search"
+          autoComplete="off"
+          onChange={(e) => setSearch(e.currentTarget.value)}
+          value={search}
+        />
+      </InputGroup>
       <div className="grid grid-cols-2 gap-2">
         <Select
           aria-label="Equipment"

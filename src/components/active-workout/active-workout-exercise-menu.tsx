@@ -51,6 +51,7 @@ export default function ExerciseMenu({
         </DrawerMenuTrigger>
         <DrawerMenuContent ariaLabel="Exercise Menu">
           <MenuItem
+            key="reorder"
             id="reorder"
             textValue="Reorder Exercises"
             className="under-construction"
@@ -59,6 +60,7 @@ export default function ExerciseMenu({
             Reorder Exercises
           </MenuItem>
           <MenuItem
+            key="replace"
             id="replace"
             textValue="Replace Exercise"
             onAction={exercisesDrawerDisclosure.open}
@@ -68,6 +70,7 @@ export default function ExerciseMenu({
           </MenuItem>
           {isBodyweightExercise(exercise.exercise.exerciseType) && (
             <MenuItem
+              key="update-bodyweight"
               id="update-bodyweight"
               textValue="Update Bodyweight"
               onAction={bodyweightDisclosure.open}
@@ -78,6 +81,7 @@ export default function ExerciseMenu({
           )}
           {exercise.superset !== undefined ? (
             <MenuItem
+              key="remove-superset"
               id="remove-superset"
               textValue="Remove from Superset"
               onAction={() => {
@@ -93,6 +97,7 @@ export default function ExerciseMenu({
             </MenuItem>
           ) : (
             <MenuItem
+              key="add-superset"
               id="add-superset"
               textValue="Add to Superset"
               onAction={supersetDisclosure.open}
@@ -102,6 +107,7 @@ export default function ExerciseMenu({
             </MenuItem>
           )}
           <MenuItem
+            key="delete"
             id="delete"
             variant="danger"
             className="text-danger"
