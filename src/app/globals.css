@@ -18,6 +18,17 @@
   }
 
   /*
+   * v2's default Link color was primary (blue); v3 sets `--link` to
+   * `--foreground`, rendering hyperlinks black/white. Restore the
+   * blue default. Sites that were explicit in v2 keep their color via
+   * a utility (utilities outrank this layer): "N comments" is
+   * `text-foreground`, "Show More" is purple.
+   */
+  .link {
+    color: var(--accent);
+  }
+
+  /*
    * v3 forces button icons to 16-20px (`size-4`/`size-5` svg rules in
    * button.css), shrinking the 24px lucide default v2 rendered inside
    * icon-only buttons (and overriding explicit `size` props, since CSS
@@ -119,10 +130,14 @@
 
 @utility under-construction {
   position: relative;
+  /* Clip the square ::after overlay to the host's border box so its
+     corners don't spill past a rounded host (e.g. the Explore button). */
+  overflow: clip;
   &::after {
     content: "";
     position: absolute;
     inset: 0;
+    border-radius: inherit;
     background: repeating-linear-gradient(
       -45deg,
       rgba(243, 104, 18, 0.05),

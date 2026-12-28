@@ -28,7 +28,10 @@ export default function WorkoutLikesAndComments() {
         </AvatarGroup>
         <span className="text-sm">{workout.likers.length} likes</span>
       </div>
-      <Link className="text-sm" onPress={commentsDisclosure.open}>
+      <Link
+        className="text-foreground text-sm"
+        onPress={commentsDisclosure.open}
+      >
         {workout.comments.length} comments
       </Link>
     </div>
