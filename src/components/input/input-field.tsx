@@ -42,6 +42,7 @@ export default function InputField(props: InputFieldProps) {
     minRows,
     isReadOnly,
     isDisabled,
+    autoComplete,
     // Accepted for call-site compatibility; intentionally not forwarded
     // (v3 Input/TextArea do not take it, and it would leak to the DOM).
     autoSelect: _autoSelect,
@@ -90,7 +91,7 @@ export default function InputField(props: InputFieldProps) {
     <TextArea
       {...otherProps}
       ref={ref as Ref<HTMLTextAreaElement>}
-      autoComplete="off"
+      autoComplete={autoComplete ?? "off"}
       value={inputValue}
       onChange={onChangeHandler}
       onFocus={onFocus}
@@ -104,7 +105,7 @@ export default function InputField(props: InputFieldProps) {
       {...otherProps}
       ref={ref as Ref<HTMLInputElement>}
       type="search"
-      autoComplete="off"
+      autoComplete={autoComplete ?? "off"}
       value={inputValue}
       onChange={onChangeHandler}
       onFocus={onFocus}

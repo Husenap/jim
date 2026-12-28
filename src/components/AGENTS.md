@@ -73,7 +73,7 @@ dates and zones likewise. The local superset-cleanup copy in
   `UseXReturn`) + `<feature>-context.ts` using `createContext` from
   the local `createContext` from `@/components/create-context` (React-native
   replacement for the removed `@heroui/react-utils`) returning a `[Provider, useXContext]` tuple with
-  `strict: true` (except `drawer-menu`, which omits `strict`, so its context hook
+  `strict: true` (except `drawer-menu`, which passes `strict: false` explicitly, so its context hook
   returns `undefined` instead of throwing). Wrappers mount providers per-page,
   never globally. Deviations: `routine/use-routine.ts` owns only `errors`
   (title/exercises state lives in the page); `drawer-menu`'s hook is the only

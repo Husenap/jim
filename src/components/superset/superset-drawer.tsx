@@ -40,6 +40,9 @@ export default function SupersetDrawer({
             key={index}
             id={index}
             textValue={exercise.name}
+            // Tapping the current exercise is a no-op by design: it is
+            // marked with a Check, and the drawer stays open until a
+            // partner exercise is picked (see closeOnSelect above).
             onAction={
               exerciseIndex !== index ? () => onSelect(index) : undefined
             }
