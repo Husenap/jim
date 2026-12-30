@@ -9,6 +9,10 @@ export const addComment = mutation({
     workoutId: v.id("workouts"),
   },
   handler: async (ctx, { text, workoutId }) => {
+    // Pure parameter validation before any DB read (including auth).
+    if (text.trim() === "") {
+      throw new Error("Comment text must not be empty");
+    }
     const user = await getCurrentUserOrThrow(ctx);
     const workout = await ctx.table("workouts").getX(workoutId);
     await ctx.table("comments").insert({

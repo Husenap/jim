@@ -22,7 +22,7 @@ export default function DrawerMenu({
       <Drawer state={context.disclosure}>
         <Drawer.Backdrop>
           <Drawer.Content placement="bottom">
-            <Drawer.Dialog>{content}</Drawer.Dialog>
+            <Drawer.Dialog className="p-0">{content}</Drawer.Dialog>
           </Drawer.Content>
         </Drawer.Backdrop>
       </Drawer>

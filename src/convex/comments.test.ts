@@ -11,6 +11,10 @@ import {
   seedUser,
 } from "./setup.testing";
 
+// Workouts.create rejects startTimes before 2020-01-01 or in the
+// future, so fixtures use a fixed past timestamp.
+const BASE_TIME = Date.UTC(2024, 0, 1, 12);
+
 async function finishWorkout(
   t: ReturnType<typeof convexTest>,
   externalId: string,
@@ -31,8 +35,8 @@ async function finishWorkout(
   await alice.mutation(api.workouts.create, {
     activeWorkoutId,
     title: "Workout",
-    startTime: 1_000,
-    endTime: 2_000,
+    startTime: BASE_TIME,
+    endTime: BASE_TIME + 1_000,
   });
   return (await collect(t, "workouts"))[0]!._id;
 }
@@ -55,6 +59,23 @@ test("comments.addComment stores a trimmed comment by the caller", async () => {
       authorId: aliceId,
     }),
   ]);
+});
+
+test("comments.addComment rejects empty and whitespace-only text", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const workoutId = await finishWorkout(t, "clerk-alice", bench);
+
+  for (const text of ["", "   "]) {
+    await expect(
+      asUser(t, "clerk-alice").mutation(api.comments.addComment, {
+        text,
+        workoutId,
+      }),
+    ).rejects.toThrow(/must not be empty/);
+  }
+  expect(await collect(t, "comments")).toHaveLength(0);
 });
 
 test("comments.addComment throws when unauthenticated", async () => {

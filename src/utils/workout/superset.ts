@@ -1,9 +1,30 @@
-const SupersetColors: Array<
-  "accent" | "default" | "success" | "warning" | "danger"
-> = ["accent", "default", "success", "warning", "danger"];
+export type SupersetColor =
+  | "superset-0"
+  | "superset-1"
+  | "superset-2"
+  | "superset-3"
+  | "superset-4";
+
+/**
+ * Fixed superset hues (blue, violet, green, amber, red) as
+ * `--superset-0..4` tokens in globals.css — never derived from the
+ * theme's --accent/--secondary, so the five stay distinct in every
+ * theme (a green accent or yellow secondary used to collide with
+ * the fixed status colors).
+ */
+const SupersetColors: SupersetColor[] = [
+  "superset-0",
+  "superset-1",
+  "superset-2",
+  "superset-3",
+  "superset-4",
+];
 
 export default function GetSupersetColor(superset: number) {
-  return SupersetColors[superset % SupersetColors.length];
+  return SupersetColors[
+    ((superset % SupersetColors.length) + SupersetColors.length) %
+      SupersetColors.length
+  ];
 }
 
 /**
@@ -11,13 +32,10 @@ export default function GetSupersetColor(superset: number) {
  * the fallback, so superset membership needs an explicit ring color;
  * dynamic `ring-${color}` classes are not statically scannable.
  */
-export const supersetRingClasses: Record<
-  (typeof SupersetColors)[number],
-  string
-> = {
-  accent: "ring-accent",
-  default: "ring-default",
-  success: "ring-success",
-  warning: "ring-warning",
-  danger: "ring-danger",
+export const supersetRingClasses: Record<SupersetColor, string> = {
+  "superset-0": "ring-superset-0",
+  "superset-1": "ring-superset-1",
+  "superset-2": "ring-superset-2",
+  "superset-3": "ring-superset-3",
+  "superset-4": "ring-superset-4",
 };

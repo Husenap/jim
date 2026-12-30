@@ -2,6 +2,7 @@ import ConfirmationDialog from "@/components/confirmation-dialog";
 import DrawerMenu from "@/components/drawer-menu/drawer-menu";
 import DrawerMenuContent from "@/components/drawer-menu/drawer-menu-content";
 import DrawerMenuTrigger from "@/components/drawer-menu/drawer-menu-trigger";
+import ExerciseAvatar from "@/components/exercise-avatar";
 import FullscreenSpinner from "@/components/fullscreen-spinner";
 import { usePostContext } from "@/components/post/post-context";
 import { TypographyH2 } from "@/components/typography";
@@ -17,7 +18,6 @@ import GetSupersetColor, {
   supersetRingClasses,
 } from "@/utils/workout/superset";
 import {
-  Avatar,
   Button,
   Card,
   MenuItem,
@@ -26,7 +26,7 @@ import {
   useOverlayState,
 } from "@heroui/react";
 import { useMutation } from "convex/react";
-import { Dumbbell, Ellipsis, X } from "lucide-react";
+import { Ellipsis, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 export default function WorkoutPost() {
@@ -99,11 +99,13 @@ export default function WorkoutPost() {
       </div>
       <Card.Content className="flex flex-col gap-4">
         <Pressable onPress={() => push(`/post/${workout._id}`)}>
-          <div role="button" className="flex cursor-pointer flex-col gap-4">
+          <div className="flex cursor-pointer flex-col gap-4" role="button">
             <TypographyH2>Workout</TypographyH2>
             {workout.exercises.slice(0, 3).map((w, i) => (
               <div key={i} className="flex flex-row items-center gap-2">
-                <Avatar
+                <ExerciseAvatar
+                  name={w.exercise.name}
+                  imageURL={w.exercise.imageURL}
                   color={
                     w.superset !== undefined
                       ? GetSupersetColor(w.superset)
@@ -114,14 +116,7 @@ export default function WorkoutPost() {
                       ? `ring-2 ${supersetRingClasses[GetSupersetColor(w.superset)]}`
                       : undefined
                   }
-                >
-                  {w.exercise.imageURL && (
-                    <Avatar.Image src={w.exercise.imageURL} />
-                  )}
-                  <Avatar.Fallback>
-                    <Dumbbell />
-                  </Avatar.Fallback>
-                </Avatar>
+                />
                 <span className="flex-1">
                   {w.sets.length} sets {w.exercise.name}
                 </span>

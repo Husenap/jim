@@ -12,6 +12,8 @@ import {
   DateField,
   DatePicker,
   Drawer,
+  FieldError,
+  I18nProvider,
   Input,
   Label,
   ProgressBar,
@@ -43,6 +45,35 @@ import {
 // differ, so cast between them at the picker boundary.
 type DatePickerValue = ComponentProps<typeof DatePicker>["value"];
 type TimeFieldValue = ComponentProps<typeof TimeField>["value"];
+
+// Earliest selectable workout start, mirroring the DatePicker minValue.
+const EARLIEST_START_TIME = Date.UTC(2020, 0, 1);
+
+// Clamp only once the user has finished editing (on blur): clamping in
+// onChange rewrote the controlled value on every keystroke, so typing a
+// year such as 2026 snapped to 2020 as soon as a partial year ("2",
+// "20", "202") fell below the floor. Values already inside
+// [EARLIEST_START_TIME, now] are returned untouched.
+function clampStartTimeValue(
+  value: DateValue | null,
+  now: number,
+): DateValue | null {
+  if (!value) return null;
+  const ms = value.toDate("").getTime();
+  if (ms >= EARLIEST_START_TIME && ms <= now) return value;
+  return fromAbsolute(
+    Math.max(Math.min(ms, now), EARLIEST_START_TIME),
+    // Preserve the value's zone: the initial value is in the local zone,
+    // and re-wrapping as "utc" flipped zones on the first edit, shifting
+    // the displayed day by one whenever the time was near midnight.
+    // ZonedDateTime carries its zone as `timeZone`; fall back to the
+    // local zone (never "utc") for a zoned value missing `timeZone`.
+    // In practice unreachable when seeded with a ZonedDateTime (see
+    // WorkoutForm) — kept as a defensive guard only. Note: a zone-less
+    // value would throw in `toDate("")` above, before this fallback.
+    (value as { timeZone?: string }).timeZone ?? getLocalTimeZone(),
+  );
+}
 
 export default function Navbar() {
   const { activeWorkout, isOwner, loadError } = useActiveWorkoutContext();
@@ -216,8 +247,18 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
     return now;
   }, [finalStartTime, timeDuration, startTime, activeWorkout, now]);
 
+  // Mirror the workouts.create guards so a cleared title or a
+  // 0:00:00 duration disables Save with feedback instead of throwing
+  // silently in the mutation (which left this drawer open).
+  const isTitleInvalid = title.trim() === "";
+  const isDurationInvalid = finalEndTime <= finalStartTime;
+  const isStartTimeInvalid =
+    finalStartTime < EARLIEST_START_TIME || finalStartTime > now;
+  const isSaveDisabled =
+    isTitleInvalid || isDurationInvalid || isStartTimeInvalid;
+
   const onSave = useCallback(async () => {
-    if (activeWorkout) {
+    if (activeWorkout && !isSaveDisabled) {
       await createWorkout({
         activeWorkoutId: activeWorkout._id,
         title,
@@ -233,6 +274,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
     description,
     finalStartTime,
     finalEndTime,
+    isSaveDisabled,
     createWorkout,
     replace,
   ]);
@@ -249,7 +291,11 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
               <BackButton onPress={onClose} />
               <span className="col-span-2 text-center">Save Workout</span>
               <div className="text-right">
-                <Button variant="primary" onPress={onSave}>
+                <Button
+                  variant="primary"
+                  isDisabled={isSaveDisabled}
+                  onPress={onSave}
+                >
                   Save
                 </Button>
               </div>
@@ -263,7 +309,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
           endTime={finalEndTime}
         />
         <Separator />
-        <TextField name="title">
+        <TextField name="title" isInvalid={isTitleInvalid}>
           <Label>Title</Label>
           <Input
             variant="secondary"
@@ -271,6 +317,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />
+          {isTitleInvalid && <FieldError>Workout title is required</FieldError>}
         </TextField>
         <TextareaWithMentions
           label="Description"
@@ -280,71 +327,62 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
           onValueChange={setDescription}
           minRows={2}
         />
-        <DatePicker
-          hourCycle={24}
-          value={startTime as unknown as DatePickerValue}
-          onChange={(v) =>
-            setStartTime(
-              fromAbsolute(
-                Math.max(
-                  Math.min(v?.toDate("").getTime() ?? Date.now(), Date.now()),
-                  new Date("2020-01-01").getTime(),
-                ),
-                // Preserve the value's zone: the initial value is in the
-                // local zone, and re-wrapping as "utc" flipped zones on
-                // the first edit, shifting the displayed day by one
-                // whenever the time was near midnight. ZonedDateTime
-                // carries its zone as `timeZone`; fall back to the
-                // local zone (never "utc") for zone-less values. In
-                // practice unreachable when seeded with a ZonedDateTime
-                // (the initial value above) — kept as a defensive
-                // guard only.
-                (v as { timeZone?: string } | undefined)?.timeZone ??
-                  getLocalTimeZone(),
-              ),
-            )
-          }
-          granularity="second"
-          minValue={parseDateTime("2020-01-01") as unknown as DatePickerValue}
-          maxValue={fromAbsolute(now, "utc") as unknown as DatePickerValue}
-        >
-          <Label>When workout started</Label>
-          <DateField.Group variant="secondary">
-            <DateField.Input>
-              {(segment) => <DateField.Segment segment={segment} />}
-            </DateField.Input>
-            <DateField.Suffix>
-              <DatePicker.Trigger>
-                <DatePicker.TriggerIndicator />
-              </DatePicker.Trigger>
-            </DateField.Suffix>
-          </DateField.Group>
-          <DatePicker.Popover>
-            <Calendar aria-label="Choose date">
-              <Calendar.Header>
-                <Calendar.YearPickerTrigger>
-                  <Calendar.YearPickerTriggerHeading />
-                  <Calendar.YearPickerTriggerIndicator />
-                </Calendar.YearPickerTrigger>
-                <Calendar.NavButton slot="previous" />
-                <Calendar.NavButton slot="next" />
-              </Calendar.Header>
-              <Calendar.Grid>
-                <Calendar.GridHeader>
-                  {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
-                </Calendar.GridHeader>
-                <Calendar.GridBody>
-                  {(date) => <Calendar.Cell date={date} />}
-                </Calendar.GridBody>
-              </Calendar.Grid>
-              <Calendar.YearPickerGrid>
-                <Calendar.YearPickerGridBody>
-                  {({ year }) => <Calendar.YearPickerCell year={year} />}
-                </Calendar.YearPickerGridBody>
-              </Calendar.YearPickerGrid>
-            </Calendar>
-          </DatePicker.Popover>
-        </DatePicker>
+        {/* en-GB: React Aria defaults to en-US, which renders day/month swapped. */}
+        <I18nProvider locale="en-GB">
+          <DatePicker
+            hourCycle={24}
+            value={startTime as unknown as DatePickerValue}
+            onChange={(v) => setStartTime(v as unknown as DateValue | null)}
+            onBlur={() =>
+              setStartTime((prev) => clampStartTimeValue(prev, now))
+            }
+            granularity="second"
+            minValue={parseDateTime("2020-01-01") as unknown as DatePickerValue}
+            maxValue={fromAbsolute(now, "utc") as unknown as DatePickerValue}
+          >
+            <Label>When workout started</Label>
+            <DateField.Group variant="secondary">
+              <DateField.Input>
+                {(segment) => <DateField.Segment segment={segment} />}
+              </DateField.Input>
+              <DateField.Suffix>
+                <DatePicker.Trigger>
+                  <DatePicker.TriggerIndicator />
+                </DatePicker.Trigger>
+              </DateField.Suffix>
+            </DateField.Group>
+            <DatePicker.Popover>
+              <Calendar aria-label="Choose date">
+                <Calendar.Header>
+                  <Calendar.YearPickerTrigger>
+                    <Calendar.YearPickerTriggerHeading />
+                    <Calendar.YearPickerTriggerIndicator />
+                  </Calendar.YearPickerTrigger>
+                  <Calendar.NavButton slot="previous" />
+                  <Calendar.NavButton slot="next" />
+                </Calendar.Header>
+                <Calendar.Grid>
+                  <Calendar.GridHeader>
+                    {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
+                  </Calendar.GridHeader>
+                  <Calendar.GridBody>
+                    {(date) => <Calendar.Cell date={date} />}
+                  </Calendar.GridBody>
+                </Calendar.Grid>
+                <Calendar.YearPickerGrid>
+                  <Calendar.YearPickerGridBody>
+                    {({ year }) => <Calendar.YearPickerCell year={year} />}
+                  </Calendar.YearPickerGridBody>
+                </Calendar.YearPickerGrid>
+              </Calendar>
+            </DatePicker.Popover>
+          </DatePicker>
+        </I18nProvider>
+        {isStartTimeInvalid && (
+          <p aria-live="polite" role="status" className="text-danger text-sm">
+            Start date must be between 2020-01-01 and now
+          </p>
+        )}
         <TimeField
           hourCycle={24}
           value={timeDuration as unknown as TimeFieldValue}
@@ -358,9 +396,14 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
             </TimeField.Input>
           </TimeField.Group>
         </TimeField>
+        {isDurationInvalid && (
+          <p className="text-danger text-sm">
+            Duration must be greater than zero
+          </p>
+        )}
         <Button
           variant="ghost"
-          className="text-danger"
+          className="text-danger self-center"
           onPress={removeDisclosure.open}
         >
           Discard Workout

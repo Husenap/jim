@@ -56,7 +56,9 @@ that reshapes the aesthetic follows the reshaping row above
 
 - HeroUI v3 is CSS-first: `@import "@heroui/styles"` in
   `src/app/globals.css` — no `heroui.ts`, no `tailwind.config.*`, no
-  `@theme`. Tailwind v4 only. (see `src/app/AGENTS.md`)
+  `@theme` except the single `@theme inline` bridge in `globals.css`
+  exposing `--secondary` as a color utility. Tailwind v4
+  only. (see `src/app/AGENTS.md`)
 - Mobile-first PWA with a locked viewport (`userScalable: false`,
   `maximumScale: 1.0`, `viewportFit: "cover"`), dark mode via the
   `.dark` custom variant and `resolvedTheme`, and the provider order

@@ -5,9 +5,14 @@ import FullscreenSpinner from "@/components/fullscreen-spinner";
 import PageContainer from "@/components/page-container";
 import { TypographyH2 } from "@/components/typography";
 import { api } from "@/convex/_generated/api";
+import {
+  BODYWEIGHT_ERROR_MESSAGE,
+  parseBodyweightInput,
+} from "@/utils/bodyweight";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
 import {
   Button,
+  FieldError,
   Form,
   InputGroup,
   Label,
@@ -45,28 +50,30 @@ export default function PageClient() {
     setBodyweight((user?.bodyweight ?? "").toString());
   }
 
+  // Same bodyweight rules as the Set Bodyweight modal: empty clears,
+  // positive finite sets, anything else (0/negatives/non-numeric) is
+  // invalid and blocks saving.
+  const parsedBodyweight = parseBodyweightInput(bodyweight);
+  const isBodyweightInvalid = parsedBodyweight === null;
+
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isBodyweightInvalid) return;
     const data = Object.fromEntries(new FormData(e.currentTarget));
     const link = data.link === "" ? undefined : data.link.toString();
     const bio = data.bio === "" ? undefined : data.bio.toString();
-    const bodyweight =
-      data.bodyweight === ""
-        ? undefined
-        : parseFloat(data.bodyweight.toString());
-    updateProfile({ link, bio, bodyweight });
+    updateProfile({ link, bio, bodyweight: parsedBodyweight });
   };
 
   return (
     <PageContainer topNavbar={<Navbar />}>
       {isPending && <FullscreenSpinner />}
-      {isSuccess}
-      {
+      {isSuccess && (
         <div className="flex w-full flex-col gap-2">
           <TypographyH2>Profile details</TypographyH2>
 
           <Form
-            className="w-full"
+            className="flex w-full flex-col gap-4"
             validationBehavior="aria"
             onSubmit={onSubmit}
           >
@@ -74,6 +81,7 @@ export default function PageClient() {
               <Label>Bio</Label>
               <TextArea
                 variant="secondary"
+                rows={3}
                 name="bio"
                 placeholder="Describe yourself"
                 value={bio}
@@ -95,15 +103,19 @@ export default function PageClient() {
                 />
               </InputGroup>
             </TextField>
-            <TextField isDisabled={!user}>
+            <TextField isDisabled={!user} isInvalid={isBodyweightInvalid}>
               <Label>Bodyweight (hidden)</Label>
               <InputGroup variant="secondary">
+                {/* type="text" + inputMode, not type="number": browsers
+                    sanitize a lone "-" in a number input to value "",
+                    which parseBodyweightInput reads as "clear" instead
+                    of invalid — matching the modal, which keeps the raw
+                    "-" and flags it. */}
                 <InputGroup.Input
                   name="bodyweight"
                   placeholder="Your bodyweight"
-                  type="number"
-                  min={0}
-                  step={0.1}
+                  type="text"
+                  inputMode="decimal"
                   value={bodyweight}
                   onChange={(e) => setBodyweight(e.target.value)}
                 />
@@ -111,21 +123,26 @@ export default function PageClient() {
                   <span className="text-foreground/60 text-sm">kg</span>
                 </InputGroup.Suffix>
               </InputGroup>
+              {isBodyweightInvalid && (
+                <FieldError>{BODYWEIGHT_ERROR_MESSAGE}</FieldError>
+              )}
             </TextField>
             <Button
               isDisabled={
-                (user?.link ?? "") === link &&
-                (user?.bio ?? "") === bio &&
-                (user?.bodyweight ?? "").toString() === bodyweight
+                isBodyweightInvalid ||
+                ((user?.link ?? "") === link &&
+                  (user?.bio ?? "") === bio &&
+                  (user?.bodyweight ?? "").toString() === bodyweight)
               }
               variant="primary"
               type="submit"
+              className="w-full"
             >
               Save
             </Button>
           </Form>
         </div>
-      }
+      )}
     </PageContainer>
   );
 }

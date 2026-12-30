@@ -103,7 +103,7 @@ test("live workout flow: sets, finish gating, supersets, previous column", async
     await expect.poll(() => setRowCount(page, EXERCISE)).toBe(1);
 
     // Exercise note commits on blur and survives a reload.
-    const note = page.getByPlaceholder("Add a note...");
+    const note = page.getByPlaceholder("Add a note…");
     await note.fill("felt strong today");
     await expect(note).toHaveValue("felt strong today", { timeout: 10_000 });
     await note.blur();

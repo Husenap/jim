@@ -65,9 +65,7 @@ export default function BottomNavbar() {
             <Link href={tab.href} prefetch>
               <Button
                 variant={pathname.startsWith(tab.href) ? "primary" : "ghost"}
-                className={
-                  pathname.startsWith(tab.href) ? undefined : "text-accent"
-                }
+                className={`bottom-nav-tab ${pathname.startsWith(tab.href) ? "" : "text-accent"}`}
               >
                 {tab.icon}
                 {tab.title}

@@ -50,9 +50,7 @@ export default function WorkoutCommentsPreview() {
                   </Avatar.Fallback>
                 </Avatar>
               )}
-              <span className="text-foreground/70 pt-1">
-                Write a comment...
-              </span>
+              <span className="text-foreground/70 pt-1">Write a comment…</span>
             </div>
           </div>
         </Pressable>

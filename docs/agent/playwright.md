@@ -6,6 +6,26 @@ tests. Unit tests (`pnpm verify`) stay unit-only; E2E is a separate gate.
 
 ## Running
 
+**When to run E2E (hard rule).** Never run staging E2E
+(`pnpm test:e2e:staging`, `test:e2e:staging:debug`, or any
+`--project=staging-*`) unless the user explicitly asks for that run.
+Not after a push, not after a new deployment, not "just to check":
+staging runs hit the deployed non-production app and burn Vercel
+Fluid Active CPU (middleware + SSR) and CDN requests (static
+assets), which are the dominant usage drivers on this Hobby
+project. Local runs cost no Vercel CPU or CDN requests.
+
+Local E2E is only for when it is genuinely needed — a change whose
+browser-visible behaviour `pnpm verify` and `pnpm build` can't prove
+(auth flows, realtime, routing, a UI flow a spec covers). Default to
+those first. When running locally, use the narrowest scope that
+covers the change: a single spec or project
+(`--project=<project> e2e/<spec>.spec.ts`), not the full suite by
+default — a full run takes several minutes and runs serially
+(`workers: 1`). If the user asks for a staging run, follow
+`docs/agent/workflow.md` step 8 (confirm the deployment is `READY`
+first; never run against a stale build).
+
 ```sh
 pnpm test:e2e                        # full suite (setup → projects → teardown)
 pnpm exec playwright test --project=authenticated-owner e2e/live-workout.spec.ts
@@ -70,6 +90,38 @@ no longer wipes state between steps.
 Run one project at a time; do not run two Playwright invocations
 concurrently against the shared deployment — they will purge each
 other's test users.
+
+## Screenshot captures (before/after)
+
+Permanent, local-only capture specs in the `shots` project
+(`playwright.config.ts` — no staging mirror, and every spec
+self-skips unless `SHOTS=1` and `E2E_STAGING` is unset):
+
+| Spec                                 | Captures                                                                                                                                                                                                                              |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `e2e/shots.spec.ts`                  | 15 member-area pages, 390×844 only (mobile), minimally seeded (one published workout)                                                                                                                                                 |
+| `e2e/rich-shots.spec.ts`             | 390×844 only, richly seeded: all three calendar ranges, measures bodyweight chart, saved routine card, create-routine with superset, search results, rich live workout, create-exercise form, filled finish/discard/comments overlays |
+| `e2e/menu-shots.spec.ts`             | 390×844 only, bottom-sheet menus: live set-type and exercise, routine-editor exercise, routine hub                                                                                                                                    |
+| `e2e/bodyweight-modal-shots.spec.ts` | 390×844 only, no-bodyweight live workout: warning triangle, Set Bodyweight modal via triangle and via exercise menu                                                                                                                   |
+
+```sh
+pnpm test:shots                       # light, all four specs
+pnpm test:shots:dark                  # dark (SHOTS_DARK=1)
+SHOTS=1 SHOTS_DIR=/tmp/opencode/shots/rich-my-light ./node_modules/.bin/playwright test e2e/rich-shots.spec.ts --project=shots
+```
+
+The specs share output filenames (e.g. `home-390.png`), so
+running them into one `SHOTS_DIR` makes `shots.spec.ts` overwrite
+the seeded `rich-shots.spec.ts` captures. Run each spec alone via
+the direct `playwright` invocation above into its own `SHOTS_DIR`
+(one per spec × theme) for PR evidence. `SHOTS_DIR` (default
+`test-results/<spec>`) is set per run so before and after sets stay
+separate. For a frontend PR: run on the unmodified `dev` checkout
+for "before", then on the feature branch for "after", with
+identical `SHOTS_DIR` basenames and themes; upload both as PR
+attachments (never commit screenshots) and lay them out per
+`docs/agent/workflow.md`. These specs only capture — they assert
+nothing visual — so verify each capture by eye before uploading.
 
 ## Auth & cleanup (Option A)
 

@@ -16,19 +16,16 @@ export default function DrawerMenuContent({
 }) {
   const context = useDrawerMenuContext();
   return (
-    <div className="p-4">
-      <Menu
-        className="iphone-safe-inset"
-        aria-label={ariaLabel}
-        disabledKeys={disabledKeys}
-        onAction={(key) => {
-          if ((closeOnSelect ?? (() => true))(key)) {
-            context?.disclosure.close();
-          }
-        }}
-      >
-        {children}
-      </Menu>
-    </div>
+    <Menu
+      aria-label={ariaLabel}
+      disabledKeys={disabledKeys}
+      onAction={(key) => {
+        if ((closeOnSelect ?? (() => true))(key)) {
+          context?.disclosure.close();
+        }
+      }}
+    >
+      {children}
+    </Menu>
   );
 }

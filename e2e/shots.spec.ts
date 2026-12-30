@@ -14,13 +14,13 @@ import {
 /**
  * Before/after screenshot set for the dev→main promotion PR.
  * Self-seeding: publishes one workout via the UI, then captures every
- * member-area page in both viewports. Output dir from SHOTS_DIR
- * (default test-results/shots). Not part of the normal suite: run it
- * explicitly with `SHOTS=1` and the `/shots\.spec\.ts/` entry
- * temporarily added to `ownerTestMatch`, and never with
- * `E2E_STAGING=1` (the staging mirror shares that allowlist). It
- * leaves a published post and an active live workout behind; the
- * global teardown wipes test-user data afterwards.
+ * member-area page at the mobile viewport only (390×844). Output dir from SHOTS_DIR
+ * (default test-results/shots). Local-only: run with
+ * `pnpm test:shots` (the `shots` project; see
+ * docs/agent/playwright.md). Self-skips unless SHOTS=1 and
+ * E2E_STAGING is unset; there is no staging mirror. It leaves a
+ * published post and an active live workout behind; the global
+ * teardown wipes test-user data afterwards.
  */
 const SHOTS_DIR = process.env.SHOTS_DIR ?? "test-results/shots";
 const EXERCISE = "Bench Press (Barbell)";
@@ -49,21 +49,29 @@ test("screenshot set", async ({ browser }) => {
   );
   test.setTimeout(600_000);
   mkdirSync(SHOTS_DIR, { recursive: true });
+  // Mobile only: desktop captures are not used for PR evidence.
   const viewports: Array<[string, { width: number; height: number }]> = [
-    ["1280", { width: 1280, height: 800 }],
     ["390", { width: 390, height: 844 }],
   ];
 
   for (const [vp, viewport] of viewports) {
     await test.step(`welcome page (${vp})`, async () => {
-      const ctx = await browser.newContext({ viewport });
+      const ctx = await browser.newContext({
+        viewport,
+        locale: "en-US",
+        colorScheme: process.env.SHOTS_DARK === "1" ? "dark" : "light",
+      });
       const page = await ctx.newPage();
       await visit(page, "/", `welcome-${vp}.png`);
       await ctx.close();
     });
 
     await test.step(`owner pages (${vp})`, async () => {
-      const ctx = await browser.newContext({ viewport });
+      const ctx = await browser.newContext({
+        viewport,
+        locale: "en-US",
+        colorScheme: process.env.SHOTS_DARK === "1" ? "dark" : "light",
+      });
       const page = await ctx.newPage();
       await signInAs(page, TEST_USERS.owner);
       const title = `Shot ${vp}`;
@@ -112,7 +120,11 @@ test("screenshot set", async ({ browser }) => {
     });
 
     await test.step(`spectator viewing owner profile (${vp})`, async () => {
-      const ctx = await browser.newContext({ viewport });
+      const ctx = await browser.newContext({
+        viewport,
+        locale: "en-US",
+        colorScheme: process.env.SHOTS_DARK === "1" ? "dark" : "light",
+      });
       const page = await ctx.newPage();
       await signInAs(page, TEST_USERS.spectator);
       await visit(

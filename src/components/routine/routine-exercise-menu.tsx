@@ -48,6 +48,10 @@ export default function RoutineExerciseMenu({
   const updateSuperset = (exerciseIndex: number, withIndex?: number) => {
     let next = exercises.map((e) => ({ ...e }));
     if (withIndex !== undefined) {
+      // Mirror the server guards in activeWorkouts.updateSuperset:
+      // the UI never offers self-joins or moving a supersetted exercise.
+      if (exerciseIndex === withIndex) return;
+      if (next[exerciseIndex].superset !== undefined) return;
       if (next[withIndex].superset === undefined) {
         const newSupersetIndex =
           Math.max(...next.map((e) => e.superset ?? -1)) + 1;

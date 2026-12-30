@@ -167,6 +167,24 @@ const localProjects = [
     use: { ...devices["Desktop Chrome"] },
     dependencies: ["setup"],
   },
+  {
+    name: "shots",
+    // Local-only screenshot captures for frontend before/after PR
+    // evidence (e2e/shots.spec.ts, rich-shots.spec.ts,
+    // menu-shots.spec.ts, bodyweight-modal-shots.spec.ts). No staging mirror: staging never
+    // captures. Every spec self-skips unless SHOTS=1 and
+    // E2E_STAGING is unset, so `pnpm test:shots` runs them on
+    // demand only. See docs/agent/playwright.md.
+    testMatch: [
+      /shots\.spec\.ts/,
+      /rich-shots\.spec\.ts/,
+      /menu-shots\.spec\.ts/,
+      /bodyweight-modal-shots\.spec\.ts/,
+    ],
+    testIgnore: /unauthenticated/,
+    use: { ...devices["Desktop Chrome"] },
+    dependencies: ["setup"],
+  },
 ];
 
 // Staging mirrors of the local projects: same specs, deployed

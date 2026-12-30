@@ -35,8 +35,8 @@ export default function ExercisesFilter() {
       </InputGroup>
       <div className="grid grid-cols-2 gap-2">
         <Select
-          aria-label="Equipment"
           variant="secondary"
+          aria-label="Equipment"
           fullWidth
           selectionMode="multiple"
           placeholder="All Equipment"
@@ -60,8 +60,8 @@ export default function ExercisesFilter() {
           </Select.Popover>
         </Select>
         <Select
-          aria-label="Muscle Group"
           variant="secondary"
+          aria-label="Muscle Group"
           fullWidth
           selectionMode="multiple"
           placeholder="All Muscles"

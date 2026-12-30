@@ -11,6 +11,10 @@ import {
   seedUser,
 } from "./setup.testing";
 
+// Workouts.create rejects startTimes before 2020-01-01 or in the
+// future, so fixtures use a fixed past timestamp.
+const BASE_TIME = Date.UTC(2024, 0, 1, 12);
+
 async function finishWorkout(
   t: ReturnType<typeof convexTest>,
   externalId: string,
@@ -58,13 +62,16 @@ test("measurements.dates returns the caller's workout start times", async () => 
 
   await finishWorkout(t, "clerk-alice", {
     exerciseId: bench,
-    startTime: 1_000,
+    startTime: BASE_TIME,
   });
-  await finishWorkout(t, "clerk-bob", { exerciseId: bench, startTime: 2_000 });
+  await finishWorkout(t, "clerk-bob", {
+    exerciseId: bench,
+    startTime: BASE_TIME + 1_000,
+  });
 
   expect(
     await asUser(t, "clerk-alice").query(api.measurements.dates, {}),
-  ).toEqual([1_000]);
+  ).toEqual([BASE_TIME]);
 });
 
 test("measurements.bodyweight returns date and bodyweight pairs", async () => {
@@ -74,13 +81,13 @@ test("measurements.bodyweight returns date and bodyweight pairs", async () => {
 
   await finishWorkout(t, "clerk-alice", {
     exerciseId: bench,
-    startTime: 1_000,
+    startTime: BASE_TIME,
     bodyweight: 80,
   });
 
   expect(
     await asUser(t, "clerk-alice").query(api.measurements.bodyweight, {}),
-  ).toEqual([{ date: 1_000, bodyweight: 80 }]);
+  ).toEqual([{ date: BASE_TIME, bodyweight: 80 }]);
 });
 
 // The title below is the query's behaviour; workouts.create filters
@@ -111,8 +118,8 @@ test("measurements.setsPerMuscle counts sets with no done filter in the query", 
   await alice.mutation(api.workouts.create, {
     activeWorkoutId,
     title: "Workout",
-    startTime: 1_000,
-    endTime: 2_000,
+    startTime: BASE_TIME,
+    endTime: BASE_TIME + 1_000,
   });
 
   const data = await alice.query(api.measurements.setsPerMuscle, {});
@@ -135,7 +142,7 @@ test("measurements.setsPerMuscle throws when an immutableExercises document is m
 
   await finishWorkout(t, "clerk-alice", {
     exerciseId: bench,
-    startTime: 1_000,
+    startTime: BASE_TIME,
   });
 
   const finished = (await collect(t, "workouts"))[0]!;

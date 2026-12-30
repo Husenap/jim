@@ -255,7 +255,7 @@ test("activeWorkouts.updateSet rejects an out-of-range exercise index", async ()
   ).rejects.toThrow(/exerciseIndex 99 out of range/);
 });
 
-test.each([-1, 99, 1.5])(
+test.each([-1, 99])(
   "activeWorkouts.updateSet rejects an out-of-range setIndex (%s)",
   async (setIndex) => {
     const t = convexTest(schema, modules);
@@ -278,6 +278,26 @@ test.each([-1, 99, 1.5])(
     ).rejects.toThrow(/setIndex .* out of range/);
   },
 );
+
+test("activeWorkouts.updateSet rejects a non-integer setIndex", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const workoutId = await startWorkout(t, "clerk-alice");
+  await asUser(t, "clerk-alice").mutation(api.activeWorkouts.addExercise, {
+    workoutId,
+    exerciseId: bench,
+  });
+
+  await expect(
+    asUser(t, "clerk-alice").mutation(api.activeWorkouts.updateSet, {
+      id: workoutId,
+      exerciseIndex: 0,
+      setIndex: 1.5,
+      setData: { done: true },
+    }),
+  ).rejects.toThrow(/setIndex 1\.5 must be an integer/);
+});
 
 test("activeWorkouts indexed mutations reject out-of-range indices", async () => {
   const t = convexTest(schema, modules);
@@ -317,7 +337,7 @@ test("activeWorkouts indexed mutations reject out-of-range indices", async () =>
       id: workoutId,
       exerciseIndex: 1.5,
     }),
-  ).rejects.toThrow(/exerciseIndex 1\.5 out of range/);
+  ).rejects.toThrow(/exerciseIndex 1\.5 must be an integer/);
   await expect(
     alice.mutation(api.activeWorkouts.removeSet, {
       id: workoutId,
@@ -356,6 +376,26 @@ test("activeWorkouts.setBodyweight rejects a non-finite bodyweight", async () =>
     asUser(t, "clerk-alice").mutation(api.activeWorkouts.setBodyweight, {
       workoutId,
       bodyweight: Number.NaN,
+    }),
+  ).rejects.toThrow(/bodyweight/);
+});
+
+test("activeWorkouts.setBodyweight rejects zero and negative bodyweights", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const workoutId = await startWorkout(t, "clerk-alice");
+  const alice = asUser(t, "clerk-alice");
+
+  await expect(
+    alice.mutation(api.activeWorkouts.setBodyweight, {
+      workoutId,
+      bodyweight: 0,
+    }),
+  ).rejects.toThrow(/bodyweight/);
+  await expect(
+    alice.mutation(api.activeWorkouts.setBodyweight, {
+      workoutId,
+      bodyweight: -80,
     }),
   ).rejects.toThrow(/bodyweight/);
 });
@@ -603,7 +643,7 @@ test("activeWorkouts.updateSuperset clears a superset when it drops to a single 
   expect(workout?.exercises[1]?.superset).toBeUndefined();
 });
 
-test("joining another superset group leaves the mover's old group as a single-member group", async () => {
+test("joining another superset group when already supersetted is a no-op", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });
   const [a, b, c, d] = await Promise.all([
@@ -637,17 +677,16 @@ test("joining another superset group leaves the mover's old group as a single-me
     withIndex: 3,
   });
 
-  // TODO: pinning current behaviour — moving exercise 0 into group 1
-  // should clear exercise 1's now-single group, but removeSupersetIfSingle
-  // is only called when un-supersetting, not when joining another group.
+  // The UI never offers moving a supersetted exercise into another
+  // group (only "Remove from Superset"), so the handler no-ops.
   const workout = await getDoc(t, "activeWorkouts", workoutId);
-  expect(workout?.exercises[0]?.superset).toBe(1);
+  expect(workout?.exercises[0]?.superset).toBe(0);
   expect(workout?.exercises[1]?.superset).toBe(0);
   expect(workout?.exercises[2]?.superset).toBe(1);
   expect(workout?.exercises[3]?.superset).toBe(1);
 });
 
-test("supersetting an exercise with itself creates a self-group", async () => {
+test("supersetting an exercise with itself is a no-op", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });
   const bench = await seedExercise(t, { name: "Bench Press" });
@@ -664,10 +703,39 @@ test("supersetting an exercise with itself creates a self-group", async () => {
     withIndex: 0,
   });
 
-  // TODO: pinning current behaviour — withIndex === exerciseIndex on an
-  // unsupersetted exercise creates a group containing only itself.
+  // The drawer never offers the current exercise, so the handler no-ops.
   const workout = await getDoc(t, "activeWorkouts", workoutId);
-  expect(workout?.exercises[0]?.superset).toBe(0);
+  expect(workout?.exercises[0]?.superset).toBeUndefined();
+});
+
+test("activeWorkouts.setBodyweight rejects Infinity and undefined clears both stored values", async () => {
+  const t = convexTest(schema, modules);
+  const userId = await seedUser(t, {
+    externalId: "clerk-alice",
+    bodyweight: 75,
+  });
+  const workoutId = await startWorkout(t, "clerk-alice");
+  const alice = asUser(t, "clerk-alice");
+
+  await expect(
+    alice.mutation(api.activeWorkouts.setBodyweight, {
+      workoutId,
+      bodyweight: Number.POSITIVE_INFINITY,
+    }),
+  ).rejects.toThrow(/bodyweight/);
+
+  await alice.mutation(api.activeWorkouts.setBodyweight, {
+    workoutId,
+    bodyweight: 82,
+  });
+  await alice.mutation(api.activeWorkouts.setBodyweight, {
+    workoutId,
+    bodyweight: undefined,
+  });
+  expect(
+    (await getDoc(t, "activeWorkouts", workoutId))?.bodyweight,
+  ).toBeUndefined();
+  expect((await getDoc(t, "users", userId))?.bodyweight).toBeUndefined();
 });
 
 test("activeWorkouts.setBodyweight updates both the workout and the user", async () => {

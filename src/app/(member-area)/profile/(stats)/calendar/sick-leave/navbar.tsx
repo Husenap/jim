@@ -45,7 +45,7 @@ export default function Navbar() {
         <div className="flex justify-end">
           <Button
             variant="secondary"
-            className="text-foreground"
+            className="secondary-button text-foreground"
             onPress={disclosure.open}
           >
             <ClipboardPlus />
@@ -63,8 +63,11 @@ export default function Navbar() {
                   <Modal.Header>
                     <Modal.Heading>Add a new sick leave entry</Modal.Heading>
                   </Modal.Header>
-                  <Modal.Body>
-                    <div className="flex justify-center">
+                  {/* v3 Modal.Body is not a flex container, so make it
+                      one: the button then stretches full-width below
+                      the calendar with gap spacing. */}
+                  <Modal.Body className="flex flex-col gap-4">
+                    <div className="sick-leave-calendar flex justify-center">
                       <RangeCalendar
                         aria-label="Sick leave range"
                         firstDayOfWeek="mon"
@@ -129,7 +132,7 @@ export default function Navbar() {
                     </div>
                     <Button
                       variant="secondary"
-                      className="text-foreground"
+                      className="secondary-button text-foreground w-full"
                       isDisabled={!value}
                       onPress={async () => {
                         if (!value) return;

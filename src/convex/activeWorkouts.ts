@@ -16,6 +16,14 @@ function requireIndex(index: number, length: number, label: string) {
   }
 }
 
+/** Pure parameter check (integer-ness) that can run before any DB read;
+ * the range half of `requireIndex` still needs the fetched document. */
+function requireInteger(index: number, label: string) {
+  if (!Number.isInteger(index)) {
+    throw new Error(`${label} ${index} must be an integer`);
+  }
+}
+
 /** An exercise may be used only if it is builtin or owned by the caller. */
 async function assertExerciseUsable(
   ctx: MutationCtx,
@@ -224,6 +232,7 @@ export const updateNote = mutation({
     note: v.optional(v.string()),
   },
   handler: async (ctx, { id, exerciseIndex, note }) => {
+    requireInteger(exerciseIndex, "exerciseIndex");
     const user = await getCurrentUserOrThrow(ctx);
     const activeWorkout = await ctx.table("activeWorkouts").getX(id);
     if (activeWorkout.userId !== user._id)
@@ -264,6 +273,8 @@ export const updateSuperset = mutation({
     withIndex: v.optional(v.number()),
   },
   handler: async (ctx, { id, exerciseIndex, withIndex }) => {
+    requireInteger(exerciseIndex, "exerciseIndex");
+    if (withIndex !== undefined) requireInteger(withIndex, "withIndex");
     const user = await getCurrentUserOrThrow(ctx);
     const activeWorkout = await ctx.table("activeWorkouts").getX(id);
     if (activeWorkout.userId !== user._id)
@@ -278,6 +289,10 @@ export const updateSuperset = mutation({
     }
 
     if (withIndex !== undefined) {
+      // The UI never offers these: the drawer excludes self, and a
+      // supersetted exercise only offers "Remove from Superset".
+      if (exerciseIndex === withIndex) return;
+      if (activeWorkout.exercises[exerciseIndex].superset !== undefined) return;
       if (activeWorkout.exercises[withIndex].superset === undefined) {
         const newSupersetIndex =
           Math.max(...activeWorkout.exercises.map((e) => e.superset ?? -1)) + 1;
@@ -312,6 +327,8 @@ export const updateSet = mutation({
     }),
   },
   handler: async (ctx, { id, exerciseIndex, setIndex, setData }) => {
+    requireInteger(exerciseIndex, "exerciseIndex");
+    requireInteger(setIndex, "setIndex");
     const user = await getCurrentUserOrThrow(ctx);
     const activeWorkout = await ctx.table("activeWorkouts").getX(id);
     if (activeWorkout.userId !== user._id)
@@ -340,6 +357,7 @@ export const addSet = mutation({
     exerciseIndex: v.number(),
   },
   handler: async (ctx, { id, exerciseIndex }) => {
+    requireInteger(exerciseIndex, "exerciseIndex");
     const user = await getCurrentUserOrThrow(ctx);
     const activeWorkout = await ctx.table("activeWorkouts").getX(id);
     if (activeWorkout.userId !== user._id)
@@ -365,6 +383,8 @@ export const removeSet = mutation({
     setIndex: v.number(),
   },
   handler: async (ctx, { id, exerciseIndex, setIndex }) => {
+    requireInteger(exerciseIndex, "exerciseIndex");
+    requireInteger(setIndex, "setIndex");
     const user = await getCurrentUserOrThrow(ctx);
     const activeWorkout = await ctx.table("activeWorkouts").getX(id);
     if (activeWorkout.userId !== user._id)
@@ -418,6 +438,7 @@ export const removeExercise = mutation({
     exerciseIndex: v.number(),
   },
   handler: async (ctx, { workoutId, exerciseIndex }) => {
+    requireInteger(exerciseIndex, "exerciseIndex");
     const user = await getCurrentUserOrThrow(ctx);
     const activeWorkout = await ctx.table("activeWorkouts").getX(workoutId);
     if (activeWorkout.userId !== user._id)
@@ -446,6 +467,7 @@ export const replaceExercise = mutation({
     exerciseId: v.id("exercises"),
   },
   handler: async (ctx, { workoutId, exerciseIndex, exerciseId }) => {
+    requireInteger(exerciseIndex, "exerciseIndex");
     const user = await getCurrentUserOrThrow(ctx);
     const activeWorkout = await ctx.table("activeWorkouts").getX(workoutId);
     if (activeWorkout.userId !== user._id)
@@ -475,13 +497,18 @@ export const setBodyweight = mutation({
     bodyweight: v.optional(v.number()),
   },
   handler: async (ctx, { workoutId, bodyweight }) => {
+    // Pure parameter validation before any DB read (including auth and
+    // the ownership check below). undefined clears the stored value.
+    if (
+      bodyweight !== undefined &&
+      (!Number.isFinite(bodyweight) || bodyweight <= 0)
+    ) {
+      throw new Error("bodyweight must be a positive finite number");
+    }
     const user = await getCurrentUserOrThrow(ctx);
     const activeWorkout = await ctx.table("activeWorkouts").getX(workoutId);
     if (activeWorkout.userId !== user._id)
       throw new Error("You're not the owner!");
-    if (bodyweight !== undefined && !Number.isFinite(bodyweight)) {
-      throw new Error("bodyweight must be a finite number");
-    }
     await activeWorkout.patch({ bodyweight });
     await ctx.table("users").getX(user._id).patch({ bodyweight });
   },

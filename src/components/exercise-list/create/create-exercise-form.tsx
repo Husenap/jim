@@ -12,6 +12,7 @@ import {
 import {
   Accordion,
   Button,
+  FieldError,
   Form,
   Input,
   Label,
@@ -19,6 +20,7 @@ import {
   Select,
   Slider,
   TextField,
+  toast,
 } from "@heroui/react";
 import type { Key } from "@react-types/shared";
 import { useMutation } from "convex/react";
@@ -32,6 +34,7 @@ export default function CreateExerciseForm({
 }) {
   const [isSaving, setIsSaving] = useState(false);
   const [name, setName] = useState("");
+  const [nameError, setNameError] = useState<string | null>(null);
   const [equipment, setEquipment] = useState(new Set([] as Equipment[]));
   const [primaryMuscleGroup, setPrimaryMuscleGroup] = useState(
     new Set([] as MuscleGroup[]),
@@ -59,11 +62,19 @@ export default function CreateExerciseForm({
 
   const onSave = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    // `isRequired` alone accepts whitespace-only names; enforce a
+    // non-empty trimmed name and store it trimmed.
+    const trimmedName = name.trim();
+    if (trimmedName === "") {
+      setNameError("Exercise name is required — enter a name to continue");
+      return;
+    }
+    setNameError(null);
     try {
       setIsSaving(true);
 
       const data = {
-        name,
+        name: trimmedName,
         equipment: Array.from(equipment).pop()!,
         muscleGroups: allMuscleGroups.map((mg) => ({
           muscleGroup: mg,
@@ -76,6 +87,7 @@ export default function CreateExerciseForm({
       await createExercise(data);
       onClose();
     } catch {
+      toast.danger("Failed to create exercise");
     } finally {
       setIsSaving(false);
     }
@@ -114,19 +126,35 @@ export default function CreateExerciseForm({
   };
 
   return (
-    <Form validationBehavior="native" onSubmit={onSave}>
-      <TextField name="name" isRequired>
-        <Label>Exercise Name</Label>
+    <Form
+      className="flex w-full flex-col gap-4"
+      validationBehavior="native"
+      onSubmit={onSave}
+    >
+      <TextField
+        className="relative"
+        name="name"
+        isRequired
+        isInvalid={nameError !== null}
+      >
+        <Label className="text-foreground pointer-events-none absolute top-1.5 left-3 z-10 text-xs font-normal">
+          Exercise Name
+        </Label>
         <Input
+          className="pt-6 pb-2"
           variant="secondary"
-          placeholder="Exercise Name"
           value={name}
-          onChange={(e) => setName(e.target.value)}
-          type="search"
+          onChange={(e) => {
+            setName(e.target.value);
+            setNameError(null);
+          }}
+          type="text"
           autoComplete="off"
         />
+        {nameError !== null && <FieldError>{nameError}</FieldError>}
       </TextField>
       <Select
+        className="relative"
         variant="secondary"
         name="equipment"
         isRequired
@@ -135,8 +163,10 @@ export default function CreateExerciseForm({
         value={Array.from(equipment)[0] ?? null}
         onChange={handleSelectionChange(equipment, setEquipment)}
       >
-        <Label>Equipment</Label>
-        <Select.Trigger>
+        <Label className="text-foreground pointer-events-none absolute top-1.5 left-3 z-10 text-xs font-normal">
+          Equipment
+        </Label>
+        <Select.Trigger className="pt-6 pb-2">
           <Select.Value />
           <Select.ClearButton />
           <Select.Indicator />
@@ -158,6 +188,7 @@ export default function CreateExerciseForm({
       </Select>
 
       <Select
+        className="relative"
         variant="secondary"
         name="primaryMuscleGroup"
         isRequired
@@ -172,8 +203,10 @@ export default function CreateExerciseForm({
           setSecondaryMuscleGroups,
         )}
       >
-        <Label>Primary Muscle Group</Label>
-        <Select.Trigger>
+        <Label className="text-foreground pointer-events-none absolute top-1.5 left-3 z-10 text-xs font-normal">
+          Primary Muscle Group
+        </Label>
+        <Select.Trigger className="pt-6 pb-2">
           <Select.Value />
           <Select.ClearButton />
           <Select.Indicator />
@@ -195,6 +228,7 @@ export default function CreateExerciseForm({
       </Select>
 
       <Select
+        className="relative"
         variant="secondary"
         name="secondaryMuscleGroups"
         selectionMode="multiple"
@@ -208,8 +242,10 @@ export default function CreateExerciseForm({
           0.5,
         )}
       >
-        <Label>Secondary Muscle Groups</Label>
-        <Select.Trigger>
+        <Label className="text-foreground pointer-events-none absolute top-1.5 left-3 z-10 text-xs font-normal">
+          Secondary Muscle Groups
+        </Label>
+        <Select.Trigger className="pt-6 pb-2">
           <Select.Value />
           <Select.ClearButton />
           <Select.Indicator />
@@ -231,6 +267,7 @@ export default function CreateExerciseForm({
       </Select>
 
       <Select
+        className="relative"
         variant="secondary"
         name="exerciseType"
         isRequired
@@ -239,8 +276,10 @@ export default function CreateExerciseForm({
         value={Array.from(exerciseType)[0] ?? null}
         onChange={handleSelectionChange(exerciseType, setExerciseType)}
       >
-        <Label>Exercise Type</Label>
-        <Select.Trigger>
+        <Label className="text-foreground pointer-events-none absolute top-1.5 left-3 z-10 text-xs font-normal">
+          Exercise Type
+        </Label>
+        <Select.Trigger className="pt-6 pb-2">
           <Select.Value />
           <Select.ClearButton />
           <Select.Indicator />
@@ -268,7 +307,7 @@ export default function CreateExerciseForm({
         isPending={isSaving}
       >
         {isSaving ? undefined : <Save />}
-        {isSaving ? "Saving..." : "Save"}
+        {isSaving ? "Saving…" : "Save"}
       </Button>
 
       <Accordion allowsMultipleExpanded>
@@ -277,7 +316,7 @@ export default function CreateExerciseForm({
           isDisabled={allMuscleGroups.length === 0}
         >
           <Accordion.Heading>
-            <Accordion.Trigger>
+            <Accordion.Trigger className="px-0">
               Muscle Group Coefficients
               <Accordion.Indicator />
             </Accordion.Trigger>
@@ -287,6 +326,7 @@ export default function CreateExerciseForm({
               {allMuscleGroups.map((mg) => (
                 <Slider
                   key={mg}
+                  className="secondary-slider"
                   maxValue={1.0}
                   minValue={0.1}
                   step={0.1}
@@ -325,7 +365,7 @@ export default function CreateExerciseForm({
           }
         >
           <Accordion.Heading>
-            <Accordion.Trigger>
+            <Accordion.Trigger className="px-0">
               Bodyweight Factor
               <Accordion.Indicator />
             </Accordion.Trigger>
@@ -333,6 +373,7 @@ export default function CreateExerciseForm({
           <Accordion.Panel>
             <Accordion.Body>
               <Slider
+                className="secondary-slider"
                 maxValue={1}
                 minValue={0.05}
                 value={bodyweightFactor}

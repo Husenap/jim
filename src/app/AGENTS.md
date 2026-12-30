@@ -23,7 +23,8 @@ repo root.
   from the matcher (`js(?!on)` lookahead).
 - Provider order in `src/app/providers.tsx` — preserve it: `ThemeProvider`
   (next-themes, `attribute="class"`, system, `scriptProps={{ "data-cfasync": "false" }}`)
-  → `ThemeWrappedProviders` (calls `useTheme()`, must sit inside `ThemeProvider`;
+  → `ColorThemeProvider` (identity picker; sets `data-color-theme` on `<html>`,
+  independent of light/dark) → `ThemeWrappedProviders` (calls `useTheme()`, must sit inside `ThemeProvider`;
   passes Clerk `appearance.theme: dark` (from `@clerk/ui/themes`) only when `resolvedTheme == "dark"`,
   loose `==`) → a plain `h-full min-h-full` div (no `HeroUIProvider` in v3;
   `Toast.Provider` is its first child, outside auth/Convex) →
@@ -57,7 +58,10 @@ repo root.
 
 ## Theme, styling & PWA shell
 
-- Tailwind v4 via `@tailwindcss/postcss` (no `tailwind.config.*`, no `@theme`);
+- Tailwind v4 via `@tailwindcss/postcss` (no `tailwind.config.*`, no `@theme`,
+  except one `@theme inline` bridge in `globals.css` mapping the runtime
+  `--secondary`/`--completion`/`--superset-*` tokens to `--color-*` utilities —
+  do not remove it or `bg-secondary`/`ring-secondary` silently stop generating);
   `src/app/globals.css` imports `tailwindcss` and `@heroui/styles`, plus the
   typography plugin, with `@custom-variant dark (&:is(.dark *))`.
   Custom utilities: `my-prose`, `iphone-safe-inset` (bottom inset only), and
@@ -65,6 +69,7 @@ repo root.
   below the fixed `z-50` navbar). `cn()` comes only from `@heroui/react` and is used
   sparingly (~12 sites); most `className`s are plain strings. Dynamic class strings
   like `` `bg-${GetSupersetColor(...)}` `` are not statically scannable by Tailwind.
+
 - Theme: `next-themes` with `attribute="class"`, `defaultTheme="system"`,
   `enableSystem`. The static `viewport.themeColor` media queries do not follow the
   app theme. `ThemeSwitcher` gates on a `mounted` flag (Skeleton until mount) and
@@ -72,8 +77,9 @@ repo root.
   carry no `onAction`). `TypographyH3` uses `text-base`.
   Clerk checks `resolvedTheme == "dark"` (loose) while `ChartWrapper` uses strict
   `===` — switching either to raw `theme` breaks System mode; `suppressHydrationWarning`
-  sits only on `<html>`; `ChartWrapper` has no mounted gate, so dark loads flash
-  the light palette until `resolvedTheme` resolves. `attribute="class"` is
+  sits only on `<html>`; `ChartWrapper` gates on a mounted flag and, after hydration,
+  reads computed `--accent`/`--secondary` so charts follow the
+  selected color identity. `attribute="class"` is
   load-bearing for the `.dark` custom variant and HeroUI tokens.
 - Mobile-first PWA: root `viewport` is locked (`userScalable: false`,
   `maximumScale: 1.0`, `viewportFit: "cover"`), `metadataBase` switches on

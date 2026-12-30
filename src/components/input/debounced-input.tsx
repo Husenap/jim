@@ -11,6 +11,7 @@ export default function DebouncedInput(props: DebouncedInputProps) {
     onValueChange = () => {},
     autoSelect,
     isReadOnly,
+    ...rest
   } = props;
   const [inputValue, setInputValue] = useState(value ?? defaultValue);
   const ref = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
@@ -26,10 +27,10 @@ export default function DebouncedInput(props: DebouncedInputProps) {
 
   return (
     <InputField
-      {...props}
+      {...rest}
       ref={ref}
-      type="search"
       autoComplete="none"
+      isReadOnly={isReadOnly}
       value={inputValue}
       onValueChange={setInputValue}
       onFocus={() => {

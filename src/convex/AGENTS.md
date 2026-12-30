@@ -152,9 +152,10 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   `activeWorkouts.ts`, local in `src/components/routine/routine-exercise-menu.tsx`)
   that are identical except for their receiver; the active-workout path has no local
   cleanup and only delegates to the server. A fix in one copy doesn't propagate.
-  Shared flaws: joining another group never cleans the mover's old group (a
-  2-member group can be left single), and `withIndex === exerciseIndex` on an
-  unsupersetted exercise creates a self-group. The optimistic `removeExercise`
+  Both copies guard the joins the UI never offers: `withIndex === exerciseIndex`
+  and joining while already supersetted are no-ops, so a join always starts
+  from an unsupersetted mover and a 2-member group is never left single by a
+  move. The optimistic `removeExercise`
   only splices, so a sole survivor keeps its superset until the server refetch.
 - `measurements` has no table: three queries in `measurements.ts`, all
   `getCurrentUserOrThrow` on the caller's own finished workouts via

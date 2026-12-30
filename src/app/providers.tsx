@@ -5,6 +5,7 @@ import { dark } from "@clerk/ui/themes";
 import { Toast } from "@heroui/react";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
+import { ColorThemeProvider } from "@/components/color-theme-provider";
 import { ThemeProvider, useTheme } from "next-themes";
 
 const convex = new ConvexReactClient(
@@ -39,7 +40,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
       enableSystem
       scriptProps={{ "data-cfasync": "false" }}
     >
-      <ThemeWrappedProviders>{children}</ThemeWrappedProviders>
+      <ColorThemeProvider>
+        <ThemeWrappedProviders>{children}</ThemeWrappedProviders>
+      </ColorThemeProvider>
     </ThemeProvider>
   );
 }

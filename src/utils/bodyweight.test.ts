@@ -2,9 +2,33 @@ import { describe, expect, test } from "vitest";
 import {
   dedupeConsecutiveBodyweights,
   firstOfEachBodyweightRun,
+  parseBodyweightInput,
 } from "./bodyweight";
 
 const identity = (value: number) => value;
+
+describe("parseBodyweightInput", () => {
+  test("empty and whitespace-only input clear the value", () => {
+    expect(parseBodyweightInput("")).toBeUndefined();
+    expect(parseBodyweightInput("   ")).toBeUndefined();
+  });
+
+  test("positive finite numbers are accepted", () => {
+    expect(parseBodyweightInput("80")).toBe(80);
+    expect(parseBodyweightInput(" 80.5 ")).toBe(80.5);
+    expect(parseBodyweightInput(".5")).toBe(0.5);
+  });
+
+  test("zero, negatives, and non-numeric input are invalid", () => {
+    expect(parseBodyweightInput("0")).toBeNull();
+    expect(parseBodyweightInput("0.0")).toBeNull();
+    expect(parseBodyweightInput("-5")).toBeNull();
+    expect(parseBodyweightInput("-0.1")).toBeNull();
+    expect(parseBodyweightInput("abc")).toBeNull();
+    expect(parseBodyweightInput(".")).toBeNull();
+    expect(parseBodyweightInput("Infinity")).toBeNull();
+  });
+});
 
 describe("dedupeConsecutiveBodyweights", () => {
   test("returns an empty array unchanged", () => {

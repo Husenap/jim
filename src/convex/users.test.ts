@@ -13,6 +13,10 @@ import {
   seedUser,
 } from "./setup.testing";
 
+// Workouts.create rejects startTimes before 2020-01-01 or in the
+// future, so fixtures use a fixed past timestamp.
+const BASE_TIME = Date.UTC(2024, 0, 1, 12);
+
 test("users.current resolves the authenticated user by identity subject", async () => {
   const t = convexTest(schema, modules);
   const userId = await seedUser(t, {
@@ -113,6 +117,59 @@ test("users.updateProfile patches the authenticated user and ignores guests", as
     t.mutation(api.users.updateProfile, { bio: "Guest" }),
   ).resolves.toBeNull();
   expect((await getDoc(t, "users", userId))?.bio).toBe("Lifts things");
+});
+
+test("users.updateProfile rejects zero, negative, and non-finite bodyweights", async () => {
+  const t = convexTest(schema, modules);
+  const userId = await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+
+  for (const bodyweight of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    await expect(
+      alice.mutation(api.users.updateProfile, { bodyweight }),
+    ).rejects.toThrow(/bodyweight/);
+  }
+  expect((await getDoc(t, "users", userId))?.bodyweight).toBeUndefined();
+
+  // Clearing with undefined still works after a valid value.
+  await alice.mutation(api.users.updateProfile, { bodyweight: 80 });
+  expect((await getDoc(t, "users", userId))?.bodyweight).toBe(80);
+  await alice.mutation(api.users.updateProfile, { bodyweight: undefined });
+  expect((await getDoc(t, "users", userId))?.bodyweight).toBeUndefined();
+});
+
+test("users.updateBodyweight patches only bodyweight and validates it", async () => {
+  const t = convexTest(schema, modules);
+  const userId = await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+
+  await alice.mutation(api.users.updateProfile, {
+    bio: "Lifts things",
+    link: "example.com",
+  });
+
+  await alice.mutation(api.users.updateBodyweight, { bodyweight: 80 });
+  const updated = await getDoc(t, "users", userId);
+  expect(updated?.bodyweight).toBe(80);
+  // bio/link are left untouched.
+  expect(updated?.bio).toBe("Lifts things");
+  expect(updated?.link).toBe("example.com");
+
+  for (const bodyweight of [0, -5, Number.NaN, Number.POSITIVE_INFINITY]) {
+    await expect(
+      alice.mutation(api.users.updateBodyweight, { bodyweight }),
+    ).rejects.toThrow(/bodyweight/);
+  }
+  expect((await getDoc(t, "users", userId))?.bodyweight).toBe(80);
+
+  // Clearing with undefined still works after a valid value.
+  await alice.mutation(api.users.updateBodyweight, { bodyweight: undefined });
+  expect((await getDoc(t, "users", userId))?.bodyweight).toBeUndefined();
+
+  await expect(
+    t.mutation(api.users.updateBodyweight, { bodyweight: 90 }),
+  ).resolves.toBeNull();
+  expect((await getDoc(t, "users", userId))?.bodyweight).toBeUndefined();
 });
 
 // The handler only reads id/username/image_url/first_name/last_name, and
@@ -448,8 +505,8 @@ test("users.deleteFromClerk purges owned data and refcounts instead of orphaning
   await alice.mutation(api.workouts.create, {
     activeWorkoutId,
     title: "Alice day",
-    startTime: 1_000,
-    endTime: 2_000,
+    startTime: BASE_TIME,
+    endTime: BASE_TIME + 1_000,
   });
   const finished = (await collect(t, "workouts"))[0]!;
   await bob.mutation(api.users.toggleFollow, { userId: aliceId });
@@ -508,8 +565,8 @@ test("users.deleteFromClerk purges an active workout and outgoing likes", async 
   await bob.mutation(api.workouts.create, {
     activeWorkoutId: bobActiveId,
     title: "Bob day",
-    startTime: 1_000,
-    endTime: 2_000,
+    startTime: BASE_TIME,
+    endTime: BASE_TIME + 1_000,
   });
   const bobWorkout = (await collect(t, "workouts"))[0]!;
   await alice.mutation(api.workouts.toggleLike, { workoutId: bobWorkout._id });
@@ -614,8 +671,8 @@ async function finishTestWorkout(
   await user.mutation(api.workouts.create, {
     activeWorkoutId,
     title: "Workout",
-    startTime: 1_000,
-    endTime: 2_000,
+    startTime: BASE_TIME,
+    endTime: BASE_TIME + 1_000,
   });
   const workouts = await collect(t, "workouts");
   return workouts[workouts.length - 1]!._id;

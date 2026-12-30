@@ -1,6 +1,7 @@
 "use client";
 
 import { useActiveWorkoutContext } from "@/components/active-workout/active-workout-context";
+import ActiveWorkoutBodyweightModal from "@/components/active-workout/active-workout-bodyweight-modal";
 import ExerciseMenu from "@/components/active-workout/active-workout-exercise-menu";
 import ActiveWorkoutSetMenu from "@/components/active-workout/active-workout-set-menu";
 import {
@@ -8,6 +9,7 @@ import {
   SetRowType,
 } from "@/components/active-workout/active-workout-types";
 import ExercisesDrawer from "@/components/exercise-list/exercises-drawer";
+import ExerciseAvatar from "@/components/exercise-avatar";
 import FullscreenSpinner from "@/components/fullscreen-spinner";
 import DebouncedInput from "@/components/input/debounced-input";
 import { ExerciseFieldsType, ExerciseSetType } from "@/convex/schema";
@@ -21,7 +23,6 @@ import GetSupersetColor, {
   supersetRingClasses,
 } from "@/utils/workout/superset";
 import {
-  Avatar,
   Button,
   Checkbox,
   cn,
@@ -31,7 +32,7 @@ import {
   Tooltip,
   useOverlayState,
 } from "@heroui/react";
-import { Check, Dumbbell, Plus, TriangleAlert } from "lucide-react";
+import { Check, Plus, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, type ReactNode } from "react";
 
@@ -48,6 +49,9 @@ export default function Live() {
   // Always-open modals for the load-error / finished states: the drawer
   // never closes, so a default-open overlay state is enough.
   const alwaysOpen = useOverlayState({ defaultOpen: true });
+  // Owned here (not in ExerciseMenu) so both the exercise menu and the
+  // warning triangle next to bodyweight exercises can open it.
+  const bodyweightDisclosure = useOverlayState();
 
   if (loadError) {
     // The queries report errors as state instead of throwing; only
@@ -124,11 +128,14 @@ export default function Live() {
 
   return (
     <div className="flex flex-col gap-8 pb-32">
+      <ActiveWorkoutBodyweightModal disclosure={bodyweightDisclosure} />
       {exercises?.map((e, i) => (
         <div key={i}>
           <div className="flex flex-col gap-2">
             <div className="flex flex-row items-center gap-2">
-              <Avatar
+              <ExerciseAvatar
+                name={e.exercise.name}
+                imageURL={e.exercise.imageURL}
                 size="sm"
                 color={
                   e.superset !== undefined
@@ -140,48 +147,45 @@ export default function Live() {
                     ? `ring-offset-background ring-2 ring-offset-2 ${supersetRingClasses[GetSupersetColor(e.superset)]}`
                     : undefined
                 }
-              >
-                {e.exercise.imageURL && (
-                  <Avatar.Image
-                    src={e.exercise.imageURL}
-                    alt={e.exercise.name}
-                  />
-                )}
-                <Avatar.Fallback>
-                  <Dumbbell />
-                </Avatar.Fallback>
-              </Avatar>
+              />
               <span className="flex-1">{e.exercise.name}</span>
               {isBodyweightExercise(e.exercise.exerciseType) && (
                 <>
                   <span className="text-foreground/70 text-xs">
                     {Math.round((e.exercise.bodyweightFactor ?? 1) * 100)}% BW
                   </span>
-                  {(!activeWorkout.bodyweight ||
-                    activeWorkout.bodyweight <= 0) && (
-                    <Tooltip>
-                      <Tooltip.Trigger>
-                        <Button
-                          isIconOnly
-                          variant="ghost"
-                          aria-label="No bodyweight set"
-                        >
-                          <TriangleAlert className="text-warning" />
-                        </Button>
-                      </Tooltip.Trigger>
-                      <Tooltip.Content placement="left">
-                        No Bodyweight
-                      </Tooltip.Content>
-                    </Tooltip>
-                  )}
+                  {isOwner &&
+                    (!activeWorkout.bodyweight ||
+                      activeWorkout.bodyweight <= 0) && (
+                      <Tooltip>
+                        <Tooltip.Trigger>
+                          <Button
+                            isIconOnly
+                            variant="ghost"
+                            aria-label="No bodyweight set"
+                            onPress={bodyweightDisclosure.open}
+                          >
+                            <TriangleAlert className="text-warning" />
+                          </Button>
+                        </Tooltip.Trigger>
+                        <Tooltip.Content placement="left">
+                          No Bodyweight
+                        </Tooltip.Content>
+                      </Tooltip>
+                    )}
                 </>
               )}
-              {isOwner && <ExerciseMenu exerciseIndex={i} />}
+              {isOwner && (
+                <ExerciseMenu
+                  exerciseIndex={i}
+                  onUpdateBodyweight={bodyweightDisclosure.open}
+                />
+              )}
             </div>
             {isOwner ? (
               <DebouncedInput
                 aria-label="Exercise note"
-                placeholder={e.previous.note ?? "Add a note..."}
+                placeholder={e.previous.note ?? "Add a note…"}
                 isMultiLine
                 value={e.note ?? ""}
                 onValueChange={(v) =>
@@ -334,12 +338,12 @@ function ExerciseSet({
         case "weight":
           return (
             <DebouncedInput
-              type="number"
               aria-label={`${columnKey === "reps" ? "Reps" : "Weight"} for set ${item.index + 1}`}
               // v2 flat inputs were opaque (bg-default-100 / zinc-800);
               // v3 `secondary` uses translucent --fill, which lets the
               // green/zebra row show through. Pin the opaque --default.
-              className="bg-default w-full max-w-24 font-black"
+              // No max-w: the input fills its column (v2 stretched too).
+              className="bg-default w-full font-black"
               numberOnly
               autoSelect
               allowDecimals={columnKey === "weight"}
@@ -428,12 +432,17 @@ function ExerciseSet({
                   className={
                     {
                       type: "w-10 px-2",
-                      previous: "px-2",
-                      // w-24 + px-2 cells: 96 - 16 - 24 (input px-3) =
-                      // ~56px of text space. With w-20/px-4 cells it was
-                      // ~24px, clipping two-digit values ("80"→"8").
-                      weight: "w-24 px-2",
-                      reps: "w-24 px-2",
+                      // Fixed: in a fixed-layout table a width-less column
+                      // absorbs all leftover space, leaving a huge gap
+                      // before KG (worse on desktop, where it pushed the
+                      // inputs to the far right). 96px fits "102.5kg x 12"
+                      // and the PREVIOUS header.
+                      previous: "w-24 px-2",
+                      // No width: weight/reps share the remaining space
+                      // equally, so the inputs stretch like v2 at any
+                      // viewport instead of leaving slack in `previous`.
+                      weight: "px-2",
+                      reps: "px-2",
                       done: "w-10 px-2",
                     }[column.key] +
                     // v2 header: transparent, muted, bottom border only.
@@ -450,11 +459,12 @@ function ExerciseSet({
                   key={item.index}
                   id={item.index}
                   className={cn({
-                    // v2: done rows are bg-success-200 (success at 40%
-                    // over white). v3 --success is the same hue, so
-                    // bg-success/40 reproduces it in light; dark needs a
+                    // v2: done rows are success at 40% over white.
+                    // --completion is a per-theme green (hue pulled
+                    // toward the theme accent, muted in dark) so the
+                    // band fits warm/purple backgrounds; dark needs a
                     // stronger mix over the dark surface.
-                    "bg-success/40 dark:bg-success/55": item.set.done,
+                    "bg-completion/40 dark:bg-completion/55": item.set.done,
                   })}
                 >
                   {columns.map((column) => (

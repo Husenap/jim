@@ -1,4 +1,3 @@
-import ActiveWorkoutBodyweightModal from "@/components/active-workout/active-workout-bodyweight-modal";
 import { useActiveWorkoutContext } from "@/components/active-workout/active-workout-context";
 import ActiveWorkoutSupersetDrawer from "@/components/active-workout/active-workout-superset-drawer";
 import DrawerMenu from "@/components/drawer-menu/drawer-menu";
@@ -12,8 +11,10 @@ import { ArrowUpDown, Ellipsis, Plus, Replace, Scale, X } from "lucide-react";
 
 export default function ExerciseMenu({
   exerciseIndex,
+  onUpdateBodyweight,
 }: {
   exerciseIndex: number;
+  onUpdateBodyweight: () => void;
 }) {
   const {
     activeWorkout,
@@ -24,7 +25,6 @@ export default function ExerciseMenu({
   } = useActiveWorkoutContext();
   const exercise = exercises![exerciseIndex];
 
-  const bodyweightDisclosure = useOverlayState();
   const supersetDisclosure = useOverlayState();
   const exercisesDrawerDisclosure = useOverlayState();
 
@@ -73,7 +73,7 @@ export default function ExerciseMenu({
               key="update-bodyweight"
               id="update-bodyweight"
               textValue="Update Bodyweight"
-              onAction={bodyweightDisclosure.open}
+              onAction={onUpdateBodyweight}
             >
               <Scale />
               Update Bodyweight
@@ -129,8 +129,6 @@ export default function ExerciseMenu({
         onSelect={onReplaceExercise}
         disclosure={exercisesDrawerDisclosure}
       />
-
-      <ActiveWorkoutBodyweightModal disclosure={bodyweightDisclosure} />
 
       <ActiveWorkoutSupersetDrawer
         disclosure={supersetDisclosure}

@@ -11,11 +11,11 @@ type Exercise = {
 };
 
 const supersetBarColors: Record<ReturnType<typeof GetSupersetColor>, string> = {
-  accent: "bg-accent",
-  default: "bg-default",
-  success: "bg-success",
-  warning: "bg-warning",
-  danger: "bg-danger",
+  "superset-0": "bg-superset-0",
+  "superset-1": "bg-superset-1",
+  "superset-2": "bg-superset-2",
+  "superset-3": "bg-superset-3",
+  "superset-4": "bg-superset-4",
 };
 
 export default function SupersetDrawer({

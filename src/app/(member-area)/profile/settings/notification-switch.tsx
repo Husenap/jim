@@ -27,6 +27,7 @@ export default function NotificationSwitch() {
   return (
     <>
       <Switch
+        size="lg"
         isDisabled={isSupported !== true || isPending}
         isSelected={subscription !== null}
         onChange={subscriptionHandler}

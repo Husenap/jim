@@ -100,9 +100,10 @@ export default function PageClient() {
         {isPending && <FullscreenSpinner />}
         {isSuccess &&
           routines.map((r) => (
-            <Card key={r._id}>
-              <Card.Header className="items-start justify-between">
-                <div>
+            <Card key={r._id} className="rounded-2xl p-2">
+              {/* v3 Card.Header is flex-col; restore the v2 row so the menu sits top-right. */}
+              <Card.Header className="flex-row items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
                   <TypographyH1>{r.name}</TypographyH1>
                   <TypographyH4>
                     {r.exercises.map((e) => e.name).join(", ")}
@@ -151,7 +152,12 @@ function RoutineMenu({ id }: { id: Id<"routines"> }) {
     <>
       <DrawerMenu>
         <DrawerMenuTrigger>
-          <Button isIconOnly variant="ghost" size="md">
+          <Button
+            isIconOnly
+            variant="ghost"
+            size="md"
+            className="aspect-square size-10 shrink-0"
+          >
             <Ellipsis size={20} />
           </Button>
         </DrawerMenuTrigger>

@@ -33,8 +33,9 @@ dates and zones likewise. The local superset-cleanup copy in
   those queries throw for non-followers (#110)
   and plain `useQuery` would crash `live.tsx` on render.
   `profile/edit` renders `{isSuccess}` as a bare boolean (no-op) and renders its
-  form unguarded; `WorkoutForm.onSave` awaits `createWorkout` with no `try/catch`,
-  leaving the drawer open silently on throw.
+  form unguarded; `WorkoutForm.onSave` guards against a cleared title / zero
+  duration (Save disabled with inline feedback) so `createWorkout` does not
+  throw silently in the mutation.
   The only pagination is `usePaginatedQuery` in `workout-feed.tsx` (`initialNumItems: 5`)
   with `react-intersection-observer` `InView` + `loadMore`.
 - Context hooks collapse raw `useQuery` results into a `useMemo`'d object, so no
@@ -125,19 +126,27 @@ dates and zones likewise. The local superset-cleanup copy in
   `"/"`) after 500ms if the URL didn't change. `zap()` from `@/utils/vibration`
   gives haptic feedback on press handlers.
 - `DebouncedInput` overwrites in-progress typing when the parent's `value` changes;
-  `InputField`'s `autoSelect` prop is dead (declared, never used) and its number
-  sanitizer drops the _last character_ when multiple separators are present.
+  its `autoSelect` prop selects all text on focus (only it, not `InputField`,
+  has such a prop), and `InputField`'s number sanitizer drops the _last
+  character_ when multiple separators are present.
   `TextareaWithMentions` interpolates a `DOMRect` object into a width string
   (`[object DOMRect] px`) and fires `api.users.search` unconditionally, even with
-  no `@` typed. Form guards are largely presentational: both inputs hardcode
-  `type="search"` (so `type="number"`/`min` on the live set grid is dead),
+  no `@` typed. Form guards are largely presentational: `InputField` defaults to
+  `type="text"` (the searchbox role appears only when a caller passes
+  `type="search"`), so `type="number"`/`min` on the live set grid is dead;
+  numeric keyboards come from `inputMode` derived from `numberOnly`/
+  `allowDecimals` in `InputField`),
   `parseInt`/`parseFloat` without `NaN` checks are rescued only by
   `updateSetData`'s `isFinite` guard, and `profile/edit`'s Save-disabled check
   compares a number to a string (`80 !== "80"`). `user.link` is stored verbatim
   and rendered with an unconditional `https://` prefix, so a correctly entered
   `https://example.com` becomes `https://https://example.com`; exercise
-  `imageURL` is never writable (`exercises.create` takes no such arg) and only
-  `exercises-list.tsx` falls back to `/favicon.ico`.
+  `imageURL` is never writable (`exercises.create` takes no such arg), so
+  `ExerciseAvatar` (`src/components/exercise-avatar.tsx`) renders a
+  two-letter monogram from the exercise name via `exerciseInitials`
+  (`src/utils/workout/exercise-initials.ts`) when it is missing, over a
+  gradient from `public/avatars/` hashed stably from the two letters
+  via `exerciseAvatarBackground` (`src/utils/workout/exercise-avatar-background.ts`).
 
 ## Design skills
 

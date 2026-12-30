@@ -16,10 +16,13 @@ itself — that invariant also appears in `src/convex/AGENTS.md`.
   doesn't prevent delivery, and the extra `userId` field rides inside the object
   passed to `web-push`. Only HTTP 410 cleans up subscriptions (via an un-awaited
   `ctx.runMutation`); other send errors are swallowed. `pushNotifications.subscribe`
-  has no dedup and growth is unbounded; subscription data is `v.any() as
-Validator<PushSubscription>` everywhere (schema, `pushNotifications.ts` ×3,
-  `actions.ts` — 5 sites), so malformed entries crash
-  `unsubscribe`/`removeInvalidSubscription`.
+  dedups on endpoint + keys (ignoring `expirationTime`) before appending;
+  subscription data is `v.any() as Validator<PushSubscription>` everywhere
+  (schema, `pushNotifications.ts` ×3, `actions.ts` — 5 sites). `subscribe`/
+  `unsubscribe` assert their argument's shape before any DB read, and
+  `isSameSubscription` optional-chains `endpoint`/`keys`, so a stored entry
+  or argument missing those — or a `null`/`undefined` entry or argument —
+  no longer throws.
   Callers await the `sendNotification` helper, which returns the `runAfter`
   handle; every caller discards that handle, so scheduled jobs can't be recalled. `toggleFollow` has no self-follow guard
   (it can follow itself and notify itself; `addComment`/`toggleLike` only notify

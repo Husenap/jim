@@ -8,6 +8,16 @@ export const create = mutation({
     endTime: v.number(),
   },
   handler: async (ctx, { startTime, endTime }) => {
+    // Pure parameter validation before any DB read (including auth).
+    if (!Number.isFinite(startTime) || !Number.isFinite(endTime)) {
+      throw new Error("startTime and endTime must be finite numbers");
+    }
+    // The caller sends both bounds at UTC midnight and the calendar
+    // renders the stored end as inclusive, so endTime === startTime is
+    // a single day, not an empty range.
+    if (endTime < startTime) {
+      throw new Error("endTime must not be before startTime");
+    }
     const user = await getCurrentUserOrThrow(ctx);
     await ctx.table("sickLeaves").insert({
       startTime,

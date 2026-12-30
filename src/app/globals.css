@@ -2,6 +2,1058 @@
 @import "@heroui/styles";
 
 /*
+ * Jim color themes — 10 selectable identities, one per
+ * accent hue (blue, orange, green, yellow, teal, monochrome,
+ * pink, purple, red, coffee), chosen in Settings
+ * (ColorThemeSwitcher). Each theme defines --accent (action)
+ * and --secondary (identity/social: sick leave, sliders) plus
+ * tinted neutrals, for light and dark. Superset slots use
+ * fixed --superset-0..4 hues (blue, violet, green, amber, red),
+ * identical in every theme, so the five stay distinct even when
+ * a theme's accent/secondary is green or yellow. Status colors
+ * (success/warning/danger) stay HeroUI defaults. --completion /
+ * --completion-foreground tint done set rows and their checkbox
+ * per theme, pulled slightly toward the accent so the band fits
+ * warm/purple backgrounds instead of clashing. The --secondary-*
+ * derived tokens in each block are color-mix of --secondary, so
+ * they re-derive per theme. Selectors key off `data-color-theme`
+ * on <html> (set by ColorThemeProvider; a pre-hydration script
+ * in layout.tsx applies the stored choice before first paint).
+ * The bare :root/.dark blocks below are the default theme (A,
+ * "chalk to violet"), so an unset/invalid attribute still looks
+ * like the current draft. Unlayered + after the @heroui/styles
+ * import, so these win on equal specificity. Palette data:
+ * src/components/color-themes.ts. Full rationale:
+ * design-system/jim/COLOR-IDENTITY.md
+ */
+
+/* Bare :root/.dark are the ref-chalk-to-violet defaults for when no
+   valid data-color-theme is set (first visit) — keep them in sync
+   with the [data-color-theme="ref-chalk-to-violet"] blocks below. */
+:root {
+  color-scheme: light;
+  --accent: #2563eb;
+  --accent-foreground: #ffffff;
+  --secondary: #7828c8;
+  --secondary-foreground: #ffffff;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #f6f6fa;
+  --foreground: #17121f;
+  --surface: #ffffff;
+  --surface-secondary: #efebf6;
+  --muted: #5b556b;
+  --border: #dcd6ea;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #e9e4f2;
+  --default-foreground: #17121f;
+  --completion: #92d3c3;
+  --completion-foreground: #122b25;
+  --superset-0: #2563eb;
+  --superset-0-foreground: #ffffff;
+  --superset-1: #7828c8;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f5a521;
+  --superset-3-foreground: #111111;
+  --superset-4: #ff383b;
+  --superset-4-foreground: #ffffff;
+}
+
+.dark {
+  color-scheme: dark;
+  --accent: #6b9bff;
+  --accent-foreground: #0e0b14;
+  --secondary: #9353d3;
+  --secondary-foreground: #ffffff;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #0e0b14;
+  --foreground: #f3f0fa;
+  --surface: #1b1626;
+  --surface-secondary: #251e36;
+  --muted: #a79fb8;
+  --border: #342a4a;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #2a2340;
+  --default-foreground: #f3f0fa;
+  --completion: #4abfa2;
+  --completion-foreground: #102d26;
+  --superset-0: #6b9bff;
+  --superset-0-foreground: #0e0b14;
+  --superset-1: #9353d3;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f7b74f;
+  --superset-3-foreground: #111111;
+  --superset-4: #db3b3d;
+  --superset-4-foreground: #ffffff;
+}
+
+/* A · Chalk to Violet (reference) — Previous favourite — blue → violet */
+
+:root[data-color-theme="ref-chalk-to-violet"] {
+  color-scheme: light;
+  --accent: #2563eb;
+  --accent-foreground: #ffffff;
+  --secondary: #7828c8;
+  --secondary-foreground: #ffffff;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #f6f6fa;
+  --foreground: #17121f;
+  --surface: #ffffff;
+  --surface-secondary: #efebf6;
+  --muted: #5b556b;
+  --border: #dcd6ea;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #e9e4f2;
+  --default-foreground: #17121f;
+  --completion: #92d3c3;
+  --completion-foreground: #122b25;
+  --superset-0: #2563eb;
+  --superset-0-foreground: #ffffff;
+  --superset-1: #7828c8;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f5a521;
+  --superset-3-foreground: #111111;
+  --superset-4: #ff383b;
+  --superset-4-foreground: #ffffff;
+}
+
+.dark[data-color-theme="ref-chalk-to-violet"] {
+  color-scheme: dark;
+  --accent: #6b9bff;
+  --accent-foreground: #0e0b14;
+  --secondary: #9353d3;
+  --secondary-foreground: #ffffff;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #0e0b14;
+  --foreground: #f3f0fa;
+  --surface: #1b1626;
+  --surface-secondary: #251e36;
+  --muted: #a79fb8;
+  --border: #342a4a;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #2a2340;
+  --default-foreground: #f3f0fa;
+  --completion: #4abfa2;
+  --completion-foreground: #102d26;
+  --superset-0: #6b9bff;
+  --superset-0-foreground: #0e0b14;
+  --superset-1: #9353d3;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f7b74f;
+  --superset-3-foreground: #111111;
+  --superset-4: #db3b3d;
+  --superset-4-foreground: #ffffff;
+}
+
+/* C · Iron Ember (reference) — Previous favourite — ember → violet */
+
+:root[data-color-theme="ref-iron-ember"] {
+  color-scheme: light;
+  --accent: #c2410c;
+  --accent-foreground: #ffffff;
+  --secondary: #7c3aed;
+  --secondary-foreground: #ffffff;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #faf6f1;
+  --foreground: #231610;
+  --surface: #ffffff;
+  --surface-secondary: #f4e9dd;
+  --muted: #6b5648;
+  --border: #e4d4c4;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #f0e4d6;
+  --default-foreground: #231610;
+  --completion: #92d3a2;
+  --completion-foreground: #122b18;
+  --superset-0: #2563eb;
+  --superset-0-foreground: #ffffff;
+  --superset-1: #7828c8;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f5a521;
+  --superset-3-foreground: #111111;
+  --superset-4: #ff383b;
+  --superset-4-foreground: #ffffff;
+}
+
+.dark[data-color-theme="ref-iron-ember"] {
+  color-scheme: dark;
+  --accent: #fb923c;
+  --accent-foreground: #2a1200;
+  --secondary: #c084fc;
+  --secondary-foreground: #2b0a4a;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #160f0a;
+  --foreground: #faf0e6;
+  --surface: #26190f;
+  --surface-secondary: #362416;
+  --muted: #c4a996;
+  --border: #4a3320;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #3a2716;
+  --default-foreground: #faf0e6;
+  --completion: #4abf67;
+  --completion-foreground: #102d17;
+  --superset-0: #6b9bff;
+  --superset-0-foreground: #0e0b14;
+  --superset-1: #9353d3;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f7b74f;
+  --superset-3-foreground: #111111;
+  --superset-4: #db3b3d;
+  --superset-4-foreground: #ffffff;
+}
+
+/* T01 · Volt Iron — 01 Forest + Volt · 13 Carbon + Lime */
+
+:root[data-color-theme="volt-iron"] {
+  color-scheme: light;
+  --accent: #14532d;
+  --accent-foreground: #ffffff;
+  --secondary: #a3e635;
+  --secondary-foreground: #1a2e05;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #f2f7ec;
+  --foreground: #14210f;
+  --surface: #ffffff;
+  --surface-secondary: #e4efd8;
+  --muted: #4a5d3a;
+  --border: #c9dcb2;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #ddebcb;
+  --default-foreground: #14210f;
+  --completion: #92d3b1;
+  --completion-foreground: #122b1e;
+  --superset-0: #2563eb;
+  --superset-0-foreground: #ffffff;
+  --superset-1: #7828c8;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f5a521;
+  --superset-3-foreground: #111111;
+  --superset-4: #ff383b;
+  --superset-4-foreground: #ffffff;
+}
+
+.dark[data-color-theme="volt-iron"] {
+  color-scheme: dark;
+  --accent: #22c55e;
+  --accent-foreground: #04120a;
+  --secondary: #d9ff4a;
+  --secondary-foreground: #1a2e05;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #0a1409;
+  --foreground: #eff7e8;
+  --surface: #14220f;
+  --surface-secondary: #1d3316;
+  --muted: #a8c294;
+  --border: #2e4a26;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #22391a;
+  --default-foreground: #eff7e8;
+  --completion: #4abf80;
+  --completion-foreground: #102d1d;
+  --superset-0: #6b9bff;
+  --superset-0-foreground: #0e0b14;
+  --superset-1: #9353d3;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f7b74f;
+  --superset-3-foreground: #111111;
+  --superset-4: #db3b3d;
+  --superset-4-foreground: #ffffff;
+}
+
+/* T02 · Royal Volt — 02 Deep Purple + Bright Yellow · 31 Indigo + Butter */
+
+:root[data-color-theme="royal-volt"] {
+  color-scheme: light;
+  --accent: #ffd60a;
+  --accent-foreground: #1a1500;
+  --secondary: #5a189a;
+  --secondary-foreground: #ffffff;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #f7f5fb;
+  --foreground: #1d1230;
+  --surface: #ffffff;
+  --surface-secondary: #efeaf7;
+  --muted: #5d5470;
+  --border: #ddd2f0;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #e8def7;
+  --default-foreground: #1d1230;
+  --completion: #92d3a2;
+  --completion-foreground: #122b18;
+  --superset-0: #2563eb;
+  --superset-0-foreground: #ffffff;
+  --superset-1: #7828c8;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f5a521;
+  --superset-3-foreground: #111111;
+  --superset-4: #ff383b;
+  --superset-4-foreground: #ffffff;
+}
+
+.dark[data-color-theme="royal-volt"] {
+  color-scheme: dark;
+  --accent: #ffd60a;
+  --accent-foreground: #1a1500;
+  --secondary: #c77dff;
+  --secondary-foreground: #1a0b33;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #120a1e;
+  --foreground: #f2edfb;
+  --surface: #201331;
+  --surface-secondary: #2b1a44;
+  --muted: #b8a8d4;
+  --border: #3d2a63;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #2e2148;
+  --default-foreground: #f2edfb;
+  --completion: #4abf67;
+  --completion-foreground: #102d17;
+  --superset-0: #6b9bff;
+  --superset-0-foreground: #0e0b14;
+  --superset-1: #9353d3;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f7b74f;
+  --superset-3-foreground: #111111;
+  --superset-4: #db3b3d;
+  --superset-4-foreground: #ffffff;
+}
+
+/* T04 · Coastal — 08 Coastal Edit · 09 Onyx + Candy Blue */
+
+:root[data-color-theme="coastal"] {
+  color-scheme: light;
+  --accent: #1d6f8a;
+  --accent-foreground: #ffffff;
+  --secondary: #8c6a2f;
+  --secondary-foreground: #ffffff;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #f1f5f4;
+  --foreground: #14221f;
+  --surface: #ffffff;
+  --surface-secondary: #e1ecec;
+  --muted: #4f6663;
+  --border: #c2d6d6;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #dce9e9;
+  --default-foreground: #14221f;
+  --completion: #92d3c1;
+  --completion-foreground: #122b24;
+  --superset-0: #2563eb;
+  --superset-0-foreground: #ffffff;
+  --superset-1: #7828c8;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f5a521;
+  --superset-3-foreground: #111111;
+  --superset-4: #ff383b;
+  --superset-4-foreground: #ffffff;
+}
+
+.dark[data-color-theme="coastal"] {
+  color-scheme: dark;
+  --accent: #7cc4dc;
+  --accent-foreground: #06232c;
+  --secondary: #d9b36a;
+  --secondary-foreground: #241a05;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #0b1a1e;
+  --foreground: #ebf4f4;
+  --surface: #152a30;
+  --surface-secondary: #1d3a42;
+  --muted: #9ab8be;
+  --border: #2c4a52;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #243e46;
+  --default-foreground: #ebf4f4;
+  --completion: #42bd9b;
+  --completion-foreground: #102d25;
+  --superset-0: #6b9bff;
+  --superset-0-foreground: #0e0b14;
+  --superset-1: #9353d3;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f7b74f;
+  --superset-3-foreground: #111111;
+  --superset-4: #db3b3d;
+  --superset-4-foreground: #ffffff;
+}
+
+/* T05 · Luxe Noir — 04 Luxe Noir + Soft Oat · 17 Luxury Noir · 33 Vault + Gold */
+
+:root[data-color-theme="luxe-noir"] {
+  color-scheme: light;
+  --accent: #171412;
+  --accent-foreground: #ffffff;
+  --secondary: #82681a;
+  --secondary-foreground: #ffffff;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #f2ede5;
+  --foreground: #1c1917;
+  --surface: #fffcf6;
+  --surface-secondary: #eae3d6;
+  --muted: #6b6258;
+  --border: #d8cdb8;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #e7dfcf;
+  --default-foreground: #1c1917;
+  --completion: #92d3b2;
+  --completion-foreground: #122b1f;
+  --superset-0: #2563eb;
+  --superset-0-foreground: #ffffff;
+  --superset-1: #7828c8;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f5a521;
+  --superset-3-foreground: #111111;
+  --superset-4: #ff383b;
+  --superset-4-foreground: #ffffff;
+}
+
+.dark[data-color-theme="luxe-noir"] {
+  color-scheme: dark;
+  --accent: #f2ede5;
+  --accent-foreground: #171412;
+  --secondary: #e5c66b;
+  --secondary-foreground: #241a05;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #0e0c0a;
+  --foreground: #f0eae0;
+  --surface: #1d1915;
+  --surface-secondary: #282119;
+  --muted: #b3a898;
+  --border: #3b3327;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #2c261e;
+  --default-foreground: #f0eae0;
+  --completion: #4abf67;
+  --completion-foreground: #102d17;
+  --superset-0: #6b9bff;
+  --superset-0-foreground: #0e0b14;
+  --superset-1: #9353d3;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f7b74f;
+  --superset-3-foreground: #111111;
+  --superset-4: #db3b3d;
+  --superset-4-foreground: #ffffff;
+}
+
+/* T08 · Berry Glow — 15 Berry Glow · 20 Cotton Candy · 21 Gradient 3 */
+
+:root[data-color-theme="berry-glow"] {
+  color-scheme: light;
+  --accent: #db2777;
+  --accent-foreground: #ffffff;
+  --secondary: #7c3aed;
+  --secondary-foreground: #ffffff;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #fbf4f8;
+  --foreground: #24121e;
+  --surface: #ffffff;
+  --surface-secondary: #f6e4ee;
+  --muted: #6e5466;
+  --border: #e6c8da;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #f3deea;
+  --default-foreground: #24121e;
+  --completion: #92d3a2;
+  --completion-foreground: #122b18;
+  --superset-0: #2563eb;
+  --superset-0-foreground: #ffffff;
+  --superset-1: #7828c8;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f5a521;
+  --superset-3-foreground: #111111;
+  --superset-4: #ff383b;
+  --superset-4-foreground: #ffffff;
+}
+
+.dark[data-color-theme="berry-glow"] {
+  color-scheme: dark;
+  --accent: #f9a8d4;
+  --accent-foreground: #3b0a22;
+  --secondary: #c084fc;
+  --secondary-foreground: #2b0a4a;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #180e16;
+  --foreground: #fbf0f7;
+  --surface: #291625;
+  --surface-secondary: #3a2133;
+  --muted: #c49ab2;
+  --border: #4d2f45;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #3f2436;
+  --default-foreground: #fbf0f7;
+  --completion: #4abfa2;
+  --completion-foreground: #102d26;
+  --superset-0: #6b9bff;
+  --superset-0-foreground: #0e0b14;
+  --superset-1: #9353d3;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f7b74f;
+  --superset-3-foreground: #111111;
+  --superset-4: #db3b3d;
+  --superset-4-foreground: #ffffff;
+}
+
+/* T09 · Dusk — 24 Dusk gradient · 26 Gradient 3 (maroon) */
+
+:root[data-color-theme="dusk"] {
+  color-scheme: light;
+  --accent: #7e22ce;
+  --accent-foreground: #ffffff;
+  --secondary: #b45309;
+  --secondary-foreground: #ffffff;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #f6f1f2;
+  --foreground: #241418;
+  --surface: #ffffff;
+  --surface-secondary: #f0e4e6;
+  --muted: #6e5358;
+  --border: #dec9cf;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #eddde1;
+  --default-foreground: #241418;
+  --completion: #92d3c3;
+  --completion-foreground: #122b25;
+  --superset-0: #2563eb;
+  --superset-0-foreground: #ffffff;
+  --superset-1: #7828c8;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f5a521;
+  --superset-3-foreground: #111111;
+  --superset-4: #ff383b;
+  --superset-4-foreground: #ffffff;
+}
+
+.dark[data-color-theme="dusk"] {
+  color-scheme: dark;
+  --accent: #e9a0ff;
+  --accent-foreground: #2b0a3b;
+  --secondary: #fb923c;
+  --secondary-foreground: #2a1200;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #170d14;
+  --foreground: #faf0f4;
+  --surface: #291523;
+  --surface-secondary: #3a2133;
+  --muted: #c89aa8;
+  --border: #4d2f45;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #402029;
+  --default-foreground: #faf0f4;
+  --completion: #4abfa2;
+  --completion-foreground: #102d26;
+  --superset-0: #6b9bff;
+  --superset-0-foreground: #0e0b14;
+  --superset-1: #9353d3;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f7b74f;
+  --superset-3-foreground: #111111;
+  --superset-4: #db3b3d;
+  --superset-4-foreground: #ffffff;
+}
+
+/* T10 · Crimson Chalk — 07 Deep Red + Warm Cream · 27 Crimson + Chalk */
+
+:root[data-color-theme="crimson-chalk"] {
+  color-scheme: light;
+  --accent: #b91c1c;
+  --accent-foreground: #ffffff;
+  --secondary: #7f1d1d;
+  --secondary-foreground: #ffffff;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #fbf6ee;
+  --foreground: #251613;
+  --surface: #fffcf5;
+  --surface-secondary: #f4e9da;
+  --muted: #6e564e;
+  --border: #e2cfc0;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #f0e2cf;
+  --default-foreground: #251613;
+  --completion: #92d3a2;
+  --completion-foreground: #122b18;
+  --superset-0: #2563eb;
+  --superset-0-foreground: #ffffff;
+  --superset-1: #7828c8;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f5a521;
+  --superset-3-foreground: #111111;
+  --superset-4: #ff383b;
+  --superset-4-foreground: #ffffff;
+}
+
+.dark[data-color-theme="crimson-chalk"] {
+  color-scheme: dark;
+  --accent: #f87171;
+  --accent-foreground: #2a0505;
+  --secondary: #fca5a5;
+  --secondary-foreground: #2a0505;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #190a0a;
+  --foreground: #faf0ec;
+  --surface: #2a1414;
+  --surface-secondary: #3a1e1e;
+  --muted: #c49a94;
+  --border: #4d2e2a;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #3d2420;
+  --default-foreground: #faf0ec;
+  --completion: #4abf67;
+  --completion-foreground: #102d17;
+  --superset-0: #6b9bff;
+  --superset-0-foreground: #0e0b14;
+  --superset-1: #9353d3;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f7b74f;
+  --superset-3-foreground: #111111;
+  --superset-4: #db3b3d;
+  --superset-4-foreground: #ffffff;
+}
+
+/* T11 · Coffee Almond — 29 Coffee Bean + Almond · 30 Dark Green + Pale Gold */
+
+:root[data-color-theme="coffee-almond"] {
+  color-scheme: light;
+  --accent: #5b3a29;
+  --accent-foreground: #ffffff;
+  --secondary: #d4a373;
+  --secondary-foreground: #2a1a05;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #f7f1ea;
+  --foreground: #221812;
+  --surface: #fffcf7;
+  --surface-secondary: #eee4d6;
+  --muted: #6e5a4c;
+  --border: #ddcdbb;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #eaddc9;
+  --default-foreground: #221812;
+  --completion: #92d3a2;
+  --completion-foreground: #122b18;
+  --superset-0: #2563eb;
+  --superset-0-foreground: #ffffff;
+  --superset-1: #7828c8;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f5a521;
+  --superset-3-foreground: #111111;
+  --superset-4: #ff383b;
+  --superset-4-foreground: #ffffff;
+}
+
+.dark[data-color-theme="coffee-almond"] {
+  color-scheme: dark;
+  --accent: #d2a172;
+  --accent-foreground: #2a1200;
+  --secondary: #e8c39a;
+  --secondary-foreground: #2a1a05;
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--secondary) 90%,
+    var(--secondary-foreground) 10%
+  );
+  --secondary-soft: color-mix(in oklab, var(--secondary) 15%, transparent);
+  --secondary-soft-foreground: color-mix(
+    in oklab,
+    var(--secondary) 70%,
+    var(--foreground) 30%
+  );
+  --secondary-soft-hover: color-mix(
+    in oklab,
+    var(--secondary) 20%,
+    transparent
+  );
+  --background: #17110c;
+  --foreground: #f8efe4;
+  --surface: #261d13;
+  --surface-secondary: #35281a;
+  --muted: #c2a990;
+  --border: #4d3823;
+  --separator: color-mix(in oklab, var(--border) 55%, var(--background));
+  --default: #3d2d1c;
+  --default-foreground: #f8efe4;
+  --completion: #4abf67;
+  --completion-foreground: #102d17;
+  --superset-0: #6b9bff;
+  --superset-0-foreground: #0e0b14;
+  --superset-1: #9353d3;
+  --superset-1-foreground: #ffffff;
+  --superset-2: #17c963;
+  --superset-2-foreground: #111111;
+  --superset-3: #f7b74f;
+  --superset-3-foreground: #111111;
+  --superset-4: #db3b3d;
+  --superset-4-foreground: #ffffff;
+}
+
+@theme inline {
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-soft: var(--secondary-soft);
+  --color-completion: var(--completion);
+  --color-completion-foreground: var(--completion-foreground);
+  --color-superset-0: var(--superset-0);
+  --color-superset-1: var(--superset-1);
+  --color-superset-2: var(--superset-2);
+  --color-superset-3: var(--superset-3);
+  --color-superset-4: var(--superset-4);
+}
+
+/*
  * v2 -> v3 radius restore. HeroUI v3 hardcodes pill radii (rounded-3xl
  * buttons, rounded-2xl/3xl avatars) and drops the v2 `radius` prop, so
  * restore the v2 defaults here: `radius="medium"` (0.5rem) for buttons and
@@ -11,6 +1063,180 @@
 @layer components {
   .button {
     border-radius: 0.5rem;
+  }
+
+  /*
+   * v3's primary button has no shadow; v2's solid buttons carried
+   * `shadow="small"`. Restore a subtle shadow on primary only.
+   */
+  .button--primary {
+    @apply shadow-sm;
+  }
+
+  /* v3 caps button icons at size-5/size-4; the bottom-nav tabs used
+     v2's default 24px lucide icons. Restore that size here. */
+  .button.bottom-nav-tab svg {
+    @apply size-6;
+  }
+
+  /*
+   * v3's light `--default` (94%) renders secondary buttons near-white
+   * (#EBEBEC); v2's default fill was #D4D4D8. Darken the light fill
+   * only — the dark `--default` already matches.
+   */
+  :root:not(.dark) .button--secondary {
+    --button-bg: oklch(83% 0.001 286);
+    --button-bg-hover: oklch(78% 0.001 286);
+    --button-bg-pressed: oklch(78% 0.001 286);
+  }
+
+  /*
+   * Same light-fill issue for `secondary` Select triggers: v3 fills
+   * them with `--fill` (a 4.5% foreground mix, near-white), while v2's
+   * default Select was grey-filled (~#D5D5D8). Darken the light fill
+   * only — the dark `--fill` already matches.
+   */
+  :root:not(.dark) .select--secondary .select__trigger {
+    --select-trigger-bg: oklch(83% 0.001 286);
+    --select-trigger-bg-hover: oklch(78% 0.001 286);
+    --select-trigger-bg-focus: oklch(83% 0.001 286);
+  }
+
+  /*
+   * Sick-leave buttons were `color="secondary"` (purple) in v2; the
+   * rest of the app's `variant="secondary"` buttons were v2 default
+   * fills and keep the grey above. Recolor only `.secondary-button`.
+   * The `:root` prefix ties the light-only grey rule above on
+   * specificity, and this block comes later, so purple wins.
+   */
+  :root .button--secondary.secondary-button,
+  .dark .button--secondary.secondary-button {
+    --button-bg: var(--secondary);
+    --button-bg-hover: var(--secondary-hover);
+    --button-bg-pressed: var(--secondary-hover);
+    --button-fg: var(--secondary-foreground);
+  }
+
+  /*
+   * The sick-leave RangeCalendar was `color="secondary"` in v2; v3
+   * calendars only take the accent (blue). Repaint the selection
+   * track, range caps, pressed caps, and today indicator purple,
+   * scoped to `.sick-leave-calendar` so other calendars stay blue.
+   */
+  .sick-leave-calendar
+    .range-calendar__cell[data-selected="true"]:not(
+      [data-outside-month="true"]
+    ) {
+    background-color: var(--secondary-soft);
+  }
+
+  .sick-leave-calendar
+    .range-calendar__cell[data-today="true"]
+    .range-calendar__cell-button {
+    background-color: var(--secondary-soft);
+    color: var(--secondary-soft-foreground);
+  }
+
+  .sick-leave-calendar
+    .range-calendar__cell[data-selection-start="true"]:not(
+      [data-outside-month="true"]
+    )
+    .range-calendar__cell-button,
+  .sick-leave-calendar
+    .range-calendar__cell[data-selection-end="true"]:not(
+      [data-outside-month="true"]
+    )
+    .range-calendar__cell-button {
+    background-color: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+
+  .sick-leave-calendar
+    .range-calendar__cell[data-pressed="true"][data-selection-start="true"]
+    .range-calendar__cell-button,
+  .sick-leave-calendar
+    .range-calendar__cell[data-pressed="true"][data-selection-end="true"]
+    .range-calendar__cell-button {
+    background-color: var(--secondary-hover);
+  }
+
+  /*
+   * Superset colors are fixed --superset-0..4 hues (see the theme
+   * blocks above); v3 Avatar has no variants for them. Paint the
+   * fallback with the slot color when no gradient background is
+   * applied (the gradient's inline style wins when present; the
+   * superset ring carries the color then).
+   */
+  .avatar--superset-0 .avatar__fallback {
+    background-color: var(--superset-0);
+    color: var(--superset-0-foreground);
+  }
+
+  .avatar--superset-1 .avatar__fallback {
+    background-color: var(--superset-1);
+    color: var(--superset-1-foreground);
+  }
+
+  .avatar--superset-2 .avatar__fallback {
+    background-color: var(--superset-2);
+    color: var(--superset-2-foreground);
+  }
+
+  .avatar--superset-3 .avatar__fallback {
+    background-color: var(--superset-3);
+    color: var(--superset-3-foreground);
+  }
+
+  .avatar--superset-4 .avatar__fallback {
+    background-color: var(--superset-4);
+    color: var(--superset-4-foreground);
+  }
+
+  /*
+   * The create-exercise sliders were `color="secondary"` in v2; v3
+   * Sliders have no color prop and always paint the accent (blue).
+   * Repaint fill and thumb purple on `.secondary-slider`.
+   */
+  .secondary-slider .slider__fill,
+  .secondary-slider .slider__thumb {
+    background-color: var(--secondary);
+  }
+
+  /*
+   * v3 paints a short vertical separator after every non-last table
+   * header column; v2 headers had no vertical dividers. Hide them.
+   */
+  .table__column::after {
+    content: none;
+  }
+
+  /* v3 TextArea leaves the UA resize handle visible; v2 textareas
+     were fixed-height (rows-driven), so disable resizing. */
+  .textarea {
+    resize: none;
+  }
+
+  /*
+   * v3 bottom-sheet menus: the dialog's `p-6`, the content wrapper's
+   * `p-4`, and `.menu`'s `p-1` stacked to ~52px before each item's
+   * icon, and `.menu-item` is `rounded-2xl`, rendering the highlight
+   * as an inset pill. DrawerMenu drops the wrapper padding and sets
+   * the dialog to `p-0`; neutralize the remaining menu padding,
+   * gap, and radius so items sit flush left with full-width
+   * rectangular highlights, as v2 dropdowns did. Keep modest
+   * top/bottom breathing room — the top pad and a bottom margin
+   * that also respects the iPhone home indicator — rather than
+   * zero padding; this replaces the `iphone-safe-inset` utility
+   * on the Menu, which `p-0` zeroed and which resolves to 0
+   * outside a notched device.
+   */
+  .drawer__dialog .menu {
+    @apply gap-0 px-0 pt-3;
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0));
+  }
+
+  .drawer__dialog .menu-item {
+    @apply rounded-none px-4;
   }
 
   .avatar {
@@ -69,14 +1295,15 @@
   }
 
   /*
-   * Paint the control itself green when selected: ::before uses
-   * inset: 0, which covers only the padding box, so with v3's
-   * transparent selected border the control's bg-field would show
-   * as a 1px white ring around the green. v2 filled the full box.
+   * Paint the control itself with the per-theme --completion color
+   * when selected: ::before uses inset: 0, which covers only the
+   * padding box, so with v3's transparent selected border the
+   * control's bg-field would show as a 1px white ring around the
+   * fill. v2 filled the full box.
    */
   .done-checkbox[data-selected="true"] .checkbox__control,
   .done-checkbox[aria-checked="true"] .checkbox__control {
-    background-color: var(--success);
+    background-color: var(--completion);
   }
 
   /*
@@ -91,16 +1318,16 @@
 
   .done-checkbox .checkbox__control::before {
     border-radius: 0.5rem;
-    background-color: var(--success);
+    background-color: var(--completion);
   }
 
-  /* Keep the selected fill green on hover (v3's hover rule would
-     recolor ::before accent-hover, leaving only the 1px control edge).
+  /* Keep the selected fill on --completion on hover (v3's hover rule
+     would recolor ::before accent-hover, leaving only the 1px control edge).
      The :has([data-hovered]) hover variant has equal specificity and
      relies on this block coming after the @heroui/styles import. */
   .done-checkbox:hover[data-selected="true"] .checkbox__control::before,
   .done-checkbox:hover[aria-checked="true"] .checkbox__control::before {
-    background-color: var(--success);
+    background-color: var(--completion);
   }
 
   .done-checkbox .checkbox__indicator {
@@ -111,7 +1338,32 @@
   .done-checkbox [data-slot="checkbox-default-indicator--checkmark"] {
     width: 1rem;
     height: 1rem;
-    color: var(--background);
+    color: var(--completion-foreground);
+  }
+
+  /*
+   * Comments drawer bottom bar: v2 used the default (bordered) Textarea
+   * and a `color="primary" variant="light"` Post button. v3's default
+   * TextArea has a 0px, transparent border (only a faint `shadow-field`
+   * ring), and v3 has no accent-soft Button variant (only `danger-soft`)
+   * — so restore the 1px `--border` field and the accent-soft fill via
+   * the same custom-property overrides as `.done-checkbox`. Declaring
+   * these on the component itself overrides the theme defaults by
+   * inheritance, and this layer follows the `@heroui/styles` import, so
+   * the button tokens win over `variant="tertiary"` (the higher-
+   * specificity light-only `.button--secondary` darken rule above must
+   * not apply here, hence tertiary rather than secondary).
+   */
+  .comment-input {
+    --border-width-field: 1px;
+    --field-border: var(--border);
+  }
+
+  .comment-post-button {
+    --button-bg: var(--accent-soft);
+    --button-bg-hover: var(--accent-soft-hover);
+    --button-bg-pressed: var(--accent-soft-hover);
+    --button-fg: var(--accent-soft-foreground);
   }
 }
 

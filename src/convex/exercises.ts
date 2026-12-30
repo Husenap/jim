@@ -36,9 +36,17 @@ export const create = mutation({
     ctx,
     { name, equipment, muscleGroups, exerciseType, bodyweightFactor },
   ) => {
+    // Pure parameter validation before any DB read (including auth).
+    const trimmedName = name.trim();
+    if (trimmedName === "") {
+      throw new Error("Exercise name must not be empty");
+    }
+    if (bodyweightFactor !== undefined && !Number.isFinite(bodyweightFactor)) {
+      throw new Error("bodyweightFactor must be a finite number");
+    }
     const user = await getCurrentUserOrThrow(ctx);
     return ctx.table("exercises").insert({
-      name,
+      name: trimmedName,
       equipment,
       muscleGroups,
       ownerId: user._id,

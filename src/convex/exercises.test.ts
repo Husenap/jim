@@ -33,6 +33,33 @@ test("exercises.create stores the exercise owned by the caller", async () => {
   });
 });
 
+test("exercises.create trims the name and rejects empty / whitespace-only names", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+
+  const exerciseId = await alice.mutation(api.exercises.create, {
+    name: "  Bench Press  ",
+    equipment: "barbell",
+    muscleGroups: [],
+    exerciseType: "weight & reps",
+  });
+  expect(await getDoc(t, "exercises", exerciseId)).toMatchObject({
+    name: "Bench Press",
+  });
+
+  for (const name of ["", "   ", "\t\n"]) {
+    await expect(
+      alice.mutation(api.exercises.create, {
+        name,
+        equipment: "barbell",
+        muscleGroups: [],
+        exerciseType: "weight & reps",
+      }),
+    ).rejects.toThrow("Exercise name must not be empty");
+  }
+});
+
 test("exercises.create throws when unauthenticated", async () => {
   const t = convexTest(schema, modules);
 

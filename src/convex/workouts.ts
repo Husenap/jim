@@ -73,6 +73,27 @@ export const create = mutation({
     ctx,
     { activeWorkoutId, title, description, startTime, endTime },
   ) => {
+    // Pure parameter validation before any DB read. The auth/ownership
+    // ordering below is left as-is: getCurrentUser is non-throwing and
+    // the ownership comparison throws before `user` is dereferenced.
+    if (title.trim() === "") {
+      throw new Error("Workout title must not be empty");
+    }
+    if (!Number.isFinite(startTime) || !Number.isFinite(endTime)) {
+      throw new Error("startTime and endTime must be finite numbers");
+    }
+    if (endTime <= startTime) {
+      throw new Error("endTime must be after startTime");
+    }
+    // Mirror the finish-workout DatePicker bounds (minValue 2020-01-01,
+    // maxValue now), enforced server-side so a direct Convex caller
+    // cannot store an out-of-range startTime.
+    if (startTime < Date.UTC(2020, 0, 1)) {
+      throw new Error("startTime must not be before 2020-01-01");
+    }
+    if (startTime > Date.now()) {
+      throw new Error("startTime must not be in the future");
+    }
     const user = await getCurrentUser(ctx);
     const activeWorkout = await ctx
       .table("activeWorkouts")
@@ -103,7 +124,7 @@ export const create = mutation({
     }
 
     const newWorkout = await ctx.table("workouts").insert({
-      title,
+      title: title.trim(),
       description,
       exercises: cleanExercises,
       userId: activeWorkout.userId,

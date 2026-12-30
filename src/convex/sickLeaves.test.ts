@@ -45,6 +45,34 @@ test("sickLeaves.remove deletes only the owner's leave", async () => {
   expect(await collect(t, "sickLeaves")).toHaveLength(0);
 });
 
+test("sickLeaves.create accepts a single day (endTime === startTime)", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+
+  await alice.mutation(api.sickLeaves.create, { startTime: 2, endTime: 2 });
+
+  expect(await alice.query(api.sickLeaves.get, {})).toEqual([
+    { id: expect.any(String), startTime: 2, endTime: 2 },
+  ]);
+});
+
+test("sickLeaves.create rejects non-finite and reversed ranges", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+
+  await expect(
+    alice.mutation(api.sickLeaves.create, { startTime: 3, endTime: 2 }),
+  ).rejects.toThrow(/endTime/);
+  await expect(
+    alice.mutation(api.sickLeaves.create, {
+      startTime: Number.NaN,
+      endTime: 2,
+    }),
+  ).rejects.toThrow(/finite/);
+});
+
 test("sickLeaves mutations throw when unauthenticated", async () => {
   const t = convexTest(schema, modules);
 

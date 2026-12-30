@@ -133,9 +133,40 @@ export const updateProfile = mutation({
     bodyweight: v.optional(v.number()),
   },
   handler: async (ctx, { bio, link, bodyweight }) => {
+    // Validate the pure parameter before any DB read (including the
+    // auth lookup). Same rule as activeWorkouts.setBodyweight: a given
+    // bodyweight must be positive and finite; undefined clears it.
+    if (
+      bodyweight !== undefined &&
+      (!Number.isFinite(bodyweight) || bodyweight <= 0)
+    ) {
+      throw new Error("bodyweight must be a positive finite number");
+    }
     const user = await getCurrentUser(ctx);
     if (user) {
       await ctx.table("users").getX(user._id).patch({ bio, link, bodyweight });
+    }
+  },
+});
+
+// Bodyweight-only counterpart of updateProfile, for surfaces (the
+// Measurements navbar) that have no bio/link in hand: patching only
+// bodyweight leaves bio/link untouched, whereas updateProfile with
+// undefined bio/link would clear them. Same validation as above.
+export const updateBodyweight = mutation({
+  args: {
+    bodyweight: v.optional(v.number()),
+  },
+  handler: async (ctx, { bodyweight }) => {
+    if (
+      bodyweight !== undefined &&
+      (!Number.isFinite(bodyweight) || bodyweight <= 0)
+    ) {
+      throw new Error("bodyweight must be a positive finite number");
+    }
+    const user = await getCurrentUser(ctx);
+    if (user) {
+      await ctx.table("users").getX(user._id).patch({ bodyweight });
     }
   },
 });

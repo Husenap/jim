@@ -1,7 +1,14 @@
 import { expect, test } from "vitest";
 import { api, internal } from "./_generated/api";
 import schema from "./schema";
-import { asUser, convexTest, getDoc, modules, seedUser } from "./setup.testing";
+import {
+  asUser,
+  convexTest,
+  getDoc,
+  modules,
+  runCtx,
+  seedUser,
+} from "./setup.testing";
 
 const subscription = {
   endpoint: "https://push.example/1",
@@ -22,17 +29,33 @@ test("pushNotifications.subscribe appends a subscription to the caller", async (
   ]);
 });
 
-test("pushNotifications.subscribe does not deduplicate", async () => {
+test("pushNotifications.subscribe deduplicates by endpoint and keys", async () => {
   const t = convexTest(schema, modules);
   const userId = await seedUser(t, { externalId: "clerk-alice" });
   const alice = asUser(t, "clerk-alice");
 
-  // TODO: pinning current behaviour — subscribing twice with the same
-  // payload stores two entries.
   await alice.mutation(api.pushNotifications.subscribe, { subscription });
-  await alice.mutation(api.pushNotifications.subscribe, { subscription });
+  // Same endpoint + keys, different expirationTime: still one entry.
+  await alice.mutation(api.pushNotifications.subscribe, {
+    subscription: { ...subscription, expirationTime: 123 },
+  });
 
-  expect((await getDoc(t, "users", userId))?.pushSubscriptions).toHaveLength(2);
+  expect((await getDoc(t, "users", userId))?.pushSubscriptions).toEqual([
+    { ...subscription, expirationTime: 123 },
+  ]);
+});
+
+test("pushNotifications.unsubscribe ignores expirationTime when matching", async () => {
+  const t = convexTest(schema, modules);
+  const userId = await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+
+  await alice.mutation(api.pushNotifications.subscribe, { subscription });
+  await alice.mutation(api.pushNotifications.unsubscribe, {
+    subscription: { ...subscription, expirationTime: undefined },
+  });
+
+  expect((await getDoc(t, "users", userId))?.pushSubscriptions).toEqual([]);
 });
 
 test("pushNotifications.unsubscribe removes a matching subscription", async () => {
@@ -69,6 +92,106 @@ test("pushNotifications.removeInvalidSubscription removes the entry for a user",
   });
 
   expect((await getDoc(t, "users", userId))?.pushSubscriptions).toEqual([]);
+});
+
+test("pushNotifications.removeInvalidSubscription tolerates stored entries without keys", async () => {
+  const t = convexTest(schema, modules);
+  const userId = await seedUser(t, { externalId: "clerk-alice" });
+  // Deliberately malformed: a legacy stored entry predating the
+  // shape check in subscribe/unsubscribe. Same endpoint as
+  // `subscription` so the endpoint check passes and the missing
+  // `keys` is actually dereferenced (a different endpoint would
+  // short-circuit before ever reaching it).
+  const malformed = {
+    endpoint: subscription.endpoint,
+  } as unknown as typeof subscription;
+
+  await t.run(async (ctx) => {
+    const user = await (await runCtx(ctx)).table("users").getX(userId);
+    user.pushSubscriptions = [malformed, subscription];
+    await user.patch(user);
+  });
+
+  await t.mutation(internal.pushNotifications.removeInvalidSubscription, {
+    subscription,
+    userId,
+  });
+
+  expect((await getDoc(t, "users", userId))?.pushSubscriptions).toEqual([
+    malformed,
+  ]);
+});
+
+test("pushNotifications.removeInvalidSubscription does not throw on a malformed argument", async () => {
+  const t = convexTest(schema, modules);
+  const userId = await seedUser(t, { externalId: "clerk-alice" });
+  await asUser(t, "clerk-alice").mutation(api.pushNotifications.subscribe, {
+    subscription,
+  });
+
+  // Same endpoint, no keys: must not match the stored entry or throw.
+  await t.mutation(internal.pushNotifications.removeInvalidSubscription, {
+    subscription: {
+      endpoint: subscription.endpoint,
+    } as unknown as typeof subscription,
+    userId,
+  });
+
+  expect((await getDoc(t, "users", userId))?.pushSubscriptions).toEqual([
+    subscription,
+  ]);
+});
+
+test("pushNotifications.removeInvalidSubscription tolerates null entries and arguments", async () => {
+  const t = convexTest(schema, modules);
+  const userId = await seedUser(t, { externalId: "clerk-alice" });
+
+  await t.run(async (ctx) => {
+    const user = await (await runCtx(ctx)).table("users").getX(userId);
+    user.pushSubscriptions = [
+      null,
+      subscription,
+    ] as unknown as typeof user.pushSubscriptions;
+    await user.patch(user);
+  });
+
+  // A null stored entry does not throw and does not match a
+  // well-formed argument.
+  await t.mutation(internal.pushNotifications.removeInvalidSubscription, {
+    subscription,
+    userId,
+  });
+  expect((await getDoc(t, "users", userId))?.pushSubscriptions).toEqual([null]);
+
+  // A null argument matches (and removes) the null stored entry.
+  await t.mutation(internal.pushNotifications.removeInvalidSubscription, {
+    subscription: null as unknown as typeof subscription,
+    userId,
+  });
+  expect((await getDoc(t, "users", userId))?.pushSubscriptions).toEqual([]);
+});
+
+test("pushNotifications subscribe/unsubscribe reject malformed subscriptions before auth", async () => {
+  const t = convexTest(schema, modules);
+
+  // Unauthenticated: the shape check must fire before the auth lookup.
+  await expect(
+    t.mutation(api.pushNotifications.subscribe, {
+      subscription: { ...subscription, endpoint: "" },
+    }),
+  ).rejects.toThrow(/endpoint and auth\/p256dh/);
+  await expect(
+    t.mutation(api.pushNotifications.unsubscribe, {
+      subscription: { ...subscription, keys: { p256dh: "p", auth: "" } },
+    }),
+  ).rejects.toThrow(/endpoint and auth\/p256dh/);
+  await expect(
+    t.mutation(api.pushNotifications.subscribe, {
+      // Deliberately malformed: the v.any() arg must be rejected by the
+      // handler's shape check, not by the type system.
+      subscription: null as unknown as typeof subscription,
+    }),
+  ).rejects.toThrow(/endpoint and auth\/p256dh/);
 });
 
 test("pushNotifications.subscribe throws when unauthenticated", async () => {

@@ -32,16 +32,16 @@ function CommentsBottomNavbar() {
   return (
     <div className="flex flex-row items-center gap-2 py-3">
       <TextArea
-        variant="secondary"
+        className="comment-input min-w-0 flex-1"
         rows={1}
         aria-label="Write a comment"
-        placeholder="Write a comment..."
+        placeholder="Write a comment…"
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
       <Button
-        variant="ghost"
-        className="text-accent"
+        variant="tertiary"
+        className="comment-post-button"
         onPress={() => {
           const trimmedText = text.trim();
           if (trimmedText.length > 0 && addComment) {

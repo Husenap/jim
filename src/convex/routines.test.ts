@@ -8,6 +8,7 @@ import {
   getDoc,
   modules,
   seedExercise,
+  seedRoutine,
   seedUser,
 } from "./setup.testing";
 
@@ -298,4 +299,35 @@ test("routines.get/custom drop exercise ids whose document no longer exists", as
   );
   expect(routines).toHaveLength(1);
   expect(routines[0]?.exercises).toHaveLength(1);
+});
+
+test("routines.create rejects mismatched exercisesData length before auth", async () => {
+  const t = convexTest(schema, modules);
+
+  await expect(
+    t.mutation(api.routines.create, {
+      name: "Push Day",
+      exercises: [],
+      exercisesData: [{}],
+    }),
+  ).rejects.toThrow(
+    /exercisesData length \(1\) must match exercises length \(0\)/,
+  );
+});
+
+test("routines.update rejects mismatched exercisesData length before auth", async () => {
+  const t = convexTest(schema, modules);
+  const userId = await seedUser(t, { externalId: "clerk-alice" });
+  const routineId = await seedRoutine(t, { ownerId: userId, exercises: [] });
+
+  await expect(
+    t.mutation(api.routines.update, {
+      routineId,
+      name: "Push Day",
+      exercises: [],
+      exercisesData: [{}],
+    }),
+  ).rejects.toThrow(
+    /exercisesData length \(1\) must match exercises length \(0\)/,
+  );
 });

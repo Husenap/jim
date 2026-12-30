@@ -1,11 +1,12 @@
 "use client";
 
+import ExerciseAvatar from "@/components/exercise-avatar";
 import { useRoutineContext } from "@/components/routine/routine-context";
 import RoutineExerciseMenu from "@/components/routine/routine-exercise-menu";
 import GetSupersetColor, {
   supersetRingClasses,
 } from "@/utils/workout/superset";
-import { Avatar, Button } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
 export default function RoutineExercises() {
@@ -30,7 +31,9 @@ export default function RoutineExercises() {
             className="hover:bg-surface-secondary bg-background flex flex-row items-center justify-between p-2"
           >
             <div className="flex flex-row items-center gap-2">
-              <Avatar
+              <ExerciseAvatar
+                name={item.exercise.name}
+                imageURL={item.exercise.imageURL}
                 color={
                   item.superset !== undefined
                     ? GetSupersetColor(item.superset)
@@ -42,15 +45,7 @@ export default function RoutineExercises() {
                     ? `ring-offset-background ring-2 ring-offset-2 ${supersetRingClasses[GetSupersetColor(item.superset)]}`
                     : undefined
                 }
-              >
-                <Avatar.Image
-                  src={item.exercise.imageURL}
-                  alt={item.exercise.name}
-                />
-                <Avatar.Fallback>
-                  {item.exercise.name.slice(0, 2).toUpperCase()}
-                </Avatar.Fallback>
-              </Avatar>
+              />
               <div className="flex flex-col items-start">
                 <h2>{item.exercise.name}</h2>
                 <span className="text-foreground/60">

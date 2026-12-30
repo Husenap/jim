@@ -6,6 +6,38 @@ deployment flow"); the Forgejo API mechanics live in
 `docs/agent/forgejo.md`. This file is the sequence to follow for any
 change, in order.
 
+0. **Plan before implementing — larger changes only.** Skip (or keep
+   to one line) for small, well-specified fixes: a single bug with a
+   clear repro, a one-file fix, or a P0/P1 item whose acceptance is
+   already pinned by its issue. Plan first for new features (P2/P3),
+   schema or cross-domain changes, or anything whose acceptance
+   criteria or design is not already settled in the issue or in
+   `plan.md` (e.g. #25's local-only vs. synced decision).
+   - **Fetch, don't guess.** Read the issue body and comments via
+     the Forgejo API (see `docs/agent/forgejo.md`) and check its
+     gates and linked issues in `plan.md`. If a decision is not
+     already recorded, ask — do not invent acceptance criteria,
+     data-model, ownership, or sync behaviour.
+   - **State it.** Goal, acceptance criteria (observable, including
+     negative cases), the affected surface (`src/convex/…`,
+     `src/utils/workout/…`, `src/components/…`, `src/app/…`;
+     schema/index changes; E2E scope), and open questions. The plan
+     lives in the session and is restated in the PR body (step 4) —
+     do not commit plan files.
+   - **Pick test seams first.** For `src/convex/` and `src/utils/`
+     work, name where each test goes (`convex-test` / Vitest, at the
+     handler or exported function — behaviour, not internals or
+     mocks) before writing code. Frontend-only work names its check
+     instead (a targeted Playwright project, or the screenshot set
+     for step 4) rather than forcing a unit test.
+   - **Slice vertically.** Break the work into tracer-bullet slices,
+     one end-to-end behaviour each, ordered by dependency. Work
+     each slice red → green: failing test first, then the smallest
+     change that passes it, run that slice's test before moving
+     on. One commit per slice where sensible. If a slice surfaces
+     an invariant or decision the plan did not cover, stop and
+     re-plan instead of expanding the slice silently.
+
 1. **Branch.** Fast-forward `dev`, then work on a new
    `feature/<feature>` branch. Never develop directly on `dev` or
    `main`, never merge or push to either locally. Whenever `dev` moves
@@ -31,8 +63,11 @@ change, in order.
    first. For frontend (UI) PRs, always include before/after
    screenshots side by side in the PR body (an HTML table with both
    images, e.g. 340px wide) so the change is easy to compare: capture
-   "before" from the unmodified `dev` version with the same seeded
-   data as "after", and upload both as PR attachments
+   with the permanent local-only screenshot specs (`pnpm test:shots`,
+   `e2e/shots.spec.ts` / `rich-shots.spec.ts` / `menu-shots.spec.ts` /
+   `bodyweight-modal-shots.spec.ts` —
+   see `docs/agent/playwright.md`), "before" from the unmodified `dev`
+   version with the same seeded data as "after", and upload both as PR attachments
    (`POST .../issues/{index}/assets` — multipart field named
    `attachment`, see `docs/agent/forgejo.md`) so they persist after
    the branch is deleted — don't embed relative repo paths, which 404. Screenshots are not committed to the repo.
@@ -96,9 +131,13 @@ change, in order.
    deployment directly rather than running E2E blind. Then run the
    full `pnpm test:e2e:staging` once and report the result (pass
    count, exit code, and any warning counts that were the point of
-   the change). Do not start this while any other Playwright run is
-   active. Documentation-only or otherwise non-application changes
-   skip this step.
+   the change) **only if the user explicitly asked for a staging E2E
+   run** — never run it by default, after a push, or "just to check"
+   (staging burns Vercel Fluid CPU and CDN requests; see
+   `docs/agent/playwright.md`).
+   Do not start this while any other Playwright run is active.
+   Documentation-only or otherwise non-application changes skip this
+   step.
 
 ## dev → main promotion review loop
 
@@ -110,7 +149,8 @@ reuse a prior reviewer session, and never let the agent that wrote the
 change review its own work.
 
 1. **Open (or keep open) one promotion PR** with `head: dev`,
-   `base: main`, only after staging passes (step 8). Read
+   `base: main`, only after step 8 (staging deploy `READY`; a staging
+   E2E pass only if the user asked for one). Read
    `docs/agent/forgejo.md` first. The PR stays open across rounds;
    landing fixes on `dev` grows its diff automatically. After every
    fix PR lands on `dev`, update this PR's description with the new
@@ -154,21 +194,23 @@ change review its own work.
    fast-forward local `dev`.
 5. **Re-stage, then re-enter: step 2 on success, the fix phase on
    failure.** After the fix PR lands on
-   `dev`, re-run staging (step 8) if the change affects the
-   application or the E2E suite. Record the staging result in the
-   promotion PR description. A failed staging run re-enters the fix
-   phase — a feature branch and fix PR as in steps 3–4 — with the
+   `dev`, re-run step 8 if the change affects the
+   application or the E2E suite (deploy `READY` check always; staging
+   E2E only if the user asked for one). Record the staging result in
+   the promotion PR description. A failed staging run re-enters the
+   fix phase — a feature branch and fix PR as in steps 3–4 — with the
    staging failure itself as the trigger, not a reviewer finding.
-   Once staging passes (or is not applicable), have a fresh
+   Once step 8 is done (or not applicable), have a fresh
    independent reviewer review the
    promotion PR's current diff from scratch. Repeat steps 3–5 until
    the promotion review reports zero findings of any severity.
 6. **Hand off for the human merge.** When the promotion review is
-   clean **and** the latest applicable staging run has passed on the
-   current `dev` head, report the PR URL, head SHA, and the clean
-   verdict, and stop. The human merges it in the hosting interface,
-   fast-forward-only. Then fast-forward local `dev`/`main` and run
-   post-merge staging (step 8) if applicable.
+   clean **and** step 8 is done on the current `dev` head (deploy
+   `READY`, plus a staging E2E pass if the user asked for one),
+   report the PR URL, head SHA, and the clean verdict, and stop. The
+   human merges it in the hosting interface, fast-forward-only. Then
+   fast-forward local `dev`/`main` and run post-merge staging
+   (step 8) if applicable.
 
 Guardrails this loop does **not** change:
 

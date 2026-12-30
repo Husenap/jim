@@ -12,6 +12,10 @@ import {
   seedUser,
 } from "./setup.testing";
 
+// Workouts.create rejects startTimes before 2020-01-01 or in the
+// future, so fixtures use a fixed past timestamp.
+const BASE_TIME = Date.UTC(2024, 0, 1, 12);
+
 async function startWithExercise(
   t: ReturnType<typeof convexTest>,
   externalId: string,
@@ -32,8 +36,8 @@ async function finishWorkout(
   {
     exerciseId,
     title = "Workout",
-    startTime = 1_000,
-    endTime = 2_000,
+    startTime = BASE_TIME,
+    endTime = BASE_TIME + 1_000,
     done = true,
   }: {
     exerciseId: Id<"exercises">;
@@ -83,8 +87,8 @@ test("workouts.create snapshots only done sets and deletes the active workout", 
   await alice.mutation(api.workouts.create, {
     activeWorkoutId,
     title: "Bench day",
-    startTime: 1_000,
-    endTime: 2_000,
+    startTime: BASE_TIME,
+    endTime: BASE_TIME + 1_000,
   });
 
   expect(await getDoc(t, "activeWorkouts", activeWorkoutId)).toBeNull();
@@ -130,8 +134,8 @@ test("workouts.create decrements a duplicated exercise dropped for no done sets"
   await alice.mutation(api.workouts.create, {
     activeWorkoutId,
     title: "Workout",
-    startTime: 1_000,
-    endTime: 2_000,
+    startTime: BASE_TIME,
+    endTime: BASE_TIME + 1_000,
   });
 
   const workouts = await collect(t, "workouts");
@@ -150,8 +154,8 @@ test("workouts.create records previous sets, patching instead of duplicating on 
   await finishWorkout(t, "clerk-alice", { exerciseId: bench });
   await finishWorkout(t, "clerk-alice", {
     exerciseId: bench,
-    startTime: 3_000,
-    endTime: 4_000,
+    startTime: BASE_TIME + 2_000,
+    endTime: BASE_TIME + 3_000,
   });
 
   expect(await collect(t, "pastExerciseSets")).toHaveLength(1);
@@ -199,8 +203,8 @@ test("workouts.remove decrements a duplicated exercise twice", async () => {
   await alice.mutation(api.workouts.create, {
     activeWorkoutId,
     title: "Workout",
-    startTime: 1_000,
-    endTime: 2_000,
+    startTime: BASE_TIME,
+    endTime: BASE_TIME + 1_000,
   });
   const finished = (await collect(t, "workouts"))[0]!;
   expect(finished.exercises).toHaveLength(2);
@@ -209,6 +213,94 @@ test("workouts.remove decrements a duplicated exercise twice", async () => {
 
   expect(await collect(t, "workouts")).toHaveLength(0);
   expect(await collect(t, "immutableExercises")).toHaveLength(0);
+});
+
+test("workouts.create rejects empty titles and endTime before startTime", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const activeWorkoutId = await startWithExercise(t, "clerk-alice", bench);
+  const alice = asUser(t, "clerk-alice");
+
+  await expect(
+    alice.mutation(api.workouts.create, {
+      activeWorkoutId,
+      title: "  ",
+      startTime: 1,
+      endTime: 2,
+    }),
+  ).rejects.toThrow(/title/);
+  await expect(
+    alice.mutation(api.workouts.create, {
+      activeWorkoutId,
+      title: "Workout",
+      startTime: 2,
+      endTime: 2,
+    }),
+  ).rejects.toThrow(/endTime/);
+  await expect(
+    alice.mutation(api.workouts.create, {
+      activeWorkoutId,
+      title: "Workout",
+      startTime: Number.NaN,
+      endTime: 2,
+    }),
+  ).rejects.toThrow(/finite/);
+});
+
+test("workouts.create rejects startTimes before 2020-01-01 and in the future", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const activeWorkoutId = await startWithExercise(t, "clerk-alice", bench);
+  const alice = asUser(t, "clerk-alice");
+
+  await expect(
+    alice.mutation(api.workouts.create, {
+      activeWorkoutId,
+      title: "Workout",
+      startTime: Date.UTC(2019, 11, 31, 23, 59, 59),
+      endTime: Date.UTC(2020, 0, 1),
+    }),
+  ).rejects.toThrow(/2020-01-01/);
+  await expect(
+    alice.mutation(api.workouts.create, {
+      activeWorkoutId,
+      title: "Workout",
+      startTime: Date.now() + 60_000,
+      endTime: Date.now() + 120_000,
+    }),
+  ).rejects.toThrow(/future/);
+  // The 2020-01-01 floor is inclusive: finish the workout above with
+  // the boundary startTime.
+  await alice.mutation(api.activeWorkouts.updateSet, {
+    id: activeWorkoutId,
+    exerciseIndex: 0,
+    setIndex: 0,
+    setData: { reps: 10, weight: 60, done: true },
+  });
+  await alice.mutation(api.workouts.create, {
+    activeWorkoutId,
+    title: "Workout",
+    startTime: Date.UTC(2020, 0, 1),
+    endTime: Date.UTC(2020, 0, 1) + 1_000,
+  });
+  expect((await collect(t, "workouts"))[0]?.startTime).toBe(
+    Date.UTC(2020, 0, 1),
+  );
+});
+
+test("workouts.create stores the title trimmed", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+
+  const workout = await finishWorkout(t, "clerk-alice", {
+    exerciseId: bench,
+    title: "  Padded Workout  ",
+  });
+
+  expect(workout.title).toBe("Padded Workout");
 });
 
 test("workouts.create throws when finishing another user's active workout", async () => {
@@ -222,8 +314,8 @@ test("workouts.create throws when finishing another user's active workout", asyn
     asUser(t, "clerk-bob").mutation(api.workouts.create, {
       activeWorkoutId,
       title: "Stolen",
-      startTime: 1,
-      endTime: 2,
+      startTime: BASE_TIME,
+      endTime: BASE_TIME + 1_000,
     }),
   ).rejects.toThrow("You're not the owner of the active workout!");
 });
@@ -325,12 +417,14 @@ test("paginatedWorkouts defaults to followees plus the caller", async () => {
   await finishWorkout(t, "clerk-bob", {
     exerciseId: bench,
     title: "Bob's",
-    startTime: 2_000,
+    startTime: BASE_TIME + 1_000,
+    endTime: BASE_TIME + 2_000,
   });
   await finishWorkout(t, "clerk-carol", {
     exerciseId: bench,
     title: "Carol's",
-    startTime: 3_000,
+    startTime: BASE_TIME + 2_000,
+    endTime: BASE_TIME + 3_000,
   });
 
   const page = await asUser(t, "clerk-alice").query(
@@ -355,7 +449,8 @@ test("paginatedWorkouts discovery returns every user's workouts", async () => {
   await finishWorkout(t, "clerk-carol", {
     exerciseId: bench,
     title: "Carol's",
-    startTime: 2_000,
+    startTime: BASE_TIME + 1_000,
+    endTime: BASE_TIME + 2_000,
   });
 
   const page = await asUser(t, "clerk-alice").query(
@@ -380,7 +475,8 @@ test("paginatedWorkouts with an explicit userId wins over discovery", async () =
   await finishWorkout(t, "clerk-carol", {
     exerciseId: bench,
     title: "Carol's",
-    startTime: 2_000,
+    startTime: BASE_TIME + 1_000,
+    endTime: BASE_TIME + 2_000,
   });
 
   const page = await asUser(t, "clerk-alice").query(
@@ -467,8 +563,8 @@ test("workouts.remove keeps the pastExerciseSets row when another workout still 
   const second = await finishWorkout(t, "clerk-alice", {
     exerciseId: bench,
     title: "Second",
-    startTime: 3_000,
-    endTime: 4_000,
+    startTime: BASE_TIME + 2_000,
+    endTime: BASE_TIME + 3_000,
   });
 
   await asUser(t, "clerk-alice").mutation(api.workouts.remove, {

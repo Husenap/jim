@@ -2,6 +2,7 @@ import {
   SetRowColumnKey,
   SetRowType,
 } from "@/components/active-workout/active-workout-types";
+import ExerciseAvatar from "@/components/exercise-avatar";
 import { usePostContext } from "@/components/post/post-context";
 import { TypographyH2 } from "@/components/typography";
 import WorkoutSetIndicator from "@/components/workout/workout-set-indicator";
@@ -10,8 +11,7 @@ import { isBodyweightExercise } from "@/utils/workout/exercise";
 import GetSupersetColor, {
   supersetRingClasses,
 } from "@/utils/workout/superset";
-import { Avatar, Table } from "@heroui/react";
-import { Dumbbell } from "lucide-react";
+import { Table } from "@heroui/react";
 import { useCallback } from "react";
 
 export default function WorkoutExerciseDetails() {
@@ -42,7 +42,9 @@ function Exercise({
   return (
     <div className="-mx-2 flex flex-col gap-2 p-2">
       <div className="flex flex-row items-center gap-2">
-        <Avatar
+        <ExerciseAvatar
+          name={exercise.exercise.name}
+          imageURL={exercise.exercise.imageURL}
           color={
             exercise.superset !== undefined
               ? GetSupersetColor(exercise.superset)
@@ -54,14 +56,7 @@ function Exercise({
               ? `ring-2 ${supersetRingClasses[GetSupersetColor(exercise.superset)]}`
               : undefined
           }
-        >
-          {exercise.exercise.imageURL && (
-            <Avatar.Image src={exercise.exercise.imageURL} />
-          )}
-          <Avatar.Fallback>
-            <Dumbbell />
-          </Avatar.Fallback>
-        </Avatar>
+        />
         <span className="flex-1">{exercise.exercise.name}</span>
         {isBodyweightExercise(exercise.exercise.exerciseType) && (
           <>

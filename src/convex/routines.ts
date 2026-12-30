@@ -26,11 +26,8 @@ async function assertUsableExercises(
   exercises: Id<"exercises">[],
   exercisesData: unknown[],
 ) {
-  if (exercises.length !== exercisesData.length) {
-    throw new Error(
-      `exercisesData length (${exercisesData.length}) must match exercises length (${exercises.length})`,
-    );
-  }
+  // The exercises/exercisesData length check lives in the handlers, before
+  // any DB read; this helper only does the DB-dependent half.
   for (const exerciseId of exercises) {
     const exercise = await ctx.table("exercises").get(exerciseId);
     if (!exercise) {
@@ -49,6 +46,13 @@ export const create = mutation({
     exercisesData: v.array(RoutineExerciseDataValidator),
   },
   handler: async (ctx, { name, exercises, exercisesData }) => {
+    // Pure parameter check before any DB read (including auth); the
+    // exercise-existence/ownership half still needs the DB.
+    if (exercises.length !== exercisesData.length) {
+      throw new Error(
+        `exercisesData length (${exercisesData.length}) must match exercises length (${exercises.length})`,
+      );
+    }
     const user = await getCurrentUserOrThrow(ctx);
     await assertUsableExercises(ctx, user._id, exercises, exercisesData);
     return await ctx.table("routines").insert({
@@ -68,6 +72,12 @@ export const update = mutation({
     exercisesData: v.array(RoutineExerciseDataValidator),
   },
   handler: async (ctx, { routineId, name, exercises, exercisesData }) => {
+    // Pure parameter check before any DB read (including auth).
+    if (exercises.length !== exercisesData.length) {
+      throw new Error(
+        `exercisesData length (${exercisesData.length}) must match exercises length (${exercises.length})`,
+      );
+    }
     const user = await getCurrentUserOrThrow(ctx);
     const routine = await ctx.table("routines").getX(routineId);
     if (routine.ownerId !== user._id) {

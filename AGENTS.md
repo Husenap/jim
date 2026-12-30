@@ -56,6 +56,14 @@ pnpm verify
   non-TTY shell (only when `node_modules` settings changed), use
   `CI=true pnpm …` or the local binaries (`./node_modules/.bin/tsc`,
   `eslint`, `prettier`).
+- **E2E: local only, on demand.** Never run `test:e2e:staging` or any
+  `staging-*` project unless the user explicitly asks for that run —
+  staging hits the deployed app and burns Vercel Fluid CPU and CDN
+  requests. Local
+  `test:e2e` only when a change genuinely needs browser-level proof
+  that `pnpm verify`/`pnpm build` can't give; use the narrowest
+  project/spec, not the full suite by default. See
+  `docs/agent/playwright.md`.
 
 ## Branching & deployment flow
 

@@ -82,6 +82,16 @@ export default function Navbar({
     return days;
   }, [calendarData]);
 
+  // Single-select and always valued: fall back to "month" rather than
+  // null/empty so the trigger never shows a placeholder.
+  const firstCategory = category instanceof Set ? [...category][0] : undefined;
+  const selectedRange =
+    firstCategory === "month" ||
+    firstCategory === "year" ||
+    firstCategory === "multi-year"
+      ? firstCategory
+      : "month";
+
   return (
     <div className="-mx-2 flex flex-col">
       <div className="grid grid-cols-3 items-center px-2 py-3">
@@ -93,10 +103,13 @@ export default function Navbar({
           <Select
             aria-label="Calendar range"
             variant="secondary"
-            selectionMode="multiple"
-            value={category instanceof Set ? [...category] : []}
-            onChange={(keys) => {
-              if (keys.length > 0) setCategory(new Set(keys));
+            selectionMode="single"
+            isRequired
+            value={selectedRange}
+            onChange={(key) => {
+              if (key === "month" || key === "year" || key === "multi-year") {
+                setCategory(new Set([key]));
+              }
             }}
           >
             <Select.Trigger>

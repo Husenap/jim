@@ -8,8 +8,12 @@ export default function AuthButton() {
   return (
     <div className="flex flex-col items-center">
       <SignInButton>
-        <Button variant="primary">
-          <LogIn />
+        <Button
+          variant="primary"
+          size="md"
+          className="shadow-lg shadow-black/30"
+        >
+          <LogIn className="size-4" />
           Sign In
         </Button>
       </SignInButton>

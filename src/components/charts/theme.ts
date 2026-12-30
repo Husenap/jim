@@ -21,7 +21,10 @@ export const lightTheme: ChartTheme = {
     emptyColor: "#e4e4e7",
   },
   nivo: {
-    background: "#ffffff",
+    // Transparent: charts render directly on the page, whose
+    // --background is oklch(97%) light grey in v3 (not white), so a
+    // hardcoded white/black here painted a visible rectangle.
+    background: "transparent",
     text: {
       fill: "#11181C",
     },
@@ -93,7 +96,9 @@ export const darkTheme: ChartTheme = {
     emptyColor: "#3f3f46",
   },
   nivo: {
-    background: "#000000",
+    // Transparent, as in lightTheme: the page --background is
+    // oklch(12%), not pure black.
+    background: "transparent",
     text: {
       fill: "#ECEDEE",
     },

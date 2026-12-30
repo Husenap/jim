@@ -13,7 +13,17 @@ import { CalendarIcon } from "lucide-react";
 import { useState } from "react";
 
 export default function PageClient() {
-  const [category, setCategory] = useState<Selection>(new Set(["month"]));
+  const [category, setCategoryState] = useState<Selection>(new Set(["month"]));
+  // Keep the range always valued: ignore empty / unknown selections so
+  // the Select can never be cleared to nothing.
+  const setCategory = (selection: Selection) => {
+    if (selection instanceof Set) {
+      const key = [...selection][0];
+      if (key === "month" || key === "year" || key === "multi-year") {
+        setCategoryState(new Set([key]));
+      }
+    }
+  };
 
   return (
     <Calendar>

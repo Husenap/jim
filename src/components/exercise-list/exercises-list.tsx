@@ -1,12 +1,13 @@
 "use client";
 
+import ExerciseAvatar from "@/components/exercise-avatar";
 import { useExercisesContext } from "@/components/exercise-list/exercises-context";
 import FullscreenSpinner from "@/components/fullscreen-spinner";
 import { TypographyH2 } from "@/components/typography";
 import { api } from "@/convex/_generated/api";
 import { Doc } from "@/convex/_generated/dataModel";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
-import { Avatar, Button } from "@heroui/react";
+import { Button } from "@heroui/react";
 import { ChevronRight } from "lucide-react";
 import { useCallback, useMemo } from "react";
 
@@ -109,15 +110,13 @@ function ExerciseListCategory({
         >
           <div className="w-full">
             <div className="flex flex-row items-center gap-2">
-              {/* No Avatar.Fallback: imageless exercises must show the
-                  plain grey circle (bg-default) like v2, not initials. */}
               {/* v2 size="lg" was 56px; v3 lg is 48px, so size-14 restores it. */}
-              <Avatar size="lg" className="size-14">
-                <Avatar.Image
-                  src={exercise.imageURL ?? "/favicon.ico"}
-                  alt={exercise.name}
-                />
-              </Avatar>
+              <ExerciseAvatar
+                name={exercise.name}
+                imageURL={exercise.imageURL}
+                size="lg"
+                className="size-14"
+              />
               <div className="flex max-w-64 flex-col items-start text-left">
                 <h2 className="w-full overflow-hidden text-ellipsis">
                   {exercise.name}

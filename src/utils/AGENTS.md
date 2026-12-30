@@ -18,8 +18,9 @@ are covered by `docs/agent/dates-charts.md`.
   `sets[setIndex - 1]` of the current exercise (default `0`). The live UI's previous-column click is a
   separate copy: it sends `previousSets` (the previous workout's sets from
   `pastExerciseSets` via `activeWorkouts.exercises`) with no `done` flag.
-  `GetSupersetColor` returns `undefined` for negative supersets and superset checks
-  must be `!== undefined` (0 is valid).
+  `GetSupersetColor` wraps any integer (including negatives) modulo 5 into
+  `superset-0..4` and never returns `undefined`; superset membership checks
+  must still be `!== undefined` (0 is valid).
 - Relative durations live in `src/utils/time-diff.ts`.
 - `use-query-with-status.ts` is a React hook factory (`makeUseQueryWithStatus`),
   not a plain utility — see `src/components/AGENTS.md` for the fetching idiom.

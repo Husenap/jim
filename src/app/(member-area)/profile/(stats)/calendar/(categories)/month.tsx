@@ -59,7 +59,7 @@ export default function Month() {
                     className={cn(
                       "flex aspect-square h-8 items-center justify-center rounded-full",
                       {
-                        "bg-surface-secondary text-foreground": daysSick.has(
+                        "bg-secondary text-secondary-foreground": daysSick.has(
                           d.start!.toISODate(),
                         ),
                       },

@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Suppress the dev-only "N" indicator so screenshots captured with
+  // `next dev` (the Playwright shots specs) show the app, not the badge.
+  devIndicators: false,
   allowedDevOrigins: [process.env.ALLOWED_DEV_ORIGIN ?? "localhost"],
   headers: async () => [
     {

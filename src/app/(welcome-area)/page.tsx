@@ -1,21 +1,26 @@
 import HeaderAuth from "@/components/header-auth";
 import Hero from "@/components/hero";
+import WelcomeFeatures from "@/components/welcome-features";
 import Image from "next/image";
 import Link from "next/link";
 
 export default async function Home() {
   return (
-    <main className="flex min-h-dvh flex-col">
-      <nav className="border-b-foreground/10 flex h-16 w-full justify-center border-b">
-        <div className="flex w-full max-w-5xl items-center justify-between p-3 px-5 text-sm">
+    <main className="bg-background relative flex min-h-svh flex-col">
+      <nav className="absolute inset-x-0 top-0 z-20 text-white">
+        <div className="mx-auto flex h-16 w-full max-w-5xl items-center justify-between px-5 text-sm">
           <div className="flex items-center gap-5 font-semibold">
-            <Link href={"/"} className="flex flex-row items-center gap-2">
+            <Link
+              href={"/"}
+              className="flex min-h-11 flex-row items-center gap-2"
+              aria-label="Jim home"
+            >
               <Image
                 src="/favicon.ico"
-                alt="Jim Logo"
+                alt=""
                 className="rounded-full"
-                width={48}
-                height={48}
+                width={40}
+                height={40}
               />
               Jim
             </Link>
@@ -24,9 +29,8 @@ export default async function Home() {
         </div>
       </nav>
 
-      <div className="flex flex-1 flex-col">
-        <Hero />
-      </div>
+      <Hero />
+      <WelcomeFeatures />
     </main>
   );
 }

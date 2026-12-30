@@ -1,3 +1,26 @@
+/** Inline error shown by both bodyweight inputs when a value is given
+ * but is not a positive number. */
+export const BODYWEIGHT_ERROR_MESSAGE =
+  "Enter a positive bodyweight, or leave it empty to clear it.";
+
+/**
+ * Parse a bodyweight typed into a form field, shared by the
+ * Set Bodyweight modal (live workouts and the Measurements navbar)
+ * and the profile edit page so all accept exactly the same values:
+ *
+ * - empty / whitespace-only → `undefined` (clear the stored value)
+ * - a finite number `> 0` → that number
+ * - anything else (`0`, negatives, non-numeric, non-finite) → `null`
+ *   (invalid; callers surface BODYWEIGHT_ERROR_MESSAGE)
+ */
+export function parseBodyweightInput(value: string): number | undefined | null {
+  const trimmed = value.trim();
+  if (trimmed === "") return undefined;
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed <= 0) return null;
+  return parsed;
+}
+
 /**
  * Keep only the first (earliest) point of each run of consecutive
  * equal bodyweights — one entry per distinct-weight change.

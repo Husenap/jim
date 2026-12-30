@@ -21,8 +21,8 @@ export function ThemeSwitcher() {
 
   return (
     <Select
-      aria-label="Theme"
       variant="secondary"
+      aria-label="Theme"
       value={theme || "light"}
       onChange={(key) => {
         if (typeof key === "string") setTheme(key);
@@ -30,7 +30,7 @@ export function ThemeSwitcher() {
     >
       <Label>Theme</Label>
       <Select.Trigger>
-        <Select.Value />
+        <Select.Value className="flex flex-row items-center gap-2 whitespace-nowrap" />
         <Select.Indicator />
       </Select.Trigger>
       <Select.Popover>

@@ -1,10 +1,21 @@
-import { Description, Input, Label, TextArea, TextField } from "@heroui/react";
+import {
+  Description,
+  FieldError,
+  Input,
+  InputGroup,
+  Label,
+  TextArea,
+  TextField,
+} from "@heroui/react";
 import { useControlledState } from "@react-stately/utils";
-import { Ref, useCallback } from "react";
+import { Ref, ReactNode, useCallback } from "react";
 
 export interface InputFieldProps {
   label?: string;
   description?: string;
+  /** Trailing adornment (e.g. a unit) rendered via InputGroup.Suffix;
+   * single-line inputs only. */
+  suffix?: ReactNode;
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
@@ -12,7 +23,11 @@ export interface InputFieldProps {
   onBlur?: () => void;
   numberOnly?: boolean;
   allowDecimals?: boolean;
-  autoSelect?: boolean;
+  /** With numberOnly, keep a leading `-` so negatives can be shown
+   * and flagged invalid instead of silently becoming positive. */
+  allowNegative?: boolean;
+  isInvalid?: boolean;
+  errorMessage?: string;
   isMultiLine?: boolean;
   isDisabled?: boolean;
   isReadOnly?: boolean;
@@ -31,6 +46,9 @@ export default function InputField(props: InputFieldProps) {
     onValueChange = () => {},
     numberOnly,
     allowDecimals,
+    allowNegative,
+    isInvalid,
+    errorMessage,
     value,
     defaultValue,
     isMultiLine,
@@ -43,16 +61,19 @@ export default function InputField(props: InputFieldProps) {
     isReadOnly,
     isDisabled,
     autoComplete,
-    // Accepted for call-site compatibility; intentionally not forwarded
-    // (v3 Input/TextArea do not take it, and it would leak to the DOM).
-    autoSelect: _autoSelect,
-    // Kept out of the spread: `type` is meaningless on a <textarea>, and the
-    // Input branch below hardcodes type="search" by design.
-    type: _type,
+    suffix,
+    // Kept out of the spread: `type` is meaningless on a <textarea>.
+    // Single-line inputs default to `type="text"` (textbox role) — only
+    // callers that pass `type="search"` get the searchbox role. Numeric
+    // keyboards come from `inputMode` (derived below), not from `type`.
+    type,
     ...otherProps
   } = props;
-  void _autoSelect;
-  void _type;
+  const inputMode = numberOnly
+    ? allowDecimals
+      ? "decimal"
+      : "numeric"
+    : undefined;
 
   const handleValueChange = useCallback(
     (v: string | undefined) => {
@@ -71,7 +92,22 @@ export default function InputField(props: InputFieldProps) {
   ) => {
     let v = e.target.value;
     if (numberOnly) {
-      v = v.replaceAll(/[^\d,.]/g, "");
+      v = v.replaceAll(allowNegative ? /[^\d,.\-]/g : /[^\d,.]/g, "");
+      if (allowNegative) {
+        // Only a leading minus is meaningful; drop any later ones.
+        let seenFirst = false;
+        v = [...v]
+          .filter((ch) => {
+            if (ch === "-") {
+              if (seenFirst) return false;
+              seenFirst = true;
+              return true;
+            }
+            seenFirst = true;
+            return true;
+          })
+          .join("");
+      }
       if (allowDecimals) {
         v = v.replaceAll(",", ".");
         if (v.replaceAll(/[^,.]/g, "").length > 1) {
@@ -101,14 +137,33 @@ export default function InputField(props: InputFieldProps) {
       onBlur={onBlur}
       readOnly={isReadOnly}
       disabled={isDisabled}
+      inputMode={inputMode}
       rows={minRows ?? 1}
     />
+  ) : suffix ? (
+    <InputGroup variant="secondary">
+      <InputGroup.Input
+        {...otherProps}
+        ref={ref as Ref<HTMLInputElement>}
+        type={numberOnly ? "text" : (type ?? "text")}
+        inputMode={inputMode}
+        autoComplete={autoComplete ?? "off"}
+        value={inputValue}
+        onChange={onChangeHandler}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        readOnly={isReadOnly}
+        disabled={isDisabled}
+      />
+      <InputGroup.Suffix>{suffix}</InputGroup.Suffix>
+    </InputGroup>
   ) : (
     <Input
       {...otherProps}
       variant="secondary"
       ref={ref as Ref<HTMLInputElement>}
-      type="search"
+      type={numberOnly ? "text" : (type ?? "text")}
+      inputMode={inputMode}
       autoComplete={autoComplete ?? "off"}
       value={inputValue}
       onChange={onChangeHandler}
@@ -119,14 +174,18 @@ export default function InputField(props: InputFieldProps) {
     />
   );
 
-  if (label) {
-    return (
-      <TextField isDisabled={isDisabled}>
-        <Label>{label}</Label>
-        {description ? <Description>{description}</Description> : null}
-        {input}
-      </TextField>
-    );
-  }
-  return input;
+  // Always render the same <TextField> wrapper: switching between a bare
+  // <Input> and a <TextField> when `isInvalid` toggles remounts the input,
+  // dropping focus (and the mobile keyboard). With a stable wrapper the
+  // input keeps its DOM node and only `isInvalid`/`FieldError` change.
+  return (
+    <TextField isDisabled={isDisabled} isInvalid={isInvalid}>
+      {label ? <Label>{label}</Label> : null}
+      {label && description ? <Description>{description}</Description> : null}
+      {input}
+      {isInvalid && errorMessage ? (
+        <FieldError>{errorMessage}</FieldError>
+      ) : null}
+    </TextField>
+  );
 }
