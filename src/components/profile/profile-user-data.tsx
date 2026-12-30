@@ -7,12 +7,13 @@ import { TypographyH1, TypographyH4 } from "@/components/typography";
 import { Doc } from "@/convex/_generated/dataModel";
 import {
   Avatar,
-  Button,
   Drawer,
   Pressable,
   Skeleton,
+  cn,
   useOverlayState,
 } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import Link from "next/link";
 
 function initials(name: string) {
@@ -40,7 +41,7 @@ export default function ProfileUserData() {
         <div className="flex w-full flex-row items-center gap-4">
           <Avatar className="h-20 w-20">
             {profileUser.imageURL && (
-              <Avatar.Image src={profileUser.imageURL} />
+              <Avatar.Image src={profileUser.imageURL} alt={profileUser.name} />
             )}
             <Avatar.Fallback>{initials(profileUser.name)}</Avatar.Fallback>
           </Avatar>
@@ -120,23 +121,23 @@ function FollowerDrawer({
                     <Link
                       key={u._id + i}
                       href={`/user/${u.username}`}
-                      className="w-full"
+                      className={cn(
+                        buttonVariants({ variant: "ghost" }),
+                        "h-auto w-full justify-start rounded-none p-2",
+                      )}
                     >
-                      <Button
-                        className="h-auto w-full justify-start rounded-none p-2"
-                        variant="ghost"
-                      >
-                        <Avatar>
-                          {u.imageURL && <Avatar.Image src={u.imageURL} />}
-                          <Avatar.Fallback>{initials(u.name)}</Avatar.Fallback>
-                        </Avatar>
-                        <span className="flex flex-col items-start">
-                          <span className="font-semibold">{u.name}</span>
-                          <span className="text-foreground/70 text-sm">
-                            @{u.username}
-                          </span>
+                      <Avatar>
+                        {u.imageURL && (
+                          <Avatar.Image src={u.imageURL} alt={u.name} />
+                        )}
+                        <Avatar.Fallback>{initials(u.name)}</Avatar.Fallback>
+                      </Avatar>
+                      <span className="flex flex-col items-start">
+                        <span className="font-semibold">{u.name}</span>
+                        <span className="text-foreground/70 text-sm">
+                          @{u.username}
                         </span>
-                      </Button>
+                      </span>
                     </Link>
                   ))}
                 </div>

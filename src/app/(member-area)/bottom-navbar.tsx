@@ -3,19 +3,18 @@
 import ConfirmationDialog from "@/components/confirmation-dialog";
 import { api } from "@/convex/_generated/api";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
-import { Button, Separator, useOverlayState } from "@heroui/react";
+import { Button, Separator, cn, useOverlayState } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import { useMutation } from "convex/react";
 import { Dumbbell, Home, Play, User, X } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 export default function BottomNavbar() {
   const pathname = usePathname();
   const { data: activeWorkout, isSuccess } = useQueryWithStatus(
     api.activeWorkouts.current,
   );
-  const router = useRouter();
-  const { push } = router;
 
   const tabs = [
     {
@@ -35,13 +34,6 @@ export default function BottomNavbar() {
     },
   ];
 
-  // Buttons use onPress (HeroUI v3 Button has no href); restore the
-  // prefetch <Link> provided by prefetching every tab target.
-  useEffect(() => {
-    tabs.forEach((tab) => router.prefetch(tab.href));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [router]);
-
   return (
     <>
       {isSuccess && activeWorkout && (
@@ -49,15 +41,16 @@ export default function BottomNavbar() {
           <div className="flex flex-col gap-2 p-2">
             <span className="text-center">Workout in progress</span>
             <div className="flex flex-row justify-around">
-              <Button
-                variant="ghost"
-                className="text-accent"
-                size="lg"
-                onPress={() => push(`/workout/live/${activeWorkout?._id}`)}
+              <Link
+                href={`/workout/live/${activeWorkout._id}`}
+                className={cn(
+                  buttonVariants({ size: "lg", variant: "ghost" }),
+                  "text-accent",
+                )}
               >
                 <Play size={20} />
                 Resume
-              </Button>
+              </Link>
               <WorkoutDiscardButton />
             </div>
           </div>
@@ -70,14 +63,19 @@ export default function BottomNavbar() {
             key={tab.href}
             className="flex flex-1 items-center justify-center gap-2 p-2"
           >
-            <Button
-              onPress={() => push(tab.href)}
-              variant={pathname.startsWith(tab.href) ? "primary" : "ghost"}
-              className={`bottom-nav-tab ${pathname.startsWith(tab.href) ? "" : "text-accent"}`}
+            <Link
+              href={tab.href}
+              className={cn(
+                buttonVariants({
+                  variant: pathname.startsWith(tab.href) ? "primary" : "ghost",
+                }),
+                "bottom-nav-tab",
+                pathname.startsWith(tab.href) ? "" : "text-accent",
+              )}
             >
               {tab.icon}
               {tab.title}
-            </Button>
+            </Link>
           </div>
         ))}
       </div>

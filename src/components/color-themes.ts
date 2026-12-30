@@ -33,13 +33,13 @@ export const colorThemes: ColorTheme[] = [
   {
     id: "volt-iron",
     label: "Green",
-    light: { accent: "#14532d", secondary: "#a3e635" },
+    light: { accent: "#14532d", secondary: "#4d7c0f" },
     dark: { accent: "#22c55e", secondary: "#d9ff4a" },
   },
   {
     id: "royal-volt",
     label: "Yellow",
-    light: { accent: "#ffd60a", secondary: "#5a189a" },
+    light: { accent: "#8a6d00", secondary: "#5a189a" },
     dark: { accent: "#ffd60a", secondary: "#c77dff" },
   },
   {
@@ -51,19 +51,19 @@ export const colorThemes: ColorTheme[] = [
   {
     id: "luxe-noir",
     label: "Monochrome",
-    light: { accent: "#171412", secondary: "#82681a" },
+    light: { accent: "#7c2d12", secondary: "#82681a" },
     dark: { accent: "#f2ede5", secondary: "#e5c66b" },
   },
   {
     id: "berry-glow",
     label: "Pink",
-    light: { accent: "#db2777", secondary: "#7c3aed" },
+    light: { accent: "#c2185b", secondary: "#7c3aed" },
     dark: { accent: "#f9a8d4", secondary: "#c084fc" },
   },
   {
     id: "dusk",
     label: "Purple",
-    light: { accent: "#7e22ce", secondary: "#b45309" },
+    light: { accent: "#7e22ce", secondary: "#9a4d0c" },
     dark: { accent: "#e9a0ff", secondary: "#fb923c" },
   },
   {
@@ -75,7 +75,7 @@ export const colorThemes: ColorTheme[] = [
   {
     id: "coffee-almond",
     label: "Coffee",
-    light: { accent: "#5b3a29", secondary: "#d4a373" },
+    light: { accent: "#5b3a29", secondary: "#9c6644" },
     dark: { accent: "#d2a172", secondary: "#e8c39a" },
   },
 ];

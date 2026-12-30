@@ -1,6 +1,7 @@
 import ExercisesDrawer from "@/components/exercise-list/exercises-drawer";
 import { TypographyH2 } from "@/components/typography";
-import { Button } from "@heroui/react";
+import { Button, cn } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import { BicepsFlexed, Calendar, ChartLine, Dumbbell } from "lucide-react";
 import Link from "next/link";
 
@@ -9,11 +10,15 @@ export default function ProfileDashboard() {
     <>
       <TypographyH2>Dashboard</TypographyH2>
       <div className="grid grid-cols-2 grid-rows-2 gap-2">
-        <Link href="profile/statistics">
-          <Button variant="secondary" className="text-foreground w-full">
-            <BicepsFlexed />
-            Muscles
-          </Button>
+        <Link
+          href="/profile/statistics"
+          className={cn(
+            buttonVariants({ variant: "secondary" }),
+            "text-foreground w-full",
+          )}
+        >
+          <BicepsFlexed />
+          Muscles
         </Link>
 
         <ExercisesDrawer>
@@ -29,18 +34,26 @@ export default function ProfileDashboard() {
           )}
         </ExercisesDrawer>
 
-        <Link href="profile/measures">
-          <Button variant="secondary" className="text-foreground w-full">
-            <ChartLine />
-            Bodyweight
-          </Button>
+        <Link
+          href="/profile/measures"
+          className={cn(
+            buttonVariants({ variant: "secondary" }),
+            "text-foreground w-full",
+          )}
+        >
+          <ChartLine />
+          Bodyweight
         </Link>
 
-        <Link href="profile/calendar">
-          <Button variant="secondary" className="text-foreground w-full">
-            <Calendar />
-            Calendar
-          </Button>
+        <Link
+          href="/profile/calendar"
+          className={cn(
+            buttonVariants({ variant: "secondary" }),
+            "text-foreground w-full",
+          )}
+        >
+          <Calendar />
+          Calendar
         </Link>
       </div>
     </>

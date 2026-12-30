@@ -1,8 +1,8 @@
 import type { Selection } from "@heroui/react";
-import { Button, ListBox, Select } from "@heroui/react";
+import { ListBox, Select, cn } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import { Search } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import Link from "next/link";
 
 export default function Navbar({
   page,
@@ -11,13 +11,6 @@ export default function Navbar({
   page: Selection;
   setPage: (s: Selection) => void;
 }) {
-  const router = useRouter();
-  const { push } = router;
-
-  // Restore the prefetch the replaced <Link> provided.
-  useEffect(() => {
-    router.prefetch("/home/search");
-  }, [router]);
   return (
     <div className="grid grid-cols-3 items-center py-3">
       <Select
@@ -50,14 +43,13 @@ export default function Navbar({
         </Select.Popover>
       </Select>
       <div className="col-start-4 text-right">
-        <Button
-          onPress={() => push("/home/search")}
-          variant="ghost"
-          isIconOnly
+        <Link
+          href="/home/search"
           aria-label="Search"
+          className={cn(buttonVariants({ isIconOnly: true, variant: "ghost" }))}
         >
           <Search />
-        </Button>
+        </Link>
       </div>
     </div>
   );

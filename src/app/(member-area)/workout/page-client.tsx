@@ -22,9 +22,11 @@ import {
   MenuItem,
   Modal,
   Spinner,
+  cn,
   toast,
   useOverlayState,
 } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import { useMutation } from "convex/react";
 import {
   Copy,
@@ -77,15 +79,15 @@ export default function PageClient() {
         </Button>
         <TypographyH2>Routines</TypographyH2>
         <div className="grid grid-cols-2 gap-4">
-          <Link href="/workout/create-routine">
-            <Button
-              size="lg"
-              variant="secondary"
-              className="text-foreground w-full"
-            >
-              <NotepadText />
-              New Routine
-            </Button>
+          <Link
+            href="/workout/create-routine"
+            className={cn(
+              buttonVariants({ size: "lg", variant: "secondary" }),
+              "text-foreground w-full",
+            )}
+          >
+            <NotepadText />
+            New Routine
           </Link>
           <Button
             size="lg"

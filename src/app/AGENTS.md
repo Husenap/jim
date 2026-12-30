@@ -81,8 +81,8 @@ repo root.
   reads computed `--accent`/`--secondary` so charts follow the
   selected color identity. `attribute="class"` is
   load-bearing for the `.dark` custom variant and HeroUI tokens.
-- Mobile-first PWA: root `viewport` is locked (`userScalable: false`,
-  `maximumScale: 1.0`, `viewportFit: "cover"`), `metadataBase` switches on
+- Mobile-first PWA: root `viewport` uses `viewportFit: "cover"` (pinch zoom
+  left enabled), `metadataBase` switches on
   `process.env.VERCEL` (not a production check) else `localhost:3000`, and
   `manifest.ts` is `display: "standalone"` with no
   `theme_color`/`scope`. Icons are duplicated: `src/app/icon3.png` ≡

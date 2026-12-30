@@ -1,11 +1,12 @@
 import BackButton from "@/components/back-button";
 import { useCalendarContext } from "@/components/calendar/calendar-context";
-import { Button, ListBox, Select, Separator } from "@heroui/react";
+import { ListBox, Select, Separator, cn } from "@heroui/react";
+import { buttonVariants } from "@heroui/styles";
 import type { Selection } from "@react-types/shared";
 import { ClipboardPlus, Flame, Hourglass, Moon } from "lucide-react";
 import { DateTime } from "luxon";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import Link from "next/link";
+import { useMemo } from "react";
 
 export default function Navbar({
   category,
@@ -14,14 +15,7 @@ export default function Navbar({
   category: Selection;
   setCategory: (selection: Selection) => void;
 }) {
-  const router = useRouter();
-  const { push } = router;
   const { calendarData, sickData } = useCalendarContext();
-
-  // Restore the prefetch the replaced <Link> provided.
-  useEffect(() => {
-    router.prefetch("/profile/calendar/sick-leave");
-  }, [router]);
 
   const combinedDays = useMemo(
     () => calendarData.concat(sickData),
@@ -144,14 +138,15 @@ export default function Navbar({
 
         <div className="flex justify-end">
           {calendarData.length !== 0 && (
-            <Button
-              onPress={() => push("/profile/calendar/sick-leave")}
-              isIconOnly
-              variant="ghost"
+            <Link
+              href="/profile/calendar/sick-leave"
               aria-label="Log sick leave"
+              className={cn(
+                buttonVariants({ isIconOnly: true, variant: "ghost" }),
+              )}
             >
               <ClipboardPlus />
-            </Button>
+            </Link>
           )}
         </div>
       </div>
