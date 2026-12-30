@@ -59,7 +59,7 @@ export default function PageClient() {
                     </div>
                     <Badge
                       size="sm"
-                      className="bg-linear-to-tr from-orange-400 via-pink-500 to-blue-500 text-white"
+                      className="bg-linear-to-tr from-orange-700 via-pink-600 to-blue-600 text-white"
                     >
                       <Badge.Label>live</Badge.Label>
                     </Badge>
