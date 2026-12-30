@@ -42,7 +42,7 @@ export default function Navbar({
           </ListBox>
         </Select.Popover>
       </Select>
-      <div className="col-start-4 text-right">
+      <div className="col-start-3 justify-self-end text-right">
         <Link
           href="/home/search"
           aria-label="Search"

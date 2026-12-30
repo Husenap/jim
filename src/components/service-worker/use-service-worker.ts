@@ -70,20 +70,32 @@ export function useServiceWorker() {
         process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!,
       ),
     });
-    await subscribeUser({
-      subscription: sub.toJSON() as PushSubscriptionType,
-    });
+    try {
+      await subscribeUser({
+        subscription: sub.toJSON() as PushSubscriptionType,
+      });
+    } catch (err) {
+      // The browser subscription exists but the server never recorded
+      // it; drop the browser side too so both stay consistent.
+      await sub.unsubscribe().catch(() => {});
+      throw err;
+    }
     setSubscription(sub);
   }, [setSubscription, subscribeUser]);
 
   const unsubscribe = useCallback(async () => {
-    if (subscription) {
-      await unsubscribeUser({
-        subscription: subscription.toJSON() as PushSubscriptionType,
-      });
-      await subscription?.unsubscribe();
+    if (!subscription) return;
+    try {
+      await subscription.unsubscribe();
+    } finally {
+      // Clear local state even if the browser unsubscribe threw, so
+      // the switch reflects reality; server removal below is
+      // idempotent on retry.
       setSubscription(null);
     }
+    await unsubscribeUser({
+      subscription: subscription.toJSON() as PushSubscriptionType,
+    });
   }, [subscription, setSubscription, unsubscribeUser]);
 
   const context = useMemo(

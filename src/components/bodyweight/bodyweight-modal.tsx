@@ -33,10 +33,13 @@ export default function BodyweightModal({
 
   return (
     <Modal state={disclosure}>
-      <Modal.Backdrop variant="blur">
+      <Modal.Backdrop variant="blur" isDismissable={!isPending}>
         <Modal.Container placement="center">
           <Modal.Dialog>
-            <Modal.CloseTrigger aria-label="Close dialog">
+            <Modal.CloseTrigger
+              aria-label="Close dialog"
+              isDisabled={isPending}
+            >
               <X />
             </Modal.CloseTrigger>
             <Modal.Header>
@@ -79,6 +82,7 @@ export default function BodyweightModal({
               <Button
                 variant="ghost"
                 className="text-accent self-center"
+                isDisabled={isPending}
                 onPress={disclosure.close}
               >
                 Cancel

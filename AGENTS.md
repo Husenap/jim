@@ -1,6 +1,6 @@
 # Jim — agent notes
 
-Gym tracker. Single pnpm package — no monorepo, no CI, unit tests via `convex-test` + Vitest (backend and shared utils) and Playwright E2E (`e2e/`). Stack: Next.js 16 (App Router,
+Gym tracker. Single pnpm package — no monorepo, no CI, unit tests via `convex-test` + Vitest (backend, shared utils, and pure component helpers) and Playwright E2E (`e2e/`). Stack: Next.js 16 (App Router,
 Turbopack), React 19, TypeScript, Convex backend, Clerk auth, HeroUI v3, Tailwind CSS v4.
 Core idea: when a user starts an active workout, their followers can watch it live,
 read-only, in realtime; finished workouts appear in the home feed (followed people, or

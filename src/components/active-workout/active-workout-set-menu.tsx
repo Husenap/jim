@@ -8,10 +8,11 @@ import { cn, MenuItem, Pressable } from "@heroui/react";
 import { X } from "lucide-react";
 
 // Light-theme variants are darkened to ≥4.5:1 on light backgrounds; the
-// `dark:` variants keep the vivid originals (≥4.79:1 on dark surfaces).
+// `dark:` warmup/drop variants keep the vivid originals (≥5.5:1 on dark
+// surfaces), and failure uses #ff7864 (≥4.68:1 on dark surfaces).
 const colorWarmup = "text-[#8a5a00] dark:text-[#eeaa00]";
 const colorDrop = "text-[#0369a1] dark:text-[#36baff]";
-const colorFailure = "text-[#b91c1c] dark:text-[#e34b37]";
+const colorFailure = "text-[#b91c1c] dark:text-[#ff7864]";
 
 const setTypeButtons: {
   color: string;

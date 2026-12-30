@@ -4,7 +4,7 @@ import Navbar from "@/app/(member-area)/profile/(stats)/statistics/navbar";
 import ChartWrapper from "@/components/charts/chart-wrapper";
 import FullscreenSpinner from "@/components/fullscreen-spinner";
 import PageContainer from "@/components/page-container";
-import { TypographyH1 } from "@/components/typography";
+import { TypographyH1, TypographyH2 } from "@/components/typography";
 import { api } from "@/convex/_generated/api";
 import type { MuscleGroup } from "@/convex/schema";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
@@ -231,9 +231,9 @@ export default function PageClient() {
               </div>
 
               <div>
-                <TypographyH1 className="text-center">
+                <TypographyH2 className="text-center text-xl">
                   Muscle Distribution
-                </TypographyH1>
+                </TypographyH2>
                 <ChartWrapper>
                   {(theme, nivoTheme, colors) => (
                     <div className="h-64 w-full">

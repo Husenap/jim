@@ -1,5 +1,5 @@
 import { usePostContext } from "@/components/post/post-context";
-import { Avatar, AvatarGroup, Link } from "@heroui/react";
+import { Avatar, AvatarGroup, Button } from "@heroui/react";
 
 function initials(name: string) {
   return name
@@ -28,12 +28,13 @@ export default function WorkoutLikesAndComments() {
         </AvatarGroup>
         <span className="text-sm">{workout.likers.length} likes</span>
       </div>
-      <Link
-        className="text-foreground text-sm"
+      <Button
+        variant="ghost"
+        className="text-foreground h-auto px-0 py-0 text-sm"
         onPress={commentsDisclosure.open}
       >
         {workout.comments.length} comments
-      </Link>
+      </Button>
     </div>
   );
 }

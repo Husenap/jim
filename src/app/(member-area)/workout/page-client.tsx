@@ -66,7 +66,9 @@ export default function PageClient() {
   return (
     <>
       <PageContainer bottomNavbar={<BottomNavbar />}>
-        <TypographyH2>Quick Start</TypographyH2>
+        <TypographyH1 className="text-lg font-semibold">
+          Quick Start
+        </TypographyH1>
         <Button
           size="lg"
           variant="secondary"
@@ -106,7 +108,9 @@ export default function PageClient() {
               {/* v3 Card.Header is flex-col; restore the v2 row so the menu sits top-right. */}
               <Card.Header className="flex-row items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
-                  <TypographyH1>{r.name}</TypographyH1>
+                  <TypographyH4 className="text-foreground text-xl font-semibold">
+                    {r.name}
+                  </TypographyH4>
                   <TypographyH4>
                     {r.exercises.map((e) => e.name).join(", ")}
                   </TypographyH4>

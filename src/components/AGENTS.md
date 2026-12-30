@@ -134,8 +134,8 @@ dates and zones likewise. The local superset-cleanup copy in
   gives haptic feedback on press handlers.
 - `DebouncedInput` overwrites in-progress typing when the parent's `value` changes;
   its `autoSelect` prop selects all text on focus (only it, not `InputField`,
-  has such a prop), and `InputField`'s number sanitizer drops the _last
-  character_ when multiple separators are present.
+  has such a prop), and `InputField`'s number sanitizer keeps the _first
+  separator_ and drops every later one when multiple separators are present.
   `TextareaWithMentions` only fires `api.users.search` while an `@`
   mention is being typed (skips otherwise). Form guards are largely presentational: `InputField` defaults to
   `type="text"` (the searchbox role appears only when a caller passes

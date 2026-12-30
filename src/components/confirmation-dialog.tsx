@@ -19,10 +19,13 @@ export default function ConfirmationDialog({
   const [isPending, setIsPending] = useState(false);
   return (
     <Modal state={disclosure}>
-      <Modal.Backdrop variant="blur">
+      <Modal.Backdrop variant="blur" isDismissable={!isPending}>
         <Modal.Container placement="center">
           <Modal.Dialog>
-            <Modal.CloseTrigger aria-label="Close dialog">
+            <Modal.CloseTrigger
+              aria-label="Close dialog"
+              isDisabled={isPending}
+            >
               {/* The X is sized by CloseTrigger's CSS (size-4, 16px). */}
               <X />
             </Modal.CloseTrigger>
@@ -60,6 +63,7 @@ export default function ConfirmationDialog({
               <Button
                 variant="secondary"
                 className="text-foreground w-full"
+                isDisabled={isPending}
                 onPress={disclosure.close}
               >
                 {cancelText ?? "Cancel"}

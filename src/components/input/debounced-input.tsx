@@ -13,6 +13,7 @@ export default function DebouncedInput(props: DebouncedInputProps) {
     onBlur,
     autoSelect,
     isReadOnly,
+    numberOnly,
     ...rest
   } = props;
   const [inputValue, setInputValue] = useState(value ?? defaultValue);
@@ -33,6 +34,7 @@ export default function DebouncedInput(props: DebouncedInputProps) {
       ref={ref}
       autoComplete="none"
       isReadOnly={isReadOnly}
+      numberOnly={numberOnly}
       value={inputValue}
       onValueChange={setInputValue}
       onFocus={() => {
@@ -41,7 +43,19 @@ export default function DebouncedInput(props: DebouncedInputProps) {
       }}
       onBlur={() => {
         if (inputValue !== value) {
-          onValueChange(inputValue ?? "");
+          const next = inputValue ?? "";
+          // A non-finite parse (e.g. a lone ".") is treated by the
+          // parent as "no change", so committing it would strand the
+          // junk in local state after blur; reset to the prop instead.
+          if (
+            numberOnly &&
+            next.trim() !== "" &&
+            !Number.isFinite(Number(next))
+          ) {
+            setInputValue(value ?? "");
+          } else {
+            onValueChange(next);
+          }
         }
         onBlur?.();
       }}

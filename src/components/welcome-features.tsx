@@ -30,7 +30,7 @@ export default function WelcomeFeatures() {
     <section
       id="how-it-works"
       tabIndex={-1}
-      className="bg-background focus:outline-accent scroll-mt-4 px-5 py-16 focus:outline-2 focus:-outline-offset-2 sm:py-20"
+      className="bg-background focus-visible:outline-accent scroll-mt-4 px-5 py-16 focus-visible:outline-2 focus-visible:-outline-offset-2 sm:py-20"
     >
       <div className="mx-auto w-full max-w-5xl">
         <h2 className="text-foreground text-3xl font-bold tracking-tight text-balance sm:text-4xl">

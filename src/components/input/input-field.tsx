@@ -111,7 +111,13 @@ export default function InputField(props: InputFieldProps) {
       if (allowDecimals) {
         v = v.replaceAll(",", ".");
         if (v.replaceAll(/[^,.]/g, "").length > 1) {
-          v = v.slice(0, -1);
+          // Keep only the first separator, dropping every later one so a
+          // paste like "1.2.3.4" still sanitizes; digits are all retained,
+          // so further typing works.
+          const firstSep = v.indexOf(".");
+          v =
+            v.slice(0, firstSep + 1) +
+            v.slice(firstSep + 1).replaceAll(".", "");
         }
       } else {
         v = v.replaceAll(/[,.]/g, "");

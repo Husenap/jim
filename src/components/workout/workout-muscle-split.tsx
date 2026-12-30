@@ -2,7 +2,7 @@
 
 import { usePostContext } from "@/components/post/post-context";
 import { TypographyH2 } from "@/components/typography";
-import { Label, Link, ProgressBar } from "@heroui/react";
+import { Button, Label, ProgressBar } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 export default function WorkoutMuscleSplit() {
@@ -67,12 +67,14 @@ export default function WorkoutMuscleSplit() {
         </ProgressBar>
       ))}
       {sums.split.length > 3 && (
-        <Link
+        <Button
+          variant="ghost"
+          size="sm"
           onPress={() => setShowMore(!showMore)}
-          className="cursor-pointer text-purple-600 dark:text-purple-400"
+          className="text-purple-600 dark:text-purple-400"
         >
           {showMore ? "Show Less" : "Show More"}
-        </Link>
+        </Button>
       )}
     </>
   );

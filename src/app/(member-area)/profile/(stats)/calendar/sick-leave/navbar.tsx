@@ -19,6 +19,7 @@ import { useState } from "react";
 
 export default function Navbar() {
   const disclosure = useOverlayState();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [value, setValue] = useState<{
     start: DateValue;
     end: DateValue;
@@ -111,9 +112,11 @@ export default function Navbar() {
                     <Button
                       variant="secondary"
                       className="secondary-button w-full"
-                      isDisabled={!value}
+                      isDisabled={!value || isSubmitting}
+                      isPending={isSubmitting}
                       onPress={async () => {
-                        if (!value) return;
+                        if (!value || isSubmitting) return;
+                        setIsSubmitting(true);
                         try {
                           await create({
                             startTime: DateTime.utc(
@@ -131,6 +134,8 @@ export default function Navbar() {
                           setValue(null);
                         } catch {
                           toast.danger("Failed to register sick leave");
+                        } finally {
+                          setIsSubmitting(false);
                         }
                       }}
                     >
