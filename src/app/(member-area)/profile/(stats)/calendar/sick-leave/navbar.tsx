@@ -9,13 +9,7 @@ import type { DateValue } from "@react-types/datepicker";
 import { useMutation } from "convex/react";
 import { ClipboardPlus, X } from "lucide-react";
 import { DateTime } from "luxon";
-import { useState, type ComponentProps } from "react";
-
-// HeroUI v3 bundles @internationalized/date 3.12 while the app pins 3.10;
-// the runtime date values are interchangeable, only the nominal types
-// differ, so cast between them at the RangeCalendar boundary.
-type RangeCalendarValue = ComponentProps<typeof RangeCalendar>["value"];
-type RangeCalendarDate = ComponentProps<typeof RangeCalendar>["minValue"];
+import { useState } from "react";
 
 export default function Navbar() {
   const disclosure = useOverlayState();
@@ -73,33 +67,11 @@ export default function Navbar() {
                         firstDayOfWeek="mon"
                         // Open on today, not on minValue (the earliest
                         // measurement date, which can be years back).
-                        defaultFocusedValue={
-                          fromAbsolute(
-                            now,
-                            "utc",
-                          ) as unknown as RangeCalendarDate
-                        }
-                        value={value as unknown as RangeCalendarValue}
-                        onChange={(v) =>
-                          setValue(
-                            v as unknown as {
-                              start: DateValue;
-                              end: DateValue;
-                            },
-                          )
-                        }
-                        minValue={
-                          fromAbsolute(
-                            firstDate,
-                            "utc",
-                          ) as unknown as RangeCalendarDate
-                        }
-                        maxValue={
-                          fromAbsolute(
-                            lastDate,
-                            "utc",
-                          ) as unknown as RangeCalendarDate
-                        }
+                        defaultFocusedValue={fromAbsolute(now, "utc")}
+                        value={value}
+                        onChange={(v) => setValue(v)}
+                        minValue={fromAbsolute(firstDate, "utc")}
+                        maxValue={fromAbsolute(lastDate, "utc")}
                       >
                         <RangeCalendar.Header>
                           <RangeCalendar.YearPickerTrigger>

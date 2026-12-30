@@ -12,9 +12,8 @@ branching/PR rules, verification order, and Forgejo procedure live in the root
   #65, #71, #73, #83, #91, #93) + 44 filed from the test/quirks audit
   (#106–#150, minus #111, closed as subsumed by #106). Cross-linked both ways
   where related-but-distinct; see the issues themselves for the link notes.
-- **Test suite**: 146 tests (81 Convex backend + 65 shared utils, via
-  `convex-test` + Vitest; `pnpm verify` includes `vitest run`). The test files
-  are already format-clean, so the #150 reformat does not churn them.
+- **Test suite**: 295 tests (23 files, via `convex-test` + Vitest;
+  `pnpm verify` includes `vitest run`).
 - **Current installed versions** (registry "latest" re-verified 2026-12-26 —
   Phase 3 targets landed; re-verify at implementation time, versions move):
 
@@ -28,7 +27,7 @@ branching/PR rules, verification order, and Forgejo procedure live in the root
   | `@edge-runtime/vm` / `@vitest/coverage-v8`                        | 5.0.0 / 5.1.2                     | 5.0.0 / 5.1.2                     |
   | `next`                                                            | 16.5.3                            | 16.5.3                            |
   | `react` / `react-dom`                                             | 19.3.1                            | 19.3.1                            |
-  | `@heroui/react`                                                   | 2.8.5 (v2)                        | 3.2.9 (v3)                        |
+  | `@heroui/react`                                                   | 3.2.9 (v3, installed)             | 3.2.9 (v3)                        |
   | `@clerk/nextjs` / `@clerk/react` / `@clerk/backend` / `@clerk/ui` | 7.15.3 / 6.22.4 / 3.41.0 / 1.48.0 | 7.15.3 / 6.22.4 / 3.41.0 / 1.48.0 |
   | `postcss` / `tailwindcss`                                         | 8.4.49 / 4.1.14                   | 8.5.35 / 4.3.5                    |
   | `typescript` / `@typescript/native-preview`                       | 5.7.2 / 7.0.0-dev.20251230.1      | 7.1.2 / 7.0.0-dev.20260707.2      |

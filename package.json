@@ -31,7 +31,7 @@
     "@clerk/ui": "^1.48.0",
     "@heroui/react": "^3.2.9",
     "@heroui/styles": "^3.2.9",
-    "@internationalized/date": "^3.10.0",
+    "@internationalized/date": "^3.12.4",
     "@nivo/calendar": "^0.99.0",
     "@nivo/colors": "^0.99.0",
     "@nivo/core": "^0.99.0",

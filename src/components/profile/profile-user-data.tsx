@@ -93,7 +93,10 @@ function FollowerDrawer({
   return (
     <>
       <Pressable onPress={disclosure.open}>
-        <div role="button">
+        <div
+          role="button"
+          aria-label={`${title}: ${numFollowers}. View ${title.toLowerCase()} list.`}
+        >
           <TypographyH4>{title}</TypographyH4>
           <span>{numFollowers}</span>
         </div>

@@ -2,19 +2,12 @@
 
 import { Label, ListBox, Select, Skeleton } from "@heroui/react";
 import { useTheme } from "next-themes";
-import { useSyncExternalStore } from "react";
 import { colorThemes } from "@/components/color-themes";
 import { useColorTheme } from "@/components/color-theme-provider";
+import { useMounted } from "@/utils/use-mounted";
 
 export function ColorThemeSwitcher() {
-  // Same mounted gate as ThemeSwitcher: the server snapshot is
-  // false (Skeleton), and the client snapshot becomes true after
-  // hydration, so the stored color theme is only read client-side.
-  const mounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
+  const mounted = useMounted();
   const { colorTheme, setColorTheme } = useColorTheme();
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";

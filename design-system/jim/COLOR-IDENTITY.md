@@ -99,12 +99,3 @@ text), never raw `--secondary` for body text.
 - **Typography**: Geist (already loaded) — keep. Barlow Condensed was
   considered for display headlines; deferred to avoid churn during
   the v3 regression fix. Revisit only for the welcome hero.
-
-## Stacking note
-
-This branch is stacked on PR #241 (`feature/fix-v3-visual-regressions`),
-which already restores `--secondary` and recolours the sick-leave
-buttons/calendar. This branch adds the 10-theme picker on top: full
-token blocks duplicating every token per theme (including
-`--secondary`), `--completion`, and `--superset-0..4`. Merge #241
-first, then this branch.

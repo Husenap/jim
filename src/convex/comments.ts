@@ -15,8 +15,9 @@ export const addComment = mutation({
     }
     const user = await getCurrentUserOrThrow(ctx);
     const workout = await ctx.table("workouts").getX(workoutId);
+    const trimmedText = text.trim();
     await ctx.table("comments").insert({
-      text: text.trim(),
+      text: trimmedText,
       workoutId,
       authorId: user._id,
     });
@@ -27,7 +28,7 @@ export const addComment = mutation({
         owner.pushSubscriptions.map((s) => ({ ...s, userId: owner._id })),
         {
           title: `${user.name} commented on your workout!`,
-          body: text,
+          body: trimmedText,
           icon: user.imageURL,
           path: `/post/${workout._id}`,
         },

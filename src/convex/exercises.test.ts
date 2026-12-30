@@ -33,6 +33,46 @@ test("exercises.create stores the exercise owned by the caller", async () => {
   });
 });
 
+test("exercises.create enforces bodyweightFactor and muscleGroup weight ranges", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+  const base = {
+    name: "Bench Press",
+    equipment: "barbell" as const,
+    muscleGroups: [{ muscleGroup: "chest" as const, weight: 1 }],
+    exerciseType: "weight & reps" as const,
+  };
+
+  for (const bodyweightFactor of [0, 0.01, 1.01, Number.NaN]) {
+    await expect(
+      alice.mutation(api.exercises.create, { ...base, bodyweightFactor }),
+    ).rejects.toThrow(/bodyweightFactor/);
+  }
+  await expect(
+    alice.mutation(api.exercises.create, {
+      ...base,
+      muscleGroups: [{ muscleGroup: "chest", weight: 1.5 }],
+    }),
+  ).rejects.toThrow(/muscleGroups weight/);
+  await expect(
+    alice.mutation(api.exercises.create, {
+      ...base,
+      muscleGroups: [{ muscleGroup: "chest", weight: -0.1 }],
+    }),
+  ).rejects.toThrow(/muscleGroups weight/);
+  await expect(
+    alice.mutation(api.exercises.create, { ...base, muscleGroups: [] }),
+  ).rejects.toThrow(/at least one muscle group/);
+
+  // Boundary values are accepted.
+  await alice.mutation(api.exercises.create, {
+    ...base,
+    bodyweightFactor: 0.05,
+  });
+  await alice.mutation(api.exercises.create, { ...base, bodyweightFactor: 1 });
+});
+
 test("exercises.create trims the name and rejects empty / whitespace-only names", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });
@@ -41,7 +81,7 @@ test("exercises.create trims the name and rejects empty / whitespace-only names"
   const exerciseId = await alice.mutation(api.exercises.create, {
     name: "  Bench Press  ",
     equipment: "barbell",
-    muscleGroups: [],
+    muscleGroups: [{ muscleGroup: "chest" as const, weight: 1 }],
     exerciseType: "weight & reps",
   });
   expect(await getDoc(t, "exercises", exerciseId)).toMatchObject({
@@ -53,7 +93,7 @@ test("exercises.create trims the name and rejects empty / whitespace-only names"
       alice.mutation(api.exercises.create, {
         name,
         equipment: "barbell",
-        muscleGroups: [],
+        muscleGroups: [{ muscleGroup: "chest" as const, weight: 1 }],
         exerciseType: "weight & reps",
       }),
     ).rejects.toThrow("Exercise name must not be empty");
@@ -67,7 +107,7 @@ test("exercises.create throws when unauthenticated", async () => {
     t.mutation(api.exercises.create, {
       name: "Bench Press",
       equipment: "barbell",
-      muscleGroups: [],
+      muscleGroups: [{ muscleGroup: "chest" as const, weight: 1 }],
       exerciseType: "weight & reps",
     }),
   ).rejects.toThrow("Can't get current user");

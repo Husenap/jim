@@ -8,6 +8,16 @@ import {
 import { InputGroup, ListBox, Select } from "@heroui/react";
 import { Search } from "lucide-react";
 
+// Multi-select `onChange` payloads are not typed reliably across
+// selection modes: normalize `Key | Key[] | Set<Key> | null` (clear)
+// into a Set instead of assuming an array.
+function normalizeSelection<T>(keys: unknown): Set<T> {
+  if (keys instanceof Set) return new Set(keys as Iterable<T>);
+  if (Array.isArray(keys)) return new Set(keys as T[]);
+  if (keys == null) return new Set();
+  return new Set([keys as T]);
+}
+
 export default function ExercisesFilter() {
   const {
     search,
@@ -41,7 +51,7 @@ export default function ExercisesFilter() {
           selectionMode="multiple"
           placeholder="All Equipment"
           value={[...equipment]}
-          onChange={(keys) => setEquipment(new Set(keys as Equipment[]))}
+          onChange={(keys) => setEquipment(normalizeSelection<Equipment>(keys))}
         >
           <Select.Trigger>
             <Select.Value className="whitespace-nowrap" />
@@ -66,7 +76,9 @@ export default function ExercisesFilter() {
           selectionMode="multiple"
           placeholder="All Muscles"
           value={[...muscleGroup]}
-          onChange={(keys) => setMuscleGroup(new Set(keys as MuscleGroup[]))}
+          onChange={(keys) =>
+            setMuscleGroup(normalizeSelection<MuscleGroup>(keys))
+          }
         >
           <Select.Trigger>
             <Select.Value className="whitespace-nowrap" />

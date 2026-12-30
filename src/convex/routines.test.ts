@@ -33,6 +33,40 @@ test("routines.create stores the routine owned by the caller", async () => {
   });
 });
 
+test("routines.create/update trim and reject empty / whitespace-only names", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+  const bench = await seedExercise(t, { name: "Bench Press" });
+
+  const routineId = await alice.mutation(api.routines.create, {
+    name: "  Push Day  ",
+    exercises: [bench],
+    exercisesData: [{ superset: 0 }],
+  });
+  expect(await getDoc(t, "routines", routineId)).toMatchObject({
+    name: "Push Day",
+  });
+
+  for (const name of ["", "   "]) {
+    await expect(
+      alice.mutation(api.routines.create, {
+        name,
+        exercises: [bench],
+        exercisesData: [{ superset: 0 }],
+      }),
+    ).rejects.toThrow("Routine name must not be empty");
+    await expect(
+      alice.mutation(api.routines.update, {
+        routineId,
+        name,
+        exercises: [bench],
+        exercisesData: [{ superset: 0 }],
+      }),
+    ).rejects.toThrow("Routine name must not be empty");
+  }
+});
+
 test("routines.update renames the routine for its owner and throws for others", async () => {
   const t = convexTest(schema, modules);
   const userId = await seedUser(t, { externalId: "clerk-alice" });

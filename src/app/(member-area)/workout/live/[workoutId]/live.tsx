@@ -36,6 +36,31 @@ import { Check, Plus, TriangleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, type ReactNode } from "react";
 
+function AlwaysOpenModal({
+  state,
+  title,
+  children,
+}: {
+  state: ReturnType<typeof useOverlayState>;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Modal state={state}>
+      <Modal.Backdrop isDismissable={false}>
+        <Modal.Container placement="center">
+          <Modal.Dialog>
+            <Modal.Header>
+              <Modal.Heading>{title}</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body>{children}</Modal.Body>
+          </Modal.Dialog>
+        </Modal.Container>
+      </Modal.Backdrop>
+    </Modal>
+  );
+}
+
 export default function Live() {
   const {
     activeWorkout,
@@ -59,45 +84,37 @@ export default function Live() {
     // other failure is a generic load error.
     const unauthorized = classifyLiveLoadError(loadError) === "unauthorized";
     return (
-      <Modal state={alwaysOpen}>
-        <Modal.Backdrop isDismissable={false}>
-          <Modal.Container placement="center">
-            <Modal.Dialog>
-              <Modal.Header>
-                <Modal.Heading>
-                  {unauthorized
-                    ? "You don't have access to this workout"
-                    : "Something went wrong"}
-                </Modal.Heading>
-              </Modal.Header>
-              <Modal.Body>
-                {unauthorized ? (
-                  <p>
-                    Live workouts are only visible to the owner and their
-                    followers. Follow the workout&apos;s owner to watch it here.
-                  </p>
-                ) : (
-                  <p>This workout couldn&apos;t be loaded. Please try again.</p>
-                )}
-                <div className="flex gap-2">
-                  {!unauthorized && (
-                    <Button
-                      variant="secondary"
-                      className="text-foreground"
-                      onPress={() => window.location.reload()}
-                    >
-                      Try again
-                    </Button>
-                  )}
-                  <Button onPress={() => replace("/home")} variant="primary">
-                    Exit
-                  </Button>
-                </div>
-              </Modal.Body>
-            </Modal.Dialog>
-          </Modal.Container>
-        </Modal.Backdrop>
-      </Modal>
+      <AlwaysOpenModal
+        state={alwaysOpen}
+        title={
+          unauthorized
+            ? "You don't have access to this workout"
+            : "Something went wrong"
+        }
+      >
+        {unauthorized ? (
+          <p>
+            Live workouts are only visible to the owner and their followers.
+            Follow the workout&apos;s owner to watch it here.
+          </p>
+        ) : (
+          <p>This workout couldn&apos;t be loaded. Please try again.</p>
+        )}
+        <div className="flex gap-2">
+          {!unauthorized && (
+            <Button
+              variant="secondary"
+              className="text-foreground"
+              onPress={() => window.location.reload()}
+            >
+              Try again
+            </Button>
+          )}
+          <Button onPress={() => replace("/home")} variant="primary">
+            Exit
+          </Button>
+        </div>
+      </AlwaysOpenModal>
     );
   }
 
@@ -107,22 +124,11 @@ export default function Live() {
 
   if (activeWorkout === null) {
     return (
-      <Modal state={alwaysOpen}>
-        <Modal.Backdrop isDismissable={false}>
-          <Modal.Container placement="center">
-            <Modal.Dialog>
-              <Modal.Header>
-                <Modal.Heading>Workout is finished!</Modal.Heading>
-              </Modal.Header>
-              <Modal.Body>
-                <Button onPress={() => replace("/home")} variant="primary">
-                  Exit
-                </Button>
-              </Modal.Body>
-            </Modal.Dialog>
-          </Modal.Container>
-        </Modal.Backdrop>
-      </Modal>
+      <AlwaysOpenModal state={alwaysOpen} title="Workout is finished!">
+        <Button onPress={() => replace("/home")} variant="primary">
+          Exit
+        </Button>
+      </AlwaysOpenModal>
     );
   }
 
@@ -254,7 +260,7 @@ function ExerciseSet({
 }) {
   const { activeWorkout, updateSet, addSet } = useActiveWorkoutContext();
 
-  const columns: Array<{ key: string; label: ReactNode }> = [];
+  const columns: Array<{ key: SetRowColumnKey; label: ReactNode }> = [];
   columns.push({ key: "type", label: "SET" });
   columns.push({ key: "previous", label: "PREVIOUS" });
   switch (exercise.exerciseType) {
@@ -325,6 +331,11 @@ function ExerciseSet({
               >
                 <div
                   role={isMutable ? "button" : undefined}
+                  aria-label={
+                    isMutable
+                      ? `Copy previous set values for set ${item.index + 1}`
+                      : undefined
+                  }
                   className="text-foreground/70 text-nowrap"
                 >
                   {setDetailString(previousSets[item.index])}
@@ -486,7 +497,7 @@ function ExerciseSet({
                           item.index % 2 === 1 && !item.set.done,
                       })}
                     >
-                      {renderCell(item, column.key as SetRowColumnKey)}
+                      {renderCell(item, column.key)}
                     </Table.Cell>
                   ))}
                 </Table.Row>

@@ -64,6 +64,7 @@ function Entry({
           isIconOnly
           variant="ghost"
           className="text-danger"
+          aria-label="Remove sick leave entry"
           onPress={disclosure.open}
         >
           <Trash />

@@ -10,6 +10,22 @@ import React, { useContext } from "react";
  */
 export function createContext<T>(options: {
   name: string;
+  strict: false;
+  errorMessage: string;
+}): readonly [
+  Provider: React.FC<{ value: T; children: React.ReactNode }>,
+  useContextHook: () => T | undefined,
+];
+export function createContext<T>(options: {
+  name: string;
+  strict?: true;
+  errorMessage: string;
+}): readonly [
+  Provider: React.FC<{ value: T; children: React.ReactNode }>,
+  useContextHook: () => T,
+];
+export function createContext<T>(options: {
+  name: string;
   strict?: boolean;
   errorMessage: string;
 }) {

@@ -5,6 +5,7 @@ import { createOrTake, removeOrReturn } from "@/convex/immutableExercises";
 import { sendNotification } from "@/convex/notifications";
 import { SetTypeValidator } from "@/convex/schema";
 import { Ent, MutationCtx, QueryCtx } from "@/convex/types";
+import { assertValidBodyweight } from "@/convex/validation";
 import { getCurrentUser, getCurrentUserOrThrow } from "@/convex/users";
 import { NOT_AUTHORIZED_MESSAGE } from "@/utils/live-load-error";
 import { updateSetData } from "@/utils/workout/sets";
@@ -499,12 +500,7 @@ export const setBodyweight = mutation({
   handler: async (ctx, { workoutId, bodyweight }) => {
     // Pure parameter validation before any DB read (including auth and
     // the ownership check below). undefined clears the stored value.
-    if (
-      bodyweight !== undefined &&
-      (!Number.isFinite(bodyweight) || bodyweight <= 0)
-    ) {
-      throw new Error("bodyweight must be a positive finite number");
-    }
+    assertValidBodyweight(bodyweight);
     const user = await getCurrentUserOrThrow(ctx);
     const activeWorkout = await ctx.table("activeWorkouts").getX(workoutId);
     if (activeWorkout.userId !== user._id)

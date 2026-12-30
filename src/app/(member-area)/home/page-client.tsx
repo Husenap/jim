@@ -5,6 +5,7 @@ import Navbar from "@/app/(member-area)/home/navbar";
 import PageContainer from "@/components/page-container";
 import WorkoutFeed from "@/components/workout/workout-feed";
 import { api } from "@/convex/_generated/api";
+import { nameInitials } from "@/utils/name-initials";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
 import type { Selection } from "@heroui/react";
 import { Avatar, Badge, ScrollShadow } from "@heroui/react";
@@ -51,12 +52,7 @@ export default function PageClient() {
                             alt={user.username}
                           />
                           <Avatar.Fallback>
-                            {user.name
-                              .split(/\s+/)
-                              .slice(0, 2)
-                              .map((part) => part[0])
-                              .join("")
-                              .toUpperCase()}
+                            {nameInitials(user.name)}
                           </Avatar.Fallback>
                         </Avatar>
                       </div>

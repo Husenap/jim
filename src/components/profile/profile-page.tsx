@@ -38,16 +38,18 @@ export default function ProfilePage({
           ))}
         </p>
       )}
-      {profileUser?.link && (
-        <Link
-          href={`https://${profileUser.link}`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {profileUser.link}
-          <Link.Icon />
-        </Link>
-      )}
+      {profileUser?.link &&
+        !/[\s/@\\]/.test(profileUser.link) &&
+        !profileUser.link.includes("://") && (
+          <Link
+            href={`https://${profileUser.link}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {profileUser.link}
+            <Link.Icon />
+          </Link>
+        )}
       {profileUser && currentUser && isVisitor && (
         <Button
           onPress={() => toggleFollow({ userId: profileUser._id })}

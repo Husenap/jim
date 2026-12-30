@@ -46,8 +46,12 @@ export const create = mutation({
     exercisesData: v.array(RoutineExerciseDataValidator),
   },
   handler: async (ctx, { name, exercises, exercisesData }) => {
-    // Pure parameter check before any DB read (including auth); the
+    // Pure parameter checks before any DB read (including auth); the
     // exercise-existence/ownership half still needs the DB.
+    const trimmedName = name.trim();
+    if (trimmedName === "") {
+      throw new Error("Routine name must not be empty");
+    }
     if (exercises.length !== exercisesData.length) {
       throw new Error(
         `exercisesData length (${exercisesData.length}) must match exercises length (${exercises.length})`,
@@ -56,7 +60,7 @@ export const create = mutation({
     const user = await getCurrentUserOrThrow(ctx);
     await assertUsableExercises(ctx, user._id, exercises, exercisesData);
     return await ctx.table("routines").insert({
-      name,
+      name: trimmedName,
       exercises,
       exercisesData,
       ownerId: user._id,
@@ -72,7 +76,11 @@ export const update = mutation({
     exercisesData: v.array(RoutineExerciseDataValidator),
   },
   handler: async (ctx, { routineId, name, exercises, exercisesData }) => {
-    // Pure parameter check before any DB read (including auth).
+    // Pure parameter checks before any DB read (including auth).
+    const trimmedName = name.trim();
+    if (trimmedName === "") {
+      throw new Error("Routine name must not be empty");
+    }
     if (exercises.length !== exercisesData.length) {
       throw new Error(
         `exercisesData length (${exercisesData.length}) must match exercises length (${exercises.length})`,
@@ -86,7 +94,7 @@ export const update = mutation({
     await assertUsableExercises(ctx, user._id, exercises, exercisesData);
 
     await routine.patch({
-      name,
+      name: trimmedName,
       exercises,
       exercisesData,
     });

@@ -20,7 +20,11 @@ export default function WorkoutCommentsPreview() {
     <>
       <div className="flex w-full p-3">
         <Pressable onPress={commentsDisclosure.open}>
-          <div role="button" className="flex cursor-pointer flex-col gap-2">
+          <div
+            role="button"
+            aria-label={`View all ${workout.comments.length} comments`}
+            className="flex cursor-pointer flex-col gap-2"
+          >
             {workout.comments.slice(0, 2).map((comment) => (
               <div key={comment._id} className="flex flex-row gap-2">
                 <Avatar size="sm">

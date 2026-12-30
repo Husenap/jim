@@ -52,7 +52,7 @@ export default function BodyweightModal({
                 errorMessage={BODYWEIGHT_ERROR_MESSAGE}
                 label="Today's Bodyweight"
                 suffix={<span className="text-foreground/60 text-sm">kg</span>}
-                value={value?.toString() ?? ""}
+                value={value}
                 onValueChange={setValue}
               />
               <Button

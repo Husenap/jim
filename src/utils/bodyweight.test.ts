@@ -28,6 +28,11 @@ describe("parseBodyweightInput", () => {
     expect(parseBodyweightInput(".")).toBeNull();
     expect(parseBodyweightInput("Infinity")).toBeNull();
   });
+
+  test("hex and scientific notation are invalid", () => {
+    expect(parseBodyweightInput("0x10")).toBeNull();
+    expect(parseBodyweightInput("1e2")).toBeNull();
+  });
 });
 
 describe("dedupeConsecutiveBodyweights", () => {

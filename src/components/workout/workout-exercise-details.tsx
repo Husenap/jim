@@ -1,7 +1,4 @@
-import {
-  SetRowColumnKey,
-  SetRowType,
-} from "@/components/active-workout/active-workout-types";
+import { SetRowType } from "@/components/active-workout/active-workout-types";
 import ExerciseAvatar from "@/components/exercise-avatar";
 import { usePostContext } from "@/components/post/post-context";
 import { TypographyH2 } from "@/components/typography";
@@ -164,10 +161,7 @@ function ExerciseSet({
                 >
                   {columns.map((column) => (
                     <Table.Cell key={column.key}>
-                      {renderCell(
-                        item,
-                        column.key as unknown as SetRowColumnKey,
-                      )}
+                      {renderCell(item, column.key)}
                     </Table.Cell>
                   ))}
                 </Table.Row>

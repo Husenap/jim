@@ -20,6 +20,18 @@ export default function WorkoutSetIndicator({
     <Pressable onPress={onPress} isDisabled={!onPress}>
       <div
         role={onPress ? "button" : undefined}
+        aria-label={
+          onPress
+            ? `Set ${index + 1}, ${
+                {
+                  warmup: "Warm Up Set",
+                  normal: "Normal Set",
+                  failure: "Failure Set",
+                  drop: "Drop Set",
+                }[set.type]
+              }. Change set type.`
+            : undefined
+        }
         className={cn("-m-3 min-w-6 p-3 text-center text-lg font-bold", {
           [colorWarmup]: set.type === "warmup",
           [colorDrop]: set.type === "drop",

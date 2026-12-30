@@ -4,17 +4,9 @@ import { usePostContext } from "@/components/post/post-context";
 import WorkoutTitleDescription from "@/components/workout/workout-title-description";
 import WorkoutUser from "@/components/workout/workout-user";
 import { humanReadableTimeDiff } from "@/utils/time-diff";
+import { nameInitials } from "@/utils/name-initials";
 import { Avatar, Button, Drawer, Separator, TextArea } from "@heroui/react";
 import { useState } from "react";
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
-}
 
 function CommentsTopNavbar() {
   const { commentsDisclosure } = usePostContext();
@@ -76,6 +68,11 @@ export default function WorkoutCommentsDrawer() {
                 <Separator />
               </div>
               <div className="flex flex-col gap-4">
+                {workout.comments.length === 0 && (
+                  <p className="text-foreground/60 text-sm">
+                    No comments yet. Be the first to comment.
+                  </p>
+                )}
                 {workout.comments.map((comment) => (
                   <div key={comment._id} className="flex flex-row gap-2">
                     <Avatar size="md">
@@ -83,7 +80,7 @@ export default function WorkoutCommentsDrawer() {
                         <Avatar.Image src={comment.author.imageURL} />
                       )}
                       <Avatar.Fallback>
-                        {initials(comment.author.name)}
+                        {nameInitials(comment.author.name)}
                       </Avatar.Fallback>
                     </Avatar>
                     <div className="flex flex-1 flex-col">

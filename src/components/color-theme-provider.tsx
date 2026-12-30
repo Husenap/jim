@@ -6,11 +6,7 @@ import {
   useEffect,
   useSyncExternalStore,
 } from "react";
-import {
-  colorThemes,
-  defaultColorTheme,
-  isColorTheme,
-} from "@/components/color-themes";
+import { defaultColorTheme, isColorTheme } from "@/components/color-themes";
 
 const STORAGE_KEY = "jim-color-theme";
 
@@ -108,5 +104,3 @@ export function useColorTheme() {
   }
   return context;
 }
-
-export { colorThemes };

@@ -99,7 +99,11 @@ export default function WorkoutPost() {
       </div>
       <Card.Content className="flex flex-col gap-4">
         <Pressable onPress={() => push(`/post/${workout._id}`)}>
-          <div className="flex cursor-pointer flex-col gap-4" role="button">
+          <div
+            className="flex cursor-pointer flex-col gap-4"
+            role="button"
+            aria-label="View full workout details"
+          >
             <TypographyH2>Workout</TypographyH2>
             {workout.exercises.slice(0, 3).map((w, i) => (
               <div key={i} className="flex flex-row items-center gap-2">

@@ -24,6 +24,7 @@ import type * as routines from "../routines.js";
 import type * as sickLeaves from "../sickLeaves.js";
 import type * as types from "../types.js";
 import type * as users from "../users.js";
+import type * as validation from "../validation.js";
 import type * as workouts from "../workouts.js";
 
 import type {
@@ -49,6 +50,7 @@ declare const fullApi: ApiFromModules<{
   sickLeaves: typeof sickLeaves;
   types: typeof types;
   users: typeof users;
+  validation: typeof validation;
   workouts: typeof workouts;
 }>;
 

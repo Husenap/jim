@@ -310,8 +310,8 @@
   color-scheme: light;
   --accent: #14532d;
   --accent-foreground: #ffffff;
-  --secondary: #a3e635;
-  --secondary-foreground: #1a2e05;
+  --secondary: #4d7c0f;
+  --secondary-foreground: #ffffff;
   --secondary-hover: color-mix(
     in oklab,
     var(--secondary) 90%,
@@ -400,8 +400,8 @@
 
 :root[data-color-theme="royal-volt"] {
   color-scheme: light;
-  --accent: #ffd60a;
-  --accent-foreground: #1a1500;
+  --accent: #8a6d00;
+  --accent-foreground: #ffffff;
   --secondary: #5a189a;
   --secondary-foreground: #ffffff;
   --secondary-hover: color-mix(
@@ -584,7 +584,7 @@
 
 :root[data-color-theme="luxe-noir"] {
   color-scheme: light;
-  --accent: #171412;
+  --accent: #7c2d12;
   --accent-foreground: #ffffff;
   --secondary: #82681a;
   --secondary-foreground: #ffffff;
@@ -676,7 +676,7 @@
 
 :root[data-color-theme="berry-glow"] {
   color-scheme: light;
-  --accent: #db2777;
+  --accent: #c2185b;
   --accent-foreground: #ffffff;
   --secondary: #7c3aed;
   --secondary-foreground: #ffffff;
@@ -770,7 +770,7 @@
   color-scheme: light;
   --accent: #7e22ce;
   --accent-foreground: #ffffff;
-  --secondary: #b45309;
+  --secondary: #9a4d0c;
   --secondary-foreground: #ffffff;
   --secondary-hover: color-mix(
     in oklab,
@@ -954,8 +954,8 @@
   color-scheme: light;
   --accent: #5b3a29;
   --accent-foreground: #ffffff;
-  --secondary: #d4a373;
-  --secondary-foreground: #2a1a05;
+  --secondary: #9c6644;
+  --secondary-foreground: #ffffff;
   --secondary-hover: color-mix(
     in oklab,
     var(--secondary) 90%,

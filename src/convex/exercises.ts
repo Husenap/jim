@@ -41,8 +41,25 @@ export const create = mutation({
     if (trimmedName === "") {
       throw new Error("Exercise name must not be empty");
     }
-    if (bodyweightFactor !== undefined && !Number.isFinite(bodyweightFactor)) {
-      throw new Error("bodyweightFactor must be a finite number");
+    if (muscleGroups.length === 0) {
+      throw new Error("Exercise must have at least one muscle group");
+    }
+    if (
+      bodyweightFactor !== undefined &&
+      (!Number.isFinite(bodyweightFactor) ||
+        bodyweightFactor < 0.05 ||
+        bodyweightFactor > 1)
+    ) {
+      throw new Error(
+        "bodyweightFactor must be a finite number between 0.05 and 1",
+      );
+    }
+    for (const { weight } of muscleGroups) {
+      if (!Number.isFinite(weight) || weight < 0 || weight > 1) {
+        throw new Error(
+          "muscleGroups weight must be a finite number between 0 and 1",
+        );
+      }
     }
     const user = await getCurrentUserOrThrow(ctx);
     return ctx.table("exercises").insert({

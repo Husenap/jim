@@ -58,6 +58,11 @@ function SetIndicator({
     <Pressable onPress={onPress} isDisabled={!onPress}>
       <div
         role={onPress ? "button" : undefined}
+        aria-label={
+          onPress
+            ? `Set ${item.index + 1}, ${setTypeButtons.find((b) => b.value === item.set.type)?.label ?? item.set.type}. Change set type.`
+            : undefined
+        }
         className={cn("-m-3 min-w-6 p-3 text-center text-lg font-bold", {
           [colorWarmup]: item.set.type === "warmup",
           [colorDrop]: item.set.type === "drop",

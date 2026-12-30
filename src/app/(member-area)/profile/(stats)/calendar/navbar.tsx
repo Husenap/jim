@@ -4,8 +4,8 @@ import { Button, ListBox, Select, Separator } from "@heroui/react";
 import type { Selection } from "@react-types/shared";
 import { ClipboardPlus, Flame, Hourglass, Moon } from "lucide-react";
 import { DateTime } from "luxon";
-import Link from "next/link";
-import { useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo } from "react";
 
 export default function Navbar({
   category,
@@ -14,7 +14,14 @@ export default function Navbar({
   category: Selection;
   setCategory: (selection: Selection) => void;
 }) {
+  const router = useRouter();
+  const { push } = router;
   const { calendarData, sickData } = useCalendarContext();
+
+  // Restore the prefetch the replaced <Link> provided.
+  useEffect(() => {
+    router.prefetch("/profile/calendar/sick-leave");
+  }, [router]);
 
   const combinedDays = useMemo(
     () => calendarData.concat(sickData),
@@ -137,14 +144,14 @@ export default function Navbar({
 
         <div className="flex justify-end">
           {calendarData.length !== 0 && (
-            <Link
-              href="/profile/calendar/sick-leave"
+            <Button
+              onPress={() => push("/profile/calendar/sick-leave")}
+              isIconOnly
+              variant="ghost"
               aria-label="Log sick leave"
             >
-              <Button isIconOnly variant="ghost">
-                <ClipboardPlus />
-              </Button>
-            </Link>
+              <ClipboardPlus />
+            </Button>
           )}
         </div>
       </div>

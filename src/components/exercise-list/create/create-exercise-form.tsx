@@ -70,6 +70,16 @@ export default function CreateExerciseForm({
       return;
     }
     setNameError(null);
+    // ClearButton can empty a required Select's backing Set; never
+    // pop()! on a possibly-empty Set.
+    if (equipment.size === 0 || exerciseType.size === 0) {
+      toast.danger("Select equipment and exercise type");
+      return;
+    }
+    if (primaryMuscleGroup.size === 0) {
+      toast.danger("Select a primary muscle group");
+      return;
+    }
     try {
       setIsSaving(true);
 
@@ -100,9 +110,17 @@ export default function CreateExerciseForm({
     otherValues?: Set<T>,
     setOtherValues?: Dispatch<SetStateAction<Set<T>>>,
   ) => {
-    return (keys: Key | Key[] | null) => {
+    // Select onChange payloads are not typed reliably: normalize
+    // `Key | Key[] | Set<Key> | null` (clear) into a Set.
+    return (keys: Key | Key[] | Set<Key> | null) => {
       const newSet = new Set(
-        (keys == null ? [] : Array.isArray(keys) ? keys : [keys]) as T[],
+        (keys instanceof Set
+          ? Array.from(keys)
+          : keys == null
+            ? []
+            : Array.isArray(keys)
+              ? keys
+              : [keys]) as T[],
       );
 
       if (otherValues && setOtherValues) {
@@ -305,6 +323,11 @@ export default function CreateExerciseForm({
         className="w-full"
         variant="primary"
         isPending={isSaving}
+        isDisabled={
+          equipment.size === 0 ||
+          exerciseType.size === 0 ||
+          primaryMuscleGroup.size === 0
+        }
       >
         {isSaving ? undefined : <Save />}
         {isSaving ? "Saving…" : "Save"}

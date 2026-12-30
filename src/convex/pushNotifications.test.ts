@@ -13,7 +13,11 @@ import {
 const subscription = {
   endpoint: "https://push.example/1",
   expirationTime: null,
-  keys: { p256dh: "p256dh-key", auth: "auth-key" },
+  keys: {
+    p256dh:
+      "BBnYhD2X2mI4oP7qR8sT1uV3wX5yZ7aB9cD1eF3gH5iJ7kL9mN1oP3qR5sT7uV9wX1yZ3aB5cD7eF9gH",
+    auth: "aBcDeFgHiJkLmNoPqRsTuV",
+  },
 };
 
 test("pushNotifications.subscribe appends a subscription to the caller", async () => {
@@ -65,7 +69,11 @@ test("pushNotifications.unsubscribe removes a matching subscription", async () =
   const other = {
     endpoint: "https://push.example/2",
     expirationTime: null,
-    keys: { p256dh: "other-p", auth: "other-a" },
+    keys: {
+      p256dh:
+        "CCcDeFgHiJkLmNoPqRsTuVwXyZ1aB3cD5eF7gH9iJ1kL3mN5oP7qR9sT1uV3wX5yZ7aB9cD1eF3gH5i",
+      auth: "wXyZaBcDeFgHiJkLmNoPqr",
+    },
   };
 
   await alice.mutation(api.pushNotifications.subscribe, { subscription });
@@ -192,6 +200,40 @@ test("pushNotifications subscribe/unsubscribe reject malformed subscriptions bef
       subscription: null as unknown as typeof subscription,
     }),
   ).rejects.toThrow(/endpoint and auth\/p256dh/);
+});
+
+test("pushNotifications subscribe/unsubscribe reject non-https endpoints and implausible keys", async () => {
+  const t = convexTest(schema, modules);
+  const userId = await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+
+  await expect(
+    alice.mutation(api.pushNotifications.subscribe, {
+      subscription: { ...subscription, endpoint: "http://push.example/1" },
+    }),
+  ).rejects.toThrow(/endpoint and auth\/p256dh/);
+  await expect(
+    alice.mutation(api.pushNotifications.subscribe, {
+      subscription: { ...subscription, endpoint: "not a url" },
+    }),
+  ).rejects.toThrow(/endpoint and auth\/p256dh/);
+  await expect(
+    alice.mutation(api.pushNotifications.subscribe, {
+      subscription: {
+        ...subscription,
+        keys: { ...subscription.keys, auth: "short" },
+      },
+    }),
+  ).rejects.toThrow(/endpoint and auth\/p256dh/);
+  await expect(
+    alice.mutation(api.pushNotifications.subscribe, {
+      subscription: {
+        ...subscription,
+        keys: { ...subscription.keys, p256dh: "not base64url!!!" },
+      },
+    }),
+  ).rejects.toThrow(/endpoint and auth\/p256dh/);
+  expect((await getDoc(t, "users", userId))?.pushSubscriptions).toEqual([]);
 });
 
 test("pushNotifications.subscribe throws when unauthenticated", async () => {

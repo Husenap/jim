@@ -18,7 +18,9 @@ export function TypographyH2({
   className?: string;
 }) {
   return (
-    <h2 className={cn("text-foreground/60 text-lg", className)}>{children}</h2>
+    <h2 className={cn("text-foreground text-lg font-semibold", className)}>
+      {children}
+    </h2>
   );
 }
 
@@ -30,7 +32,7 @@ export function TypographyH3({
   className?: string;
 }) {
   return (
-    <h3 className={cn("text-foreground/60 text-base", className)}>
+    <h3 className={cn("text-foreground/80 text-base", className)}>
       {children}
     </h3>
   );
@@ -44,6 +46,6 @@ export function TypographyH4({
   className?: string;
 }) {
   return (
-    <h4 className={cn("text-foreground/60 text-sm", className)}>{children}</h4>
+    <h4 className={cn("text-foreground/80 text-sm", className)}>{children}</h4>
   );
 }

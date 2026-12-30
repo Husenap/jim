@@ -25,6 +25,11 @@ export default function WorkoutFeed({
 
   return (
     <>
+      {results.length === 0 && status === "Exhausted" && (
+        <p className="text-foreground/60 text-sm">
+          No workouts yet. Follow someone to see their finished workouts here.
+        </p>
+      )}
       <div className="flex flex-col gap-4">
         {results.map(({ workout, user }, i) => (
           <Post

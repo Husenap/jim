@@ -122,6 +122,12 @@ export default function PageClient() {
               </Card.Footer>
             </Card>
           ))}
+        {isSuccess && routines.length === 0 && (
+          <p className="text-foreground/60 text-sm">
+            No routines yet. Create one to save a set of exercises for quick
+            starts.
+          </p>
+        )}
       </PageContainer>
 
       <Modal state={startingDisclosure}>
@@ -157,6 +163,7 @@ function RoutineMenu({ id }: { id: Id<"routines"> }) {
             variant="ghost"
             size="md"
             className="aspect-square size-10 shrink-0"
+            aria-label="Routine menu"
           >
             <Ellipsis size={20} />
           </Button>

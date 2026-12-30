@@ -9,6 +9,8 @@ export default function DebouncedInput(props: DebouncedInputProps) {
     value,
     defaultValue,
     onValueChange = () => {},
+    onFocus,
+    onBlur,
     autoSelect,
     isReadOnly,
     ...rest
@@ -35,11 +37,13 @@ export default function DebouncedInput(props: DebouncedInputProps) {
       onValueChange={setInputValue}
       onFocus={() => {
         if (!isReadOnly && autoSelect) ref.current?.setSelectionRange(0, -1);
+        onFocus?.();
       }}
       onBlur={() => {
         if (inputValue !== value) {
           onValueChange(inputValue ?? "");
         }
+        onBlur?.();
       }}
     />
   );

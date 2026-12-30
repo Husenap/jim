@@ -20,34 +20,31 @@ import {
   Separator,
   TextField,
   TimeField,
+  toast,
   useOverlayState,
 } from "@heroui/react";
 import {
   fromAbsolute,
   getLocalTimeZone,
-  parseDateTime,
   toLocalTimeZone,
   type Time,
 } from "@internationalized/date";
 import type { DateValue } from "@react-types/datepicker";
 import { useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type ComponentProps,
-} from "react";
-
-// HeroUI v3 bundles @internationalized/date 3.12 while the app pins 3.10;
-// the runtime date/time values are interchangeable, only the nominal types
-// differ, so cast between them at the picker boundary.
-type DatePickerValue = ComponentProps<typeof DatePicker>["value"];
-type TimeFieldValue = ComponentProps<typeof TimeField>["value"];
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 // Earliest selectable workout start, mirroring the DatePicker minValue.
 const EARLIEST_START_TIME = Date.UTC(2020, 0, 1);
+
+// Zoned values carry their own instant (toDate() takes no zone);
+// zone-less values must be interpreted in the local zone — never
+// pass "" (an invalid zone id that throws).
+function dateValueToMs(value: DateValue): number {
+  const timeZone = (value as { timeZone?: string }).timeZone;
+  if (timeZone) return (value as { toDate(): Date }).toDate().getTime();
+  return value.toDate(getLocalTimeZone()).getTime();
+}
 
 // Clamp only once the user has finished editing (on blur): clamping in
 // onChange rewrote the controlled value on every keystroke, so typing a
@@ -59,7 +56,7 @@ function clampStartTimeValue(
   now: number,
 ): DateValue | null {
   if (!value) return null;
-  const ms = value.toDate("").getTime();
+  const ms = dateValueToMs(value);
   if (ms >= EARLIEST_START_TIME && ms <= now) return value;
   return fromAbsolute(
     Math.max(Math.min(ms, now), EARLIEST_START_TIME),
@@ -67,10 +64,7 @@ function clampStartTimeValue(
     // and re-wrapping as "utc" flipped zones on the first edit, shifting
     // the displayed day by one whenever the time was near midnight.
     // ZonedDateTime carries its zone as `timeZone`; fall back to the
-    // local zone (never "utc") for a zoned value missing `timeZone`.
-    // In practice unreachable when seeded with a ZonedDateTime (see
-    // WorkoutForm) — kept as a defensive guard only. Note: a zone-less
-    // value would throw in `toDate("")` above, before this fallback.
+    // local zone (never "utc") for a value missing `timeZone`.
     (value as { timeZone?: string }).timeZone ?? getLocalTimeZone(),
   );
 }
@@ -227,7 +221,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
 
   const finalStartTime = useMemo(() => {
     if (startTime) {
-      return startTime.toDate("").getTime();
+      return dateValueToMs(startTime);
     }
     return activeWorkout?._creationTime ?? now;
   }, [startTime, activeWorkout, now]);
@@ -257,16 +251,23 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
   const isSaveDisabled =
     isTitleInvalid || isDurationInvalid || isStartTimeInvalid;
 
+  const [isSaving, setIsSaving] = useState(false);
   const onSave = useCallback(async () => {
-    if (activeWorkout && !isSaveDisabled) {
-      await createWorkout({
-        activeWorkoutId: activeWorkout._id,
-        title,
-        description,
-        startTime: finalStartTime,
-        endTime: finalEndTime,
-      });
-      replace("/profile");
+    if (activeWorkout && !isSaveDisabled && !isSaving) {
+      setIsSaving(true);
+      try {
+        await createWorkout({
+          activeWorkoutId: activeWorkout._id,
+          title,
+          description,
+          startTime: finalStartTime,
+          endTime: finalEndTime,
+        });
+        replace("/profile");
+      } catch {
+        toast.danger("Failed to save workout");
+        setIsSaving(false);
+      }
     }
   }, [
     activeWorkout,
@@ -275,6 +276,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
     finalStartTime,
     finalEndTime,
     isSaveDisabled,
+    isSaving,
     createWorkout,
     replace,
   ]);
@@ -293,7 +295,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
               <div className="text-right">
                 <Button
                   variant="primary"
-                  isDisabled={isSaveDisabled}
+                  isDisabled={isSaveDisabled || isSaving}
                   onPress={onSave}
                 >
                   Save
@@ -331,14 +333,14 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
         <I18nProvider locale="en-GB">
           <DatePicker
             hourCycle={24}
-            value={startTime as unknown as DatePickerValue}
-            onChange={(v) => setStartTime(v as unknown as DateValue | null)}
+            value={startTime}
+            onChange={(v) => setStartTime(v)}
             onBlur={() =>
               setStartTime((prev) => clampStartTimeValue(prev, now))
             }
             granularity="second"
-            minValue={parseDateTime("2020-01-01") as unknown as DatePickerValue}
-            maxValue={fromAbsolute(now, "utc") as unknown as DatePickerValue}
+            minValue={fromAbsolute(EARLIEST_START_TIME, getLocalTimeZone())}
+            maxValue={fromAbsolute(now, getLocalTimeZone())}
           >
             <Label>When workout started</Label>
             <DateField.Group variant="secondary">
@@ -385,7 +387,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
         )}
         <TimeField
           hourCycle={24}
-          value={timeDuration as unknown as TimeFieldValue}
+          value={timeDuration}
           onChange={(v) => setTimeDuration(v as Time | null)}
           granularity="second"
         >

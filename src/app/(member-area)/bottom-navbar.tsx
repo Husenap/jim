@@ -6,15 +6,16 @@ import { useQueryWithStatus } from "@/utils/use-query-with-status";
 import { Button, Separator, useOverlayState } from "@heroui/react";
 import { useMutation } from "convex/react";
 import { Dumbbell, Home, Play, User, X } from "lucide-react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 export default function BottomNavbar() {
   const pathname = usePathname();
   const { data: activeWorkout, isSuccess } = useQueryWithStatus(
     api.activeWorkouts.current,
   );
-  const { push } = useRouter();
+  const router = useRouter();
+  const { push } = router;
 
   const tabs = [
     {
@@ -33,6 +34,13 @@ export default function BottomNavbar() {
       icon: <User />,
     },
   ];
+
+  // Buttons use onPress (HeroUI v3 Button has no href); restore the
+  // prefetch <Link> provided by prefetching every tab target.
+  useEffect(() => {
+    tabs.forEach((tab) => router.prefetch(tab.href));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router]);
 
   return (
     <>
@@ -62,15 +70,14 @@ export default function BottomNavbar() {
             key={tab.href}
             className="flex flex-1 items-center justify-center gap-2 p-2"
           >
-            <Link href={tab.href} prefetch>
-              <Button
-                variant={pathname.startsWith(tab.href) ? "primary" : "ghost"}
-                className={`bottom-nav-tab ${pathname.startsWith(tab.href) ? "" : "text-accent"}`}
-              >
-                {tab.icon}
-                {tab.title}
-              </Button>
-            </Link>
+            <Button
+              onPress={() => push(tab.href)}
+              variant={pathname.startsWith(tab.href) ? "primary" : "ghost"}
+              className={`bottom-nav-tab ${pathname.startsWith(tab.href) ? "" : "text-accent"}`}
+            >
+              {tab.icon}
+              {tab.title}
+            </Button>
           </div>
         ))}
       </div>

@@ -57,7 +57,8 @@ that reshapes the aesthetic follows the reshaping row above
 - HeroUI v3 is CSS-first: `@import "@heroui/styles"` in
   `src/app/globals.css` — no `heroui.ts`, no `tailwind.config.*`, no
   `@theme` except the single `@theme inline` bridge in `globals.css`
-  exposing `--secondary` as a color utility. Tailwind v4
+  exposing `--secondary*`, `--completion*`, and `--superset-0..4` as
+  color utilities. Tailwind v4
   only. (see `src/app/AGENTS.md`)
 - Mobile-first PWA with a locked viewport (`userScalable: false`,
   `maximumScale: 1.0`, `viewportFit: "cover"`), dark mode via the
@@ -65,7 +66,9 @@ that reshapes the aesthetic follows the reshaping row above
   in `src/app/providers.tsx`. (see `src/app/AGENTS.md`)
 - New member-area routes are server wrappers calling `auth.protect()`
   with client UI in a sibling `page-client.tsx`; feature providers mount
-  per-page, never globally.
+  per-page, never globally. Sole exception: `ColorThemeProvider`, which
+  mounts globally in `src/app/providers.tsx` (the theme must be applied
+  before first paint).
 - Charts go through `ChartWrapper` and `docs/agent/dates-charts.md`;
   data comes from Convex hooks, not `fetch()` or Server Actions.
 

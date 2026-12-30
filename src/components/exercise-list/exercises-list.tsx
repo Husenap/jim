@@ -86,6 +86,14 @@ export default function ExercisesList({
               />
             </>
           )}
+          {isSuccessBuiltin &&
+            isSuccessCustom &&
+            filteredBuiltinExercises.length === 0 &&
+            filteredCustomExercises.length === 0 && (
+              <p className="text-foreground/60 text-sm">
+                No exercises match your filters.
+              </p>
+            )}
         </>
       )}
     </>

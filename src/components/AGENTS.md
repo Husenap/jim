@@ -76,7 +76,9 @@ dates and zones likewise. The local superset-cleanup copy in
   replacement for the removed `@heroui/react-utils`) returning a `[Provider, useXContext]` tuple with
   `strict: true` (except `drawer-menu`, which passes `strict: false` explicitly, so its context hook
   returns `undefined` instead of throwing). Wrappers mount providers per-page,
-  never globally. Deviations: `routine/use-routine.ts` owns only `errors`
+  never globally (sole exception: `ColorThemeProvider`, mounted globally
+  in `src/app/providers.tsx` so the stored theme applies before first paint).
+  Deviations: `routine/use-routine.ts` owns only `errors`
   (title/exercises state lives in the page); `drawer-menu`'s hook is the only
   non-`useMemo` one; `service-worker` uses `name: "ServiceWorker"` (not
   `"*Context"`); `calendar` is the only context hook using

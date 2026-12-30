@@ -13,7 +13,9 @@ export default function DrawerMenuTrigger({
     }>;
   }, [children]);
 
-  const { onPress } = useDrawerMenuContext();
+  // The drawer-menu context is non-strict, so its hook may return
+  // undefined outside a <DrawerMenu>; guard instead of destructuring.
+  const onPress = useDrawerMenuContext()?.onPress;
 
   return cloneElement(child, {
     ...child.props,

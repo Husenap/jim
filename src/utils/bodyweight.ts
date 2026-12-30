@@ -16,6 +16,8 @@ export const BODYWEIGHT_ERROR_MESSAGE =
 export function parseBodyweightInput(value: string): number | undefined | null {
   const trimmed = value.trim();
   if (trimmed === "") return undefined;
+  // Decimal notation only: Number() would also accept "0x10" and "1e2".
+  if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(trimmed)) return null;
   const parsed = Number(trimmed);
   if (!Number.isFinite(parsed) || parsed <= 0) return null;
   return parsed;

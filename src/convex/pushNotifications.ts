@@ -4,26 +4,42 @@ import { getCurrentUserOrThrow } from "@/convex/users";
 import { v, Validator } from "convex/values";
 
 /** Pure parameter validation for the `v.any()` subscription args, before
- * any DB read. Requires non-empty strings: an empty endpoint/key would
- * pass a type check but fail later at send time. */
+ * any DB read. The server POSTs to `endpoint`, so it must be an
+ * `https:` URL (not an arbitrary scheme or host), and the keys must
+ * look like base64url of plausible length (real auth secrets are 16
+ * bytes, p256dh keys 65 bytes) — not merely non-empty strings. */
 function assertSubscriptionShape(
   subscription: unknown,
 ): asserts subscription is PushSubscription {
+  const isBase64url = (value: unknown, minLength: number) =>
+    typeof value === "string" &&
+    value.length >= minLength &&
+    /^[A-Za-z0-9_-]+={0,2}$/.test(value);
   const keys =
     typeof subscription === "object" && subscription !== null
       ? (subscription as { keys?: unknown }).keys
       : undefined;
+  let endpointOk = false;
+  if (
+    typeof (subscription as { endpoint?: unknown } | null)?.endpoint ===
+    "string"
+  ) {
+    try {
+      endpointOk =
+        new URL((subscription as { endpoint: string }).endpoint).protocol ===
+        "https:";
+    } catch {
+      endpointOk = false;
+    }
+  }
   if (
     typeof subscription !== "object" ||
     subscription === null ||
-    typeof (subscription as { endpoint?: unknown }).endpoint !== "string" ||
-    (subscription as { endpoint: string }).endpoint === "" ||
+    !endpointOk ||
     typeof keys !== "object" ||
     keys === null ||
-    typeof (keys as { auth?: unknown }).auth !== "string" ||
-    (keys as { auth: string }).auth === "" ||
-    typeof (keys as { p256dh?: unknown }).p256dh !== "string" ||
-    (keys as { p256dh: string }).p256dh === ""
+    !isBase64url((keys as { auth?: unknown }).auth, 16) ||
+    !isBase64url((keys as { p256dh?: unknown }).p256dh, 32)
   ) {
     throw new Error("subscription must have an endpoint and auth/p256dh keys");
   }

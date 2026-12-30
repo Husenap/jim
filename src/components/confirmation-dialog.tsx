@@ -21,8 +21,7 @@ export default function ConfirmationDialog({
         <Modal.Container placement="center">
           <Modal.Dialog>
             <Modal.CloseTrigger aria-label="Close dialog">
-              {/* size prop is dead: CloseButton CSS forces svg to size-4
-                  (16px), matching the v2 bare X. */}
+              {/* The X is sized by CloseTrigger's CSS (size-4, 16px). */}
               <X />
             </Modal.CloseTrigger>
             <Modal.Header className="text-center text-balance">

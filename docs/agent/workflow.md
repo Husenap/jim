@@ -173,7 +173,7 @@ change review its own work.
    Base the next step only on that report plus fresh evidence — not
    on memory of earlier rounds.
    Update the promotion PR description with the verdict (and the
-   staging result from step 5) before acting on the findings.
+   staging result from step 5 of this loop) before acting on the findings.
 3. **Fix everything the reviewer reported, including nits.** Work on
    a new `feature/<fix>` branch cut from fast-forwarded `dev`. Never
    push fixes straight to `dev` or `main`, and never cherry-pick them

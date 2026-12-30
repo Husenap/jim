@@ -1,6 +1,12 @@
 self.addEventListener("push", function (event) {
   if (event.data) {
-    const data = event.data.json();
+    let data;
+    try {
+      data = event.data.json();
+    } catch {
+      return;
+    }
+    if (!data || typeof data !== "object") return;
     const options = {
       body: data.body,
       icon: data.icon || "/icon-512x512.png",
@@ -14,7 +20,12 @@ self.addEventListener("push", function (event) {
 
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
-  event.waitUntil(
-    self.clients.openWindow(`${event.notification.data.path ?? "/"}`),
-  );
+  // Only same-origin, root-relative paths: reject protocol-relative
+  // (`//evil.com`), absolute URLs, and non-strings.
+  const path = event.notification.data?.path;
+  const target =
+    typeof path === "string" && path.startsWith("/") && !path.startsWith("//")
+      ? path
+      : "/";
+  event.waitUntil(self.clients.openWindow(target));
 });

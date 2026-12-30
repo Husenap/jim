@@ -3,6 +3,7 @@ import { internalMutation, mutation, query } from "@/convex/functions";
 import { removeOrReturn } from "@/convex/immutableExercises";
 import { sendNotification } from "@/convex/notifications";
 import { Ent, MutationCtx, QueryCtx } from "@/convex/types";
+import { assertValidBodyweight } from "@/convex/validation";
 import { v } from "convex/values";
 
 export const current = query({
@@ -134,13 +135,19 @@ export const updateProfile = mutation({
   },
   handler: async (ctx, { bio, link, bodyweight }) => {
     // Validate the pure parameter before any DB read (including the
-    // auth lookup). Same rule as activeWorkouts.setBodyweight: a given
-    // bodyweight must be positive and finite; undefined clears it.
+    // auth lookup).
+    assertValidBodyweight(bodyweight);
+    // The link is rendered as `https://${link}`, so a stored value must
+    // be a bare host: reject schemes, userinfo, paths, backslashes, and
+    // whitespace (e.g. `victim.com@evil.com` or `//evil.com` would
+    // otherwise misdirect the link).
     if (
-      bodyweight !== undefined &&
-      (!Number.isFinite(bodyweight) || bodyweight <= 0)
+      link !== undefined &&
+      (link === "" || /[\s/@\\]/.test(link) || link.includes("://"))
     ) {
-      throw new Error("bodyweight must be a positive finite number");
+      throw new Error(
+        "link must be a bare host like example.com, without a scheme, path, or @",
+      );
     }
     const user = await getCurrentUser(ctx);
     if (user) {
@@ -158,12 +165,7 @@ export const updateBodyweight = mutation({
     bodyweight: v.optional(v.number()),
   },
   handler: async (ctx, { bodyweight }) => {
-    if (
-      bodyweight !== undefined &&
-      (!Number.isFinite(bodyweight) || bodyweight <= 0)
-    ) {
-      throw new Error("bodyweight must be a positive finite number");
-    }
+    assertValidBodyweight(bodyweight);
     const user = await getCurrentUser(ctx);
     if (user) {
       await ctx.table("users").getX(user._id).patch({ bodyweight });

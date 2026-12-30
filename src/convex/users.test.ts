@@ -138,6 +138,30 @@ test("users.updateProfile rejects zero, negative, and non-finite bodyweights", a
   expect((await getDoc(t, "users", userId))?.bodyweight).toBeUndefined();
 });
 
+test("users.updateProfile rejects links with scheme, @, path, or whitespace", async () => {
+  const t = convexTest(schema, modules);
+  const userId = await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+
+  for (const link of [
+    "victim.com@evil.com",
+    "//evil.com",
+    "https://example.com",
+    "example.com/path",
+    "example.com\\evil",
+    "exa mple.com",
+    "",
+  ]) {
+    await expect(
+      alice.mutation(api.users.updateProfile, { link }),
+    ).rejects.toThrow(/link/);
+  }
+  expect((await getDoc(t, "users", userId))?.link).toBeUndefined();
+
+  await alice.mutation(api.users.updateProfile, { link: "example.com" });
+  expect((await getDoc(t, "users", userId))?.link).toBe("example.com");
+});
+
 test("users.updateBodyweight patches only bodyweight and validates it", async () => {
   const t = convexTest(schema, modules);
   const userId = await seedUser(t, { externalId: "clerk-alice" });
@@ -214,7 +238,11 @@ test("users.upsertFromClerk patches an existing user and preserves pushSubscript
   await asUser(t, "clerk-alice").mutation(api.pushNotifications.subscribe, {
     subscription: {
       endpoint: "https://push.example/1",
-      keys: { p256dh: "p", auth: "a" },
+      keys: {
+        p256dh:
+          "BBnYhD2X2mI4oP7qR8sT1uV3wX5yZ7aB9cD1eF3gH5iJ7kL9mN1oP3qR5sT7uV9wX1yZ3aB5cD7eF9gH",
+        auth: "aBcDeFgHiJkLmNoPqRsTuV",
+      },
     },
   });
   expect((await getDoc(t, "users", userId))?.pushSubscriptions).toHaveLength(1);
