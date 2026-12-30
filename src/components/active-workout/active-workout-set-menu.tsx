@@ -8,11 +8,12 @@ import { cn, MenuItem, Pressable } from "@heroui/react";
 import { X } from "lucide-react";
 
 // Light-theme variants are darkened to ≥4.5:1 on light backgrounds. The
-// `dark:` variants are lightened to ≥3.5:1 on the darkest done-row
-// completion bands (55% `--completion` over dark `--surface`).
-const colorWarmup = "text-[#8a5a00] dark:text-[#ffd166]";
-const colorDrop = "text-[#0369a1] dark:text-[#bae6fd]";
-const colorFailure = "text-[#b91c1c] dark:text-[#ffd0c5]";
+// `dark:` variants are lightened to ≥4.5:1 on the darkest done-row
+// completion bands (55% `--completion` over dark `--surface`); the letters
+// render at 18px bold, which is below the large-text threshold.
+const colorWarmup = "text-[#8a5a00] dark:text-[#ffecab]";
+const colorDrop = "text-[#0369a1] dark:text-[#d6f2ff]";
+const colorFailure = "text-[#b91c1c] dark:text-[#ffe8e1]";
 
 const setTypeButtons: {
   color: string;
