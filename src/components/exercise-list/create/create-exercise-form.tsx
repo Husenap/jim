@@ -318,6 +318,17 @@ export default function CreateExerciseForm({
         </Select.Popover>
       </Select>
 
+      {equipment.size === 0 ||
+      exerciseType.size === 0 ||
+      primaryMuscleGroup.size === 0 ? (
+        <p
+          role="status"
+          aria-live="polite"
+          className="text-foreground/60 text-center text-sm"
+        >
+          Select equipment, exercise type and a primary muscle group to save.
+        </p>
+      ) : null}
       <Button
         type="submit"
         className="w-full"

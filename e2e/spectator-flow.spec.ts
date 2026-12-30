@@ -103,7 +103,7 @@ test("spectator flow: search, profile, follow, settings, sign-out", async ({
 
   await test.step("search finds users by username", async () => {
     await page.goto("/home/search");
-    const search = page.getByPlaceholder("Type to search...").last();
+    const search = page.getByPlaceholder("Type to search…").last();
     await expect(search).toBeVisible({ timeout: 10_000 });
     // The page occasionally crashes to the Next.js error page on the
     // first hit after a cold compile; retry once from a fresh load.
@@ -111,7 +111,7 @@ test("spectator flow: search, profile, follow, settings, sign-out", async ({
       await search.fill(TEST_USERS.owner.username);
       try {
         await expect(
-          page.getByRole("button", { name: /E2E Owner/ }).first(),
+          page.getByRole("link", { name: /E2E Owner/ }).first(),
         ).toBeVisible({ timeout: attempt === 0 ? 10_000 : 20_000 });
         return;
       } catch {
@@ -125,7 +125,7 @@ test("spectator flow: search, profile, follow, settings, sign-out", async ({
   /** Search with no matches shows the empty state, not a crash (§6). */
   await test.step("search with no results shows No users found", async () => {
     await page.goto("/home/search");
-    const search = page.getByPlaceholder("Type to search...").last();
+    const search = page.getByPlaceholder("Type to search…").last();
     await expect(search).toBeVisible({ timeout: 10_000 });
     await search.fill("zzz-no-such-user-zzz");
     await expect(page.getByText("No users found.")).toBeVisible({
@@ -321,19 +321,19 @@ test("spectator flow: search, profile, follow, settings, sign-out", async ({
   await test.step("dashboard tiles navigate to statistics, measures and calendar", async () => {
     await page.goto("/profile");
 
-    await page.getByRole("button", { name: "Muscles", exact: true }).click();
+    await page.getByRole("link", { name: "Muscles", exact: true }).click();
     await expect(page).toHaveURL(/\/profile\/statistics$/, {
       timeout: 20_000,
     });
 
     await page.goto("/profile");
-    await page.getByRole("button", { name: "Bodyweight", exact: true }).click();
+    await page.getByRole("link", { name: "Bodyweight", exact: true }).click();
     await expect(page).toHaveURL(/\/profile\/measures$/, {
       timeout: 20_000,
     });
 
     await page.goto("/profile");
-    await page.getByRole("button", { name: "Calendar", exact: true }).click();
+    await page.getByRole("link", { name: "Calendar", exact: true }).click();
     await expect(page).toHaveURL(/\/profile\/calendar$/, {
       timeout: 20_000,
     });
@@ -349,9 +349,9 @@ test("spectator flow: search, profile, follow, settings, sign-out", async ({
     await expect(
       page.getByRole("heading", { name: "E2E Owner", exact: true }),
     ).toBeVisible({ timeout: 20_000 });
-    await expect(
-      page.getByRole("button", { name: "Edit Profile" }),
-    ).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Edit Profile" })).toHaveCount(
+      0,
+    );
 
     // The spectator has published nothing (the flow-start signInAs wiped its data first).
     await page.goto("/profile");
@@ -408,6 +408,38 @@ test("spectator flow: search, profile, follow, settings, sign-out", async ({
       page.evaluate(() => document.documentElement.classList.contains("dark"));
     await page.emulateMedia({ colorScheme: "light" });
     await expect.poll(isDark).toBe(false);
+  });
+
+  /**
+   * Color identity switching persists: pick a non-default palette,
+   * then reload — the pre-hydration script must restore
+   * `data-color-theme` from localStorage before first paint.
+   */
+  await test.step("color theme switch persists after reload", async () => {
+    await page.goto("/profile/settings", { waitUntil: "domcontentloaded" });
+    const trigger = page.getByRole("button", { name: "Color theme" }).last();
+    await expect(trigger).toBeVisible({ timeout: 20_000 });
+    await trigger.click();
+    const option = page.getByRole("option", { name: "Green", exact: true });
+    await expect(option).toBeVisible({ timeout: 10_000 });
+    await option.click();
+    await expect
+      .poll(
+        async () =>
+          await page.evaluate(() =>
+            document.documentElement.getAttribute("data-color-theme"),
+          ),
+      )
+      .toBe("volt-iron");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect
+      .poll(
+        async () =>
+          await page.evaluate(() =>
+            document.documentElement.getAttribute("data-color-theme"),
+          ),
+      )
+      .toBe("volt-iron");
   });
 
   /**

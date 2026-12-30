@@ -1,6 +1,7 @@
-import { Button, Modal } from "@heroui/react";
+import { Button, Modal, toast } from "@heroui/react";
 import type { UseOverlayStateReturn } from "@heroui/react";
 import { X } from "lucide-react";
+import { useState } from "react";
 
 export default function ConfirmationDialog({
   disclosure,
@@ -13,8 +14,9 @@ export default function ConfirmationDialog({
   titleText: string;
   confirmText: string;
   cancelText?: string;
-  onConfirm?: () => void;
+  onConfirm?: () => Promise<unknown> | void;
 }) {
+  const [isPending, setIsPending] = useState(false);
   return (
     <Modal state={disclosure}>
       <Modal.Backdrop variant="blur">
@@ -34,11 +36,21 @@ export default function ConfirmationDialog({
               <Button
                 variant="danger"
                 className="w-full"
+                isPending={isPending}
+                isDisabled={isPending}
                 onPress={
                   onConfirm
-                    ? () => {
-                        onConfirm();
-                        disclosure.close();
+                    ? async () => {
+                        if (isPending) return;
+                        setIsPending(true);
+                        try {
+                          await onConfirm();
+                          disclosure.close();
+                        } catch {
+                          toast.danger("Action failed — please try again");
+                        } finally {
+                          setIsPending(false);
+                        }
                       }
                     : undefined
                 }

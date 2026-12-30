@@ -217,9 +217,7 @@ function RoutineMenu({ id }: { id: Id<"routines"> }) {
         disclosure={removeDisclosure}
         titleText="Are you sure you want to remove this routine? This action cannot be undone."
         confirmText="Remove routine"
-        onConfirm={() => {
-          removeRoutine({ id });
-        }}
+        onConfirm={() => removeRoutine({ id })}
       />
     </>
   );

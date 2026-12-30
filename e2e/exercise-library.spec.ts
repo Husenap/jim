@@ -44,7 +44,7 @@ test("exercise library filters and custom-exercise visibility", async ({
       page.getByRole("heading", { name: "Built-in exercises" }),
     ).toBeVisible({ timeout: 20_000 });
 
-    await page.getByPlaceholder("Type to search...").fill("Bench Press");
+    await page.getByPlaceholder("Type to search…").fill("Bench Press");
     await expect(benchPress(page)).toBeVisible({ timeout: 20_000 });
 
     // Dumbbell-only filter hides the barbell bench press.
@@ -65,9 +65,9 @@ test("exercise library filters and custom-exercise visibility", async ({
     // bench press survives the upper-chest/barbell filters, but a
     // search that excludes it hides it again.
     await setFilter(page, "Muscle Group", "upper chest");
-    await page.getByPlaceholder("Type to search...").fill("Bench Press");
+    await page.getByPlaceholder("Type to search…").fill("Bench Press");
     await expect(benchPress(page)).toBeVisible({ timeout: 20_000 });
-    await page.getByPlaceholder("Type to search...").fill("Deadlift");
+    await page.getByPlaceholder("Type to search…").fill("Deadlift");
     await expect(benchPress(page)).toHaveCount(0, { timeout: 20_000 });
   });
 
@@ -103,7 +103,7 @@ test("exercise library filters and custom-exercise visibility", async ({
 
       // After re-entering the picker the custom exercise is still listed.
       await openExercisePicker(owner);
-      await owner.getByPlaceholder("Type to search...").last().fill(name);
+      await owner.getByPlaceholder("Type to search…").last().fill(name);
       await expect(
         owner
           .getByRole("button", {
@@ -122,7 +122,7 @@ test("exercise library filters and custom-exercise visibility", async ({
     try {
       await signInAs(spectator, TEST_USERS.spectator);
       await openExercisePicker(spectator);
-      await spectator.getByPlaceholder("Type to search...").fill(name);
+      await spectator.getByPlaceholder("Type to search…").fill(name);
       await expect(
         spectator
           .getByRole("button", {

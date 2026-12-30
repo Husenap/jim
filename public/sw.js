@@ -6,7 +6,8 @@ self.addEventListener("push", function (event) {
     } catch {
       return;
     }
-    if (!data || typeof data !== "object") return;
+    if (!data || typeof data !== "object" || typeof data.title !== "string")
+      return;
     const options = {
       body: data.body,
       icon: data.icon || "/icon-512x512.png",

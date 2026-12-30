@@ -126,17 +126,17 @@ function ExerciseListCategory({
                 className="size-14"
               />
               <div className="flex max-w-64 flex-col items-start text-left">
-                <h2 className="w-full overflow-hidden text-ellipsis">
+                <span className="w-full truncate whitespace-nowrap">
                   {exercise.name}
-                </h2>
-                <span className="text-foreground/60 w-full overflow-hidden text-ellipsis">
+                </span>
+                <span className="text-foreground/60 w-full truncate whitespace-nowrap">
                   {exercise.muscleGroups
                     .toSorted((a, b) => b.weight - a.weight)
                     .map((mg) => mg.muscleGroup)
                     .join(", ")}
                 </span>
               </div>
-              <ChevronRight className="ml-auto shrink-0" />
+              <ChevronRight aria-hidden="true" className="ml-auto shrink-0" />
             </div>
           </div>
         </Button>

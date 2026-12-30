@@ -149,9 +149,7 @@ export default function WorkoutPost() {
         disclosure={removeDisclosure}
         titleText="Are you sure you want to remove this workout? This action cannot be undone."
         confirmText="Remove workout"
-        onConfirm={() => {
-          removeWorkout({ workoutId: workout._id });
-        }}
+        onConfirm={() => removeWorkout({ workoutId: workout._id })}
       />
     </Card>
   );

@@ -270,6 +270,81 @@ test("pushNotifications subscribe/unsubscribe reject non-https endpoints and imp
   expect((await getDoc(t, "users", userId))?.pushSubscriptions).toEqual([]);
 });
 
+test("pushNotifications.subscribe rejects private IP-literal endpoints and padded keys", async () => {
+  const t = convexTest(schema, modules);
+  const userId = await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+
+  for (const endpoint of [
+    "https://127.0.0.1/1",
+    "https://10.0.0.5/1",
+    "https://192.168.1.20/1",
+    "https://172.16.0.9/1",
+    "https://[::1]/1",
+    "https://[fe80::1]/1",
+    "https://localhost/1",
+    // IPv4-mapped / IPv4-compatible IPv6 canonicalize to hex groups.
+    "https://[::ffff:127.0.0.1]/1",
+    "https://[::ffff:192.168.0.1]/1",
+    "https://[::127.0.0.1]/1",
+    "https://[::ffff:7f00:1]/1",
+    "https://100.64.0.5/1",
+    "https://192.0.2.10/1",
+    "https://198.18.0.5/1",
+    "https://198.19.0.5/1",
+    "https://[64:ff9b::7f00:1]/1",
+    "https://[64:ff9b:1::7f00:1]/1",
+    // /48 split form: 127.0.0.1 in groups 3–5, public last-32.
+    "https://[64:ff9b:1:7f00:0:100:808:808]/1",
+    "https://[2002:7f00:1::]/1",
+    "https://localhost./1",
+    "https://app.localhost/1",
+  ]) {
+    await expect(
+      alice.mutation(api.pushNotifications.subscribe, {
+        subscription: { ...subscription, endpoint },
+      }),
+    ).rejects.toThrow(/endpoint and auth\/p256dh/);
+  }
+  // Padded base64url decodes to fewer bytes than the real key lengths.
+  await expect(
+    alice.mutation(api.pushNotifications.subscribe, {
+      subscription: {
+        ...subscription,
+        keys: {
+          ...subscription.keys,
+          auth: `${subscription.keys.auth.slice(0, 20)}==`,
+        },
+      },
+    }),
+  ).rejects.toThrow(/endpoint and auth\/p256dh/);
+  expect((await getDoc(t, "users", userId))?.pushSubscriptions).toEqual([]);
+});
+
+test("pushNotifications.subscribe allows public IPv4-embedding endpoints", async () => {
+  const t = convexTest(schema, modules);
+  const userId = await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+
+  for (const endpoint of [
+    "https://198.17.0.5/1",
+    "https://198.20.0.5/1",
+    "https://[64:ff9b::808:808]/1",
+    // Canonical /48 split form for 8.8.8.8.
+    "https://[64:ff9b:1:808:8:800::]/1",
+    "https://[2002:808:808::]/1",
+  ]) {
+    await alice.mutation(api.pushNotifications.subscribe, {
+      subscription: { ...subscription, endpoint },
+    });
+  }
+  expect(
+    (await getDoc(t, "users", userId))?.pushSubscriptions.map(
+      (s: { endpoint: string }) => s.endpoint,
+    ),
+  ).toHaveLength(5);
+});
+
 test("pushNotifications.subscribe throws when unauthenticated", async () => {
   const t = convexTest(schema, modules);
 

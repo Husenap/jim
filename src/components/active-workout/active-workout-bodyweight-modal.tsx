@@ -14,7 +14,7 @@ export default function ActiveWorkoutBodyweightModal({
       disclosure={disclosure}
       onSubmit={(bodyweight) => {
         if (!activeWorkout) return;
-        setBodyweight({
+        return setBodyweight({
           workoutId: activeWorkout._id,
           bodyweight,
         });

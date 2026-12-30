@@ -3,22 +3,48 @@
  * 14 gradient avatars published on the HeroUI CDN
  * (`heroui-assets.nyc3.cdn.digitaloceanspaces.com/avatars/*.jpg`),
  * copied locally into `public/avatars/` so they are served same-origin.
+ *
+ * `darkText` is measured, not guessed: WCAG contrast of the two
+ * candidate text colors against the center 20% of each JPEG. Dark
+ * initials pass 4.5:1 on 12 of the 14; white passes only on `black`.
+ * `purple` passes neither (white 4.40:1, dark 4.03:1), so it paints a
+ * 20% black scrim under white text instead (6.30:1).
  */
 export const EXERCISE_AVATAR_BACKGROUNDS = [
-  { name: "blue", src: "/avatars/blue.jpg", darkText: false },
-  { name: "green", src: "/avatars/green.jpg", darkText: false },
-  { name: "purple", src: "/avatars/purple.jpg", darkText: false },
-  { name: "orange", src: "/avatars/orange.jpg", darkText: false },
-  { name: "red", src: "/avatars/red.jpg", darkText: false },
-  { name: "black", src: "/avatars/black.jpg", darkText: false },
-  { name: "white", src: "/avatars/white.jpg", darkText: true },
-  { name: "emerald", src: "/avatars/emerald.jpg", darkText: false },
-  { name: "sky", src: "/avatars/sky.jpg", darkText: false },
-  { name: "indigo", src: "/avatars/indigo.jpg", darkText: false },
-  { name: "rose", src: "/avatars/rose.jpg", darkText: false },
-  { name: "blue-dark", src: "/avatars/blue-dark.jpg", darkText: false },
-  { name: "blue-light", src: "/avatars/blue-light.jpg", darkText: true },
-  { name: "green-dark", src: "/avatars/green-dark.jpg", darkText: false },
+  { name: "blue", src: "/avatars/blue.jpg", darkText: true, scrim: false },
+  { name: "green", src: "/avatars/green.jpg", darkText: true, scrim: false },
+  { name: "purple", src: "/avatars/purple.jpg", darkText: false, scrim: true },
+  { name: "orange", src: "/avatars/orange.jpg", darkText: true, scrim: false },
+  { name: "red", src: "/avatars/red.jpg", darkText: true, scrim: false },
+  { name: "black", src: "/avatars/black.jpg", darkText: false, scrim: false },
+  { name: "white", src: "/avatars/white.jpg", darkText: true, scrim: false },
+  {
+    name: "emerald",
+    src: "/avatars/emerald.jpg",
+    darkText: true,
+    scrim: false,
+  },
+  { name: "sky", src: "/avatars/sky.jpg", darkText: true, scrim: false },
+  { name: "indigo", src: "/avatars/indigo.jpg", darkText: true, scrim: false },
+  { name: "rose", src: "/avatars/rose.jpg", darkText: true, scrim: false },
+  {
+    name: "blue-dark",
+    src: "/avatars/blue-dark.jpg",
+    darkText: true,
+    scrim: false,
+  },
+  {
+    name: "blue-light",
+    src: "/avatars/blue-light.jpg",
+    darkText: true,
+    scrim: false,
+  },
+  {
+    name: "green-dark",
+    src: "/avatars/green-dark.jpg",
+    darkText: true,
+    scrim: false,
+  },
 ] as const;
 
 export type ExerciseAvatarBackground =

@@ -57,7 +57,9 @@ export default function ExerciseAvatar({
         style={
           background
             ? {
-                backgroundImage: `url(${background.src})`,
+                backgroundImage: background.scrim
+                  ? `linear-gradient(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.2)), url(${background.src})`
+                  : `url(${background.src})`,
                 backgroundSize: "cover",
                 backgroundPosition: "center",
                 backgroundColor: "transparent",

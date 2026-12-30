@@ -6,6 +6,7 @@ import TextareaWithMentions from "@/components/input/textarea-with-mentions";
 import { TypographyH4 } from "@/components/typography";
 import { api } from "@/convex/_generated/api";
 import { humanReadableDuration } from "@/utils/time-diff";
+import { useMounted } from "@/utils/use-mounted";
 import {
   Button,
   Calendar,
@@ -107,6 +108,7 @@ function WorkoutDetails({
   // render from `now` so the effect never sets state synchronously.
   // `endTime` (used by the finish form) takes precedence and never ticks.
   const [now, setNow] = useState(() => Date.now());
+  const mounted = useMounted();
 
   useEffect(() => {
     if (disableAnimation) {
@@ -118,9 +120,12 @@ function WorkoutDetails({
     };
   }, [disableAnimation]);
 
+  // Pre-mount, render a deterministic "0s" so the server and the first
+  // client render agree; `now` ticks only after hydration.
   const timeString = humanReadableDuration({
     startTime: startTime ?? activeWorkout?._creationTime,
-    endTime: endTime ?? now,
+    endTime:
+      endTime ?? (mounted ? now : (startTime ?? activeWorkout?._creationTime)),
   });
 
   return (
@@ -403,7 +408,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
           </TimeField.Group>
         </TimeField>
         {isDurationInvalid && (
-          <p className="text-danger text-sm">
+          <p aria-live="polite" role="status" className="text-danger text-sm">
             Duration must be greater than zero
           </p>
         )}

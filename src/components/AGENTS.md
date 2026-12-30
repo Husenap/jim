@@ -47,10 +47,12 @@ dates and zones likewise. The local superset-cleanup copy in
   renders its raw `useQuery` result directly, showing a `FullscreenSpinner`
   whenever `users === undefined` (so the spinner reappears on every search).
 - Mutations: `useMutation` from `convex/react`, usually fire-and-forget with no
-  `await`/`try`/`catch`. Eight call sites use `toast.danger(...)` on
+  `await`/`try`/`catch`. Eleven call sites use `toast.danger(...)` on
   failure or client-side validation (live navbar, `workout/page-client.tsx`, `create-exercise-form.tsx`
   ×3, `routine-editor.tsx`, `profile/edit/page-client.tsx`, sick-leave
-  navbar). Optimistic updates via
+  navbar, `ConfirmationDialog`, `BodyweightModal`, `NotificationSwitch`).
+  `ConfirmationDialog` and `BodyweightModal` await their mutation before
+  closing, so a failed delete/set stays open with the toast. Optimistic updates via
   `.withOptimisticUpdate(localStore…)` exist in only three files (seven sites) and must match the
   exact query + args — `use-active-workout.ts`'s `removeExercise`/`setBodyweight`
   deliberately translate mutation `{workoutId}` to query `{id: workoutId}` in the
@@ -93,8 +95,9 @@ dates and zones likewise. The local superset-cleanup copy in
 - `immer`/`use-immer` are installed but unused — plain `useState` + `underscore`
   (`_`) chaining for data shaping. Only persistence is `use-local-storage` in
   `create-routine/page-client.tsx` (`jim-create-routine-*` keys); `edit-routine` uses plain
-  `useState` plus a `useEffect` syncing from the query that can overwrite edits on
-  any refetch.
+  `useState` plus a render-phase adjustment syncing from the query (same
+  pattern as `BodyweightModal`/`DebouncedInput`) that can overwrite edits
+  on any refetch.
 - Forms: no form/validation library. HeroUI `Form` with
   `validationBehavior="native"` (or `"aria"`), either uncontrolled `FormData` or
   controlled `useState`; select options come from `*Validator.members` imported

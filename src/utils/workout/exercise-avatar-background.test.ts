@@ -69,10 +69,22 @@ describe("exerciseAvatarBackground", () => {
     expect(EXERCISE_AVATAR_BACKGROUNDS).toHaveLength(14);
   });
 
-  test("only the pale backgrounds use dark text", () => {
-    const darkTextNames = EXERCISE_AVATAR_BACKGROUNDS.filter(
-      (background) => background.darkText,
+  test("only black and purple use light text (measured contrast)", () => {
+    const lightTextNames = EXERCISE_AVATAR_BACKGROUNDS.filter(
+      (background) => !background.darkText,
     ).map((background) => background.name);
-    expect(darkTextNames.sort()).toEqual(["blue-light", "white"]);
+    expect(lightTextNames.sort()).toEqual(["black", "purple"]);
+    // Purple passes neither color at center luminance, so it needs
+    // the scrim; black passes with white alone.
+    expect(
+      EXERCISE_AVATAR_BACKGROUNDS.find(
+        (background) => background.name === "purple",
+      )?.scrim,
+    ).toBe(true);
+    expect(
+      EXERCISE_AVATAR_BACKGROUNDS.find(
+        (background) => background.name === "black",
+      )?.scrim,
+    ).toBe(false);
   });
 });

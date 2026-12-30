@@ -93,9 +93,10 @@ repo root.
   `public/exercise-icon.webp` is orphaned. `public/sw.js` is push-only (no fetch
   caching/offline, no `install`/`activate`/`skipWaiting`), registered only on the
   settings page (`use-service-worker.ts`), with `/sw.js` served `no-cache` in
-  `next.config.ts` — don't regenerate it. Its push handler calls `event.data.json()`
-  unguarded and its click handler dereferences `event.notification.data`
-  unconditionally (`data.path ?? "/"`).
+  `next.config.ts` — don't regenerate it. Its push handler guards
+  `event.data.json()` (try/catch) and requires an object payload with a
+  string `title`; its click handler accepts only single-slash
+  root-relative `data.path` values, falling back to `/`.
 - `global-error.tsx` renders a bare `<html><body>` with no providers or theme.
 
 ## Design skills

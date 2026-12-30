@@ -3,7 +3,7 @@ import {
   BODYWEIGHT_ERROR_MESSAGE,
   parseBodyweightInput,
 } from "@/utils/bodyweight";
-import { Button, Modal } from "@heroui/react";
+import { Button, Modal, toast } from "@heroui/react";
 import type { UseOverlayStateReturn } from "@heroui/react";
 import { X } from "lucide-react";
 import { useState } from "react";
@@ -13,9 +13,10 @@ export default function BodyweightModal({
   onSubmit,
 }: {
   disclosure: UseOverlayStateReturn;
-  onSubmit: (bodyweight: number | undefined) => void;
+  onSubmit: (bodyweight: number | undefined) => Promise<unknown> | void;
 }) {
   const [value, setValue] = useState("");
+  const [isPending, setIsPending] = useState(false);
   // Fresh form on every open: without this, a previous value (including a
   // stale invalid one with submit disabled) would greet the next open.
   // Render-phase adjustment (same pattern as DebouncedInput) instead of
@@ -58,11 +59,19 @@ export default function BodyweightModal({
               <Button
                 variant="primary"
                 className="w-full"
-                isDisabled={isInvalid}
-                onPress={() => {
-                  if (parsed === null) return;
-                  onSubmit(parsed);
-                  disclosure.close();
+                isPending={isPending}
+                isDisabled={isInvalid || isPending}
+                onPress={async () => {
+                  if (parsed === null || isPending) return;
+                  setIsPending(true);
+                  try {
+                    await onSubmit(parsed);
+                    disclosure.close();
+                  } catch {
+                    toast.danger("Failed to set bodyweight");
+                  } finally {
+                    setIsPending(false);
+                  }
                 }}
               >
                 Set Bodyweight

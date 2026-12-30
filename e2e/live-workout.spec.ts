@@ -12,7 +12,9 @@ import {
   discardWorkout,
   fillSetValue,
   fixedNavbar,
+  openExerciseDrawer,
   openExerciseMenu,
+  selectNative,
   openFinishDrawer,
   openSetMenu,
   pairSuperset,
@@ -165,7 +167,7 @@ test("live workout flow: sets, finish gating, supersets, previous column", async
       timeout: 20_000,
     });
     await page
-      .getByRole("button", { name: "Resume", exact: true })
+      .getByRole("link", { name: "Resume", exact: true })
       .last()
       .click();
     await expect(page).toHaveURL(workoutUrl, { timeout: 20_000 });
@@ -258,10 +260,10 @@ test("live workout flow: sets, finish gating, supersets, previous column", async
 
     await openExerciseMenu(page, EXERCISE);
     await page.getByRole("menuitem", { name: "Replace Exercise" }).click();
-    await expect(page.getByPlaceholder("Type to search...")).toBeVisible({
+    await expect(page.getByPlaceholder("Type to search…")).toBeVisible({
       timeout: 10_000,
     });
-    await page.getByPlaceholder("Type to search...").fill("Deadlift (Barbell)");
+    await page.getByPlaceholder("Type to search…").fill("Deadlift (Barbell)");
     await page
       .getByRole("button", {
         name: /Deadlift \(Barbell\)/,
@@ -316,10 +318,16 @@ test("live workout flow: sets, finish gating, supersets, previous column", async
   await test.step("set types Normal, Failure and Drop show distinct indicators", async () => {
     await startEmptyWorkout(page);
     await addExercise(page, EXERCISE, EXERCISE);
-    await page.getByRole("button", { name: "Add Set", exact: true }).click();
-    await page.getByRole("button", { name: "Add Set", exact: true }).click();
-    await page.getByRole("button", { name: "Add Set", exact: true }).click();
-    await expect.poll(() => setRowCount(page, EXERCISE)).toBe(4);
+    // Click one set at a time, waiting for each row: rapid-fire clicks
+    // against the re-rendering button intermittently drop one.
+    let count = await setRowCount(page, EXERCISE);
+    while (count < 4) {
+      await page.getByRole("button", { name: "Add Set", exact: true }).click();
+      await expect
+        .poll(() => setRowCount(page, EXERCISE), { timeout: 10_000 })
+        .toBeGreaterThan(count);
+      count = await setRowCount(page, EXERCISE);
+    }
 
     await setType(page, EXERCISE, 1, "Failure Set");
     await setType(page, EXERCISE, 2, "Drop Set");
@@ -367,6 +375,67 @@ test("live workout flow: sets, finish gating, supersets, previous column", async
     await expect
       .poll(() => setValue(page, EXERCISE, 0, "REPS"), { timeout: 20_000 })
       .toBe("5");
+
+    await discardFromBanner(page);
+  });
+
+  /** Setting bodyweight from the live workout persists and clears the
+   *  warning triangle (smoke: bodyweight exercise in a fresh workout). */
+  await test.step("live bodyweight submit clears the warning", async () => {
+    // Clear any stored bodyweight so the warning triangle appears.
+    await page.goto("/profile/edit");
+    await page.getByLabel("Bodyweight (hidden)").fill("");
+    const save = page.getByRole("button", { name: "Save", exact: true });
+    await expect(save).toBeVisible({ timeout: 20_000 });
+    if (await save.isEnabled()) {
+      await save.click();
+      await expect(save).toBeDisabled({ timeout: 20_000 });
+    }
+
+    await startEmptyWorkout(page);
+    await openExerciseDrawer(
+      page,
+      page.getByRole("button", { name: "Add exercise" }).last(),
+    );
+    await page
+      .getByRole("button", { name: "Create", exact: true })
+      .last()
+      .click();
+    await expect(page.getByText("Create Exercise")).toBeVisible({
+      timeout: 10_000,
+    });
+    const exerciseName = unique("E2E BW Pull Up");
+    await page.getByLabel("Exercise Name").fill(exerciseName);
+    await selectNative(page, "equipment", "dumbbell");
+    await selectNative(page, "primaryMuscleGroup", "biceps");
+    await selectNative(page, "exerciseType", "bodyweight reps");
+    await page
+      .getByRole("button", { name: "Save", exact: true })
+      .last()
+      .click();
+    await expect(page.getByText("Create Exercise")).toBeHidden({
+      timeout: 20_000,
+    });
+    await page.keyboard.press("Escape");
+    await expect(page.getByPlaceholder("Type to search…").last()).toBeHidden({
+      timeout: 10_000,
+    });
+
+    await addExercise(page, exerciseName, exerciseName);
+    const triangle = page.getByLabel("No bodyweight set");
+    await expect(triangle).toBeVisible({ timeout: 20_000 });
+
+    await openExerciseMenu(page, exerciseName, "live");
+    await page.getByRole("menuitem", { name: "Update Bodyweight" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Set Bodyweight" }),
+    ).toBeVisible({ timeout: 10_000 });
+    await page.getByLabel("Today's Bodyweight").fill("80");
+    await page.getByRole("button", { name: "Set Bodyweight" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Set Bodyweight" }),
+    ).toBeHidden({ timeout: 20_000 });
+    await expect(triangle).toBeHidden({ timeout: 20_000 });
 
     await discardFromBanner(page);
   });

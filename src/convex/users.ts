@@ -166,6 +166,12 @@ export const updateBodyweight = mutation({
   },
   handler: async (ctx, { bodyweight }) => {
     assertValidBodyweight(bodyweight);
+    // Intentionally non-throwing: the bodyweight-only counterpart of
+    // `updateProfile`, for surfaces (Measures navbar, live workout)
+    // with no bio/link in hand. Both callers sit behind
+    // `auth.protect()`, but the user row may not have synced yet on a
+    // cold start — silently no-op instead of failing a best-effort
+    // set (pinned by users.test.ts).
     const user = await getCurrentUser(ctx);
     if (user) {
       await ctx.table("users").getX(user._id).patch({ bodyweight });

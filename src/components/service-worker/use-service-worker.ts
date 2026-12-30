@@ -43,16 +43,20 @@ export function useServiceWorker() {
 
   useEffect(() => {
     if ("serviceWorker" in navigator && "PushManager" in window) {
-      navigator.serviceWorker.register("/sw.js");
+      void navigator.serviceWorker.register("/sw.js").catch(() => {});
       // Fetch the current subscription asynchronously, after `register()`
       // is invoked (as before). Keeping the awaited fetch in an async
       // IIFE here avoids the setSubscription call being treated as a
       // synchronous setState in the effect.
       void (async () => {
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg) {
-          const sub = await reg.pushManager.getSubscription();
-          setSubscription(sub);
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            const sub = await reg.pushManager.getSubscription();
+            setSubscription(sub);
+          }
+        } catch {
+          // Best-effort initial fetch; the switch re-reads on toggle.
         }
       })();
     }

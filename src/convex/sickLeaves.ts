@@ -19,9 +19,9 @@ export const create = mutation({
       throw new Error("endTime must not be before startTime");
     }
     // Looser than the picker (its min is the earliest stored date),
-    // but a direct caller could store a range spanning billions of days,
-    // a range spanning billions of days, which use-calendar expands
-    // one day at a time via Interval.splitBy.
+    // but a direct caller could store a range spanning billions of
+    // days, which use-calendar expands one day at a time via
+    // Interval.splitBy.
     if (startTime < Date.UTC(2020, 0, 1)) {
       throw new Error("startTime must not be before 2020-01-01");
     }

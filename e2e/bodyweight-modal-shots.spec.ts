@@ -98,7 +98,7 @@ test("bodyweight modal screenshot set", async ({ browser }) => {
     // via addExercise, whose "Add exercise" click would otherwise
     // wait forever behind the overlay.
     await page.keyboard.press("Escape");
-    await expect(page.getByPlaceholder("Type to search...").last()).toBeHidden({
+    await expect(page.getByPlaceholder("Type to search…").last()).toBeHidden({
       timeout: 10_000,
     });
 

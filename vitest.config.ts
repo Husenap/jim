@@ -11,6 +11,7 @@ export default defineConfig({
     environment: "edge-runtime",
     include: [
       "src/convex/**/*.test.ts",
+      "src/components/**/*.test.ts",
       "src/utils/**/*.test.ts",
       "e2e/helpers/**/*.test.ts",
     ],

@@ -95,7 +95,7 @@ async function publishWorkoutOn(
 
 /** Pick the first exercise whose name matches (duplicate seed names exist). */
 async function pickExercise(page: Page, name: string) {
-  await page.getByPlaceholder("Type to search...").last().fill(name);
+  await page.getByPlaceholder("Type to search…").last().fill(name);
   await page
     .getByRole("button", {
       name: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
@@ -218,7 +218,7 @@ test("rich screenshot set", async ({ browser }) => {
     // race the handler, then give the filtered query time to return.
     // The query excludes the current user, so the `E` results are
     // the spectator, not the signed-in owner.
-    const searchInput = page.getByPlaceholder("Type to search...").last();
+    const searchInput = page.getByPlaceholder("Type to search…").last();
     for (let attempt = 0; attempt < 3; attempt++) {
       await page.goto("/home/search", { waitUntil: "domcontentloaded" });
       await expect(searchInput).toBeVisible({ timeout: 10_000 });
@@ -228,7 +228,7 @@ test("rich screenshot set", async ({ browser }) => {
       await searchInput.fill("E");
       try {
         await expect(
-          page.getByRole("button", { name: /E2E Spectator/ }).first(),
+          page.getByRole("link", { name: /E2E Spectator/ }).first(),
         ).toBeVisible({ timeout: 30_000 });
         break;
       } catch {
@@ -340,7 +340,7 @@ test("rich screenshot set", async ({ browser }) => {
     // Escape would close the whole drawer.
     await page.keyboard.press("Tab");
     await expect(
-      page.getByRole("button", { name: /E2E Spectator/ }).first(),
+      page.getByRole("option", { name: /E2E Spectator/ }).first(),
     ).toBeHidden({ timeout: 10_000 });
     await shot(page, "finish-drawer-390.png");
     await page

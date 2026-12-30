@@ -39,13 +39,13 @@ test("signed-in flow: home, profile, routing and clean console", async ({
       page.getByRole("button", { name: /Feed selection/ }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Home", exact: true }),
+      page.getByRole("link", { name: "Home", exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Workout", exact: true }),
+      page.getByRole("link", { name: "Workout", exact: true }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Profile", exact: true }),
+      page.getByRole("link", { name: "Profile", exact: true }),
     ).toBeVisible();
     // Only the fixed navbars are visible; the `invisible` placeholders
     // reserve space but must not be interactive duplicates (smoke §2).
@@ -55,19 +55,16 @@ test("signed-in flow: home, profile, routing and clean console", async ({
     await expect(page.locator("nav.invisible")).toHaveCount(2);
     // Tapping each bottom tab navigates (`.last()` = fixed navbar).
     await page
-      .getByRole("button", { name: "Workout", exact: true })
+      .getByRole("link", { name: "Workout", exact: true })
       .last()
       .click();
     await expect(page).toHaveURL(/\/workout$/);
     await page
-      .getByRole("button", { name: "Profile", exact: true })
+      .getByRole("link", { name: "Profile", exact: true })
       .last()
       .click();
     await expect(page).toHaveURL(/\/profile$/);
-    await page
-      .getByRole("button", { name: "Home", exact: true })
-      .last()
-      .click();
+    await page.getByRole("link", { name: "Home", exact: true }).last().click();
     await expect(page).toHaveURL(/\/home$/);
     // Refresh stays on the feed without flashing the welcome page.
     await page.reload({ waitUntil: "domcontentloaded" });

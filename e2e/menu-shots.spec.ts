@@ -44,7 +44,7 @@ async function shot(page: Page, name: string) {
 
 /** Pick the first exercise whose name matches (duplicate seed names exist). */
 async function pickExercise(page: Page, name: string) {
-  await page.getByPlaceholder("Type to search...").last().fill(name);
+  await page.getByPlaceholder("Type to search…").last().fill(name);
   await page
     .getByRole("button", {
       name: new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),

@@ -180,7 +180,7 @@ export async function addExercise(
   exerciseName: string,
 ): Promise<void> {
   await page.getByRole("button", { name: "Add exercise" }).last().click();
-  const search = page.getByPlaceholder("Type to search...").last();
+  const search = page.getByPlaceholder("Type to search…").last();
   await expect(search).toBeVisible({ timeout: 10_000 });
   await search.fill(searchText);
   await page
@@ -458,7 +458,7 @@ export async function openExerciseDrawer(
   trigger: Locator,
 ): Promise<void> {
   await expect(trigger).toBeVisible({ timeout: 10_000 });
-  const search = page.getByPlaceholder("Type to search...").last();
+  const search = page.getByPlaceholder("Type to search…").last();
   for (let attempt = 0; attempt < 2; attempt++) {
     await trigger.click();
     try {
@@ -483,7 +483,7 @@ export async function openCreateRoutine(page: Page): Promise<void> {
   await page.goto("/workout");
   // The first click can land before hydration wires `onPress`; retry
   // once if the navigation has not happened.
-  const newRoutine = page.getByRole("button", { name: "New Routine" });
+  const newRoutine = page.getByRole("link", { name: "New Routine" });
   for (let attempt = 0; attempt < 2; attempt++) {
     await newRoutine.click();
     try {

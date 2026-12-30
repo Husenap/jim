@@ -1,7 +1,7 @@
 "use client";
 
 import { useServiceWorkerContext } from "@/components/service-worker/service-worker-context";
-import { Switch } from "@heroui/react";
+import { Switch, toast } from "@heroui/react";
 import { useState } from "react";
 
 export default function NotificationSwitch() {
@@ -19,6 +19,8 @@ export default function NotificationSwitch() {
         setIsPending(true);
         await unsubscribe();
       }
+    } catch {
+      toast.danger("Failed to update notification settings");
     } finally {
       setIsPending(false);
     }

@@ -158,7 +158,7 @@ test("feed tabs, follow visibility and infinite scroll", async ({
       ).toHaveCount(0, { timeout: 20_000 });
       // The page settles (no stuck spinner): bottom tabs are present.
       await expect(
-        spectator.getByRole("button", { name: "Profile", exact: true }),
+        spectator.getByRole("link", { name: "Profile", exact: true }),
       ).toBeVisible();
     });
 
