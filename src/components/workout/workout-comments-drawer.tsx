@@ -77,7 +77,10 @@ export default function WorkoutCommentsDrawer() {
                   <div key={comment._id} className="flex flex-row gap-2">
                     <Avatar size="md">
                       {comment.author.imageURL && (
-                        <Avatar.Image src={comment.author.imageURL} />
+                        <Avatar.Image
+                          src={comment.author.imageURL}
+                          alt={comment.author.name}
+                        />
                       )}
                       <Avatar.Fallback>
                         {nameInitials(comment.author.name)}

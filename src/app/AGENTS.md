@@ -67,8 +67,10 @@ repo root.
   Custom utilities: `my-prose`, `iphone-safe-inset` (bottom inset only), and
   `under-construction` (diagonal orange overlay, `z-index: 49` — deliberately just
   below the fixed `z-50` navbar). `cn()` comes only from `@heroui/react` and is used
-  sparingly (~12 sites); most `className`s are plain strings. Dynamic class strings
-  like `` `bg-${GetSupersetColor(...)}` `` are not statically scannable by Tailwind.
+  in ~26 sites; most `className`s are plain strings. Superset ring colors use the
+  static `supersetRingClasses` map in `src/utils/workout/superset.ts` — no dynamic
+  `` `bg-${…}` ``/`` `ring-${…}` `` class strings remain, as Tailwind cannot scan
+  those.
 
 - Theme: `next-themes` with `attribute="class"`, `defaultTheme="system"`,
   `enableSystem`. The static `viewport.themeColor` media queries do not follow the

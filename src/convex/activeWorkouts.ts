@@ -330,6 +330,25 @@ export const updateSet = mutation({
   handler: async (ctx, { id, exerciseIndex, setIndex, setData }) => {
     requireInteger(exerciseIndex, "exerciseIndex");
     requireInteger(setIndex, "setIndex");
+    // Pure parameter validation before any DB read: the live inputs
+    // cannot type a negative (numberOnly strips `-`) and parseInt
+    // yields integers, so these guards only bind direct callers.
+    // Non-finite values are skipped here: updateSetData drops them
+    // from the patch, preserving the stored value (same for both).
+    if (
+      typeof setData.reps === "number" &&
+      Number.isFinite(setData.reps) &&
+      (!Number.isInteger(setData.reps) || setData.reps < 0)
+    ) {
+      throw new Error("reps must be a non-negative integer");
+    }
+    if (
+      typeof setData.weight === "number" &&
+      Number.isFinite(setData.weight) &&
+      setData.weight < 0
+    ) {
+      throw new Error("weight must be a non-negative number");
+    }
     const user = await getCurrentUserOrThrow(ctx);
     const activeWorkout = await ctx.table("activeWorkouts").getX(id);
     if (activeWorkout.userId !== user._id)

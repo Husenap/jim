@@ -21,7 +21,7 @@ export default function WorkoutLikesAndComments() {
         <AvatarGroup max={3} size="sm">
           {workout.likers.map((l) => (
             <Avatar key={l._id}>
-              {l.imageURL && <Avatar.Image src={l.imageURL} />}
+              {l.imageURL && <Avatar.Image src={l.imageURL} alt={l.name} />}
               <Avatar.Fallback>{initials(l.name)}</Avatar.Fallback>
             </Avatar>
           ))}

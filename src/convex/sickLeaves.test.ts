@@ -15,12 +15,16 @@ test("sickLeaves.create and get round-trip the caller's ranges", async () => {
   const alice = asUser(t, "clerk-alice");
 
   await alice.mutation(api.sickLeaves.create, {
-    startTime: 1_000,
-    endTime: 2_000,
+    startTime: Date.UTC(2024, 0, 1),
+    endTime: Date.UTC(2024, 0, 2),
   });
 
   expect(await alice.query(api.sickLeaves.get, {})).toEqual([
-    { id: expect.any(String), startTime: 1_000, endTime: 2_000 },
+    {
+      id: expect.any(String),
+      startTime: Date.UTC(2024, 0, 1),
+      endTime: Date.UTC(2024, 0, 2),
+    },
   ]);
 });
 
@@ -31,8 +35,8 @@ test("sickLeaves.remove deletes only the owner's leave", async () => {
   const alice = asUser(t, "clerk-alice");
 
   await alice.mutation(api.sickLeaves.create, {
-    startTime: 1_000,
-    endTime: 2_000,
+    startTime: Date.UTC(2024, 0, 1),
+    endTime: Date.UTC(2024, 0, 2),
   });
   const leaveId = (await collect(t, "sickLeaves"))[0]!._id;
 
@@ -50,10 +54,17 @@ test("sickLeaves.create accepts a single day (endTime === startTime)", async () 
   await seedUser(t, { externalId: "clerk-alice" });
   const alice = asUser(t, "clerk-alice");
 
-  await alice.mutation(api.sickLeaves.create, { startTime: 2, endTime: 2 });
+  await alice.mutation(api.sickLeaves.create, {
+    startTime: Date.UTC(2024, 0, 1),
+    endTime: Date.UTC(2024, 0, 1),
+  });
 
   expect(await alice.query(api.sickLeaves.get, {})).toEqual([
-    { id: expect.any(String), startTime: 2, endTime: 2 },
+    {
+      id: expect.any(String),
+      startTime: Date.UTC(2024, 0, 1),
+      endTime: Date.UTC(2024, 0, 1),
+    },
   ]);
 });
 
@@ -73,11 +84,33 @@ test("sickLeaves.create rejects non-finite and reversed ranges", async () => {
   ).rejects.toThrow(/finite/);
 });
 
+test("sickLeaves.create rejects ranges before 2020-01-01 and future endTimes", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+
+  await expect(
+    alice.mutation(api.sickLeaves.create, {
+      startTime: Date.UTC(2019, 11, 31),
+      endTime: Date.UTC(2020, 0, 1),
+    }),
+  ).rejects.toThrow(/2020-01-01/);
+  await expect(
+    alice.mutation(api.sickLeaves.create, {
+      startTime: Date.UTC(2024, 0, 1),
+      endTime: Date.now() + 60_000,
+    }),
+  ).rejects.toThrow(/future/);
+});
+
 test("sickLeaves mutations throw when unauthenticated", async () => {
   const t = convexTest(schema, modules);
 
   await expect(
-    t.mutation(api.sickLeaves.create, { startTime: 1, endTime: 2 }),
+    t.mutation(api.sickLeaves.create, {
+      startTime: Date.UTC(2024, 0, 1),
+      endTime: Date.UTC(2024, 0, 2),
+    }),
   ).rejects.toThrow("Can't get current user");
   await expect(t.query(api.sickLeaves.get, {})).rejects.toThrow(
     "Can't get current user",

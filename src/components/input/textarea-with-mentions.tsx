@@ -31,9 +31,12 @@ export default function TextareaWithMentions({
 
   const currentMatch = useMemo(() => value.match(reMentionAtEnd), [value]);
 
-  const { data: rawUsers } = useQueryWithStatus(api.users.search, {
-    search: currentMatch?.[1] ?? "",
-  });
+  // Only search while an `@` mention is being typed; an empty query
+  // would return all followees on every mount.
+  const { data: rawUsers } = useQueryWithStatus(
+    api.users.search,
+    currentMatch ? { search: currentMatch[1] } : "skip",
+  );
   // Derive from the query directly instead of mirroring it into state in an
   // effect. While loading, `rawUsers` is undefined, so the suggestions show
   // an empty list rather than the previous search's results.

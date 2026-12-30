@@ -23,13 +23,16 @@ export default function WorkoutCommentsPreview() {
           <div
             role="button"
             aria-label={`View all ${workout.comments.length} comments`}
-            className="flex cursor-pointer flex-col gap-2"
+            className="focus-visible:outline-foreground flex cursor-pointer flex-col gap-2 focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             {workout.comments.slice(0, 2).map((comment) => (
               <div key={comment._id} className="flex flex-row gap-2">
                 <Avatar size="sm">
                   {comment.author.imageURL && (
-                    <Avatar.Image src={comment.author.imageURL} />
+                    <Avatar.Image
+                      src={comment.author.imageURL}
+                      alt={comment.author.name}
+                    />
                   )}
                   <Avatar.Fallback>
                     {initials(comment.author.name)}
@@ -47,7 +50,10 @@ export default function WorkoutCommentsPreview() {
               {currentUser && (
                 <Avatar size="sm">
                   {currentUser.imageURL && (
-                    <Avatar.Image src={currentUser.imageURL} />
+                    <Avatar.Image
+                      src={currentUser.imageURL}
+                      alt={currentUser.name}
+                    />
                   )}
                   <Avatar.Fallback>
                     {initials(currentUser.name)}

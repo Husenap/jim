@@ -47,8 +47,9 @@ dates and zones likewise. The local superset-cleanup copy in
   renders its raw `useQuery` result directly, showing a `FullscreenSpinner`
   whenever `users === undefined` (so the spinner reappears on every search).
 - Mutations: `useMutation` from `convex/react`, usually fire-and-forget with no
-  `await`/`try`/`catch`. Only two call sites use `toast.danger(...)` on
-  failure (`workout/page-client.tsx`, `routine-editor.tsx`). Optimistic updates via
+  `await`/`try`/`catch`. Seven call sites use `toast.danger(...)` on
+  failure or client-side validation (live navbar, `workout/page-client.tsx`, `create-exercise-form.tsx`
+  ×3, `routine-editor.tsx`, `profile/edit/page-client.tsx`). Optimistic updates via
   `.withOptimisticUpdate(localStore…)` exist in only three files (seven sites) and must match the
   exact query + args — `use-active-workout.ts`'s `removeExercise`/`setBodyweight`
   deliberately translate mutation `{workoutId}` to query `{id: workoutId}` in the
@@ -132,8 +133,8 @@ dates and zones likewise. The local superset-cleanup copy in
   has such a prop), and `InputField`'s number sanitizer drops the _last
   character_ when multiple separators are present.
   `TextareaWithMentions` interpolates a `DOMRect` object into a width string
-  (`[object DOMRect] px`) and fires `api.users.search` unconditionally, even with
-  no `@` typed. Form guards are largely presentational: `InputField` defaults to
+  (`[object DOMRect] px`) and only fires `api.users.search` while an `@`
+  mention is being typed (skips otherwise). Form guards are largely presentational: `InputField` defaults to
   `type="text"` (the searchbox role appears only when a caller passes
   `type="search"`), so `type="number"`/`min` on the live set grid is dead;
   numeric keyboards come from `inputMode` derived from `numberOnly`/

@@ -146,6 +146,31 @@ test("activeWorkouts.updateSet backfills missing reps and weight from the previo
   });
 });
 
+test("activeWorkouts.updateSet rejects negative or fractional reps and negative weight", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const workoutId = await startWorkout(t, "clerk-alice");
+  const alice = asUser(t, "clerk-alice");
+
+  await alice.mutation(api.activeWorkouts.addExercise, {
+    workoutId,
+    exerciseId: bench,
+  });
+  const attempt = (setData: { reps?: number; weight?: number }) =>
+    alice.mutation(api.activeWorkouts.updateSet, {
+      id: workoutId,
+      exerciseIndex: 0,
+      setIndex: 0,
+      setData,
+    });
+  await expect(attempt({ reps: -1 })).rejects.toThrow(/reps/);
+  await expect(attempt({ reps: 1.5 })).rejects.toThrow(/reps/);
+  await expect(attempt({ weight: -0.5 })).rejects.toThrow(/weight/);
+  // Zero is allowed.
+  await attempt({ reps: 0, weight: 0 });
+});
+
 test("activeWorkouts.updateSet preserves stored values for non-finite input", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });
@@ -172,6 +197,34 @@ test("activeWorkouts.updateSet preserves stored values for non-finite input", as
 
   const workout = await getDoc(t, "activeWorkouts", workoutId);
   expect(workout?.exercises[0]?.sets[0]?.weight).toBe(100);
+});
+
+test("activeWorkouts.updateSet preserves stored reps for non-finite input", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const workoutId = await startWorkout(t, "clerk-alice");
+  const alice = asUser(t, "clerk-alice");
+
+  await alice.mutation(api.activeWorkouts.addExercise, {
+    workoutId,
+    exerciseId: bench,
+  });
+  await alice.mutation(api.activeWorkouts.updateSet, {
+    id: workoutId,
+    exerciseIndex: 0,
+    setIndex: 0,
+    setData: { reps: 10, done: true },
+  });
+  await alice.mutation(api.activeWorkouts.updateSet, {
+    id: workoutId,
+    exerciseIndex: 0,
+    setIndex: 0,
+    setData: { reps: Number.NaN },
+  });
+
+  const workout = await getDoc(t, "activeWorkouts", workoutId);
+  expect(workout?.exercises[0]?.sets[0]?.reps).toBe(10);
 });
 
 test("activeWorkouts.updateSet clears a stored value when the patch carries null", async () => {

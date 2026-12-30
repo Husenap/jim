@@ -4,16 +4,19 @@ import { getCurrentUserOrThrow } from "@/convex/users";
 import { v, Validator } from "convex/values";
 
 /** Pure parameter validation for the `v.any()` subscription args, before
- * any DB read. The server POSTs to `endpoint`, so it must be an
- * `https:` URL (not an arbitrary scheme or host), and the keys must
- * look like base64url of plausible length (real auth secrets are 16
- * bytes, p256dh keys 65 bytes) — not merely non-empty strings. */
+ * any DB read. The server POSTs to `endpoint`, so it must be a
+ * credential-free `https:` URL (not an arbitrary scheme or userinfo),
+ * the keys must be base64url of the real lengths (16-byte auth secrets
+ * encode to 22 chars, 65-byte p256dh keys to 87), and `expirationTime`
+ * must be `null` or a finite number. No push-service host allowlist:
+ * clients register FCM/APNs/WNS/Mozilla endpoints, and a wrong list
+ * would break legitimate subscriptions. */
 function assertSubscriptionShape(
   subscription: unknown,
 ): asserts subscription is PushSubscription {
-  const isBase64url = (value: unknown, minLength: number) =>
+  const isBase64url = (value: unknown, expectedLength: number) =>
     typeof value === "string" &&
-    value.length >= minLength &&
+    value.length === expectedLength &&
     /^[A-Za-z0-9_-]+={0,2}$/.test(value);
   const keys =
     typeof subscription === "object" && subscription !== null
@@ -25,21 +28,29 @@ function assertSubscriptionShape(
     "string"
   ) {
     try {
+      const url = new URL((subscription as { endpoint: string }).endpoint);
       endpointOk =
-        new URL((subscription as { endpoint: string }).endpoint).protocol ===
-        "https:";
+        url.protocol === "https:" && url.username === "" && url.password === "";
     } catch {
       endpointOk = false;
     }
   }
+  const expirationTime =
+    typeof subscription === "object" && subscription !== null
+      ? (subscription as { expirationTime?: unknown }).expirationTime
+      : undefined;
   if (
     typeof subscription !== "object" ||
     subscription === null ||
     !endpointOk ||
+    (expirationTime !== undefined &&
+      expirationTime !== null &&
+      (typeof expirationTime !== "number" ||
+        !Number.isFinite(expirationTime))) ||
     typeof keys !== "object" ||
     keys === null ||
-    !isBase64url((keys as { auth?: unknown }).auth, 16) ||
-    !isBase64url((keys as { p256dh?: unknown }).p256dh, 32)
+    !isBase64url((keys as { auth?: unknown }).auth, 22) ||
+    !isBase64url((keys as { p256dh?: unknown }).p256dh, 87)
   ) {
     throw new Error("subscription must have an endpoint and auth/p256dh keys");
   }

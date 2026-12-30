@@ -18,6 +18,7 @@ import {
   Label,
   TextArea,
   TextField,
+  toast,
 } from "@heroui/react";
 import { useMutation } from "convex/react";
 import { FormEvent, useState } from "react";
@@ -55,14 +56,23 @@ export default function PageClient() {
   // invalid and blocks saving.
   const parsedBodyweight = parseBodyweightInput(bodyweight);
   const isBodyweightInvalid = parsedBodyweight === null;
+  // Mirror the server rule (users.updateProfile): the link is rendered
+  // as `https://${link}`, so it must be a bare host. Validate here so a
+  // bad value is flagged instead of failing silently on save.
+  const isLinkInvalid =
+    link !== "" && (/[\s/@\\]/.test(link) || link.includes("://"));
 
-  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isBodyweightInvalid) return;
+    if (isBodyweightInvalid || isLinkInvalid) return;
     const data = Object.fromEntries(new FormData(e.currentTarget));
     const link = data.link === "" ? undefined : data.link.toString();
     const bio = data.bio === "" ? undefined : data.bio.toString();
-    updateProfile({ link, bio, bodyweight: parsedBodyweight });
+    try {
+      await updateProfile({ link, bio, bodyweight: parsedBodyweight });
+    } catch {
+      toast.danger("Failed to save profile");
+    }
   };
 
   return (
@@ -88,7 +98,7 @@ export default function PageClient() {
                 onChange={(e) => setBio(e.target.value)}
               />
             </TextField>
-            <TextField isDisabled={!user}>
+            <TextField isDisabled={!user} isInvalid={isLinkInvalid}>
               <Label>Link</Label>
               <InputGroup variant="secondary">
                 <InputGroup.Prefix>
@@ -102,6 +112,12 @@ export default function PageClient() {
                   onChange={(e) => setLink(e.target.value)}
                 />
               </InputGroup>
+              {isLinkInvalid && (
+                <FieldError>
+                  Enter a bare host like example.com, without a scheme, path, or
+                  @
+                </FieldError>
+              )}
             </TextField>
             <TextField isDisabled={!user} isInvalid={isBodyweightInvalid}>
               <Label>Bodyweight (hidden)</Label>
@@ -130,6 +146,7 @@ export default function PageClient() {
             <Button
               isDisabled={
                 isBodyweightInvalid ||
+                isLinkInvalid ||
                 ((user?.link ?? "") === link &&
                   (user?.bio ?? "") === bio &&
                   (user?.bodyweight ?? "").toString() === bodyweight)

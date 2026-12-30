@@ -25,7 +25,7 @@ export default function WorkoutUser() {
       className="flex flex-1 items-center justify-start gap-3"
     >
       <Avatar>
-        {user.imageURL && <Avatar.Image src={user.imageURL} />}
+        {user.imageURL && <Avatar.Image src={user.imageURL} alt={user.name} />}
         <Avatar.Fallback>{initials(user.name)}</Avatar.Fallback>
       </Avatar>
       <div className="flex flex-col">

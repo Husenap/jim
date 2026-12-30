@@ -94,6 +94,9 @@ export const create = mutation({
     if (startTime > Date.now()) {
       throw new Error("startTime must not be in the future");
     }
+    if (endTime > Date.now()) {
+      throw new Error("endTime must not be in the future");
+    }
     const user = await getCurrentUser(ctx);
     const activeWorkout = await ctx
       .table("activeWorkouts")
@@ -125,7 +128,7 @@ export const create = mutation({
 
     const newWorkout = await ctx.table("workouts").insert({
       title: title.trim(),
-      description,
+      description: description === undefined ? undefined : description.trim(),
       exercises: cleanExercises,
       userId: activeWorkout.userId,
       bodyweight: activeWorkout.bodyweight,

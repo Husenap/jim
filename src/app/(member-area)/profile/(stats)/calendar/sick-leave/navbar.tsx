@@ -39,7 +39,7 @@ export default function Navbar() {
         <div className="flex justify-end">
           <Button
             variant="secondary"
-            className="secondary-button text-foreground"
+            className="secondary-button"
             onPress={disclosure.open}
           >
             <ClipboardPlus />
@@ -104,7 +104,7 @@ export default function Navbar() {
                     </div>
                     <Button
                       variant="secondary"
-                      className="secondary-button text-foreground w-full"
+                      className="secondary-button w-full"
                       isDisabled={!value}
                       onPress={async () => {
                         if (!value) return;

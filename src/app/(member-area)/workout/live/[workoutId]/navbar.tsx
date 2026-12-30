@@ -248,8 +248,12 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
   const isDurationInvalid = finalEndTime <= finalStartTime;
   const isStartTimeInvalid =
     finalStartTime < EARLIEST_START_TIME || finalStartTime > now;
+  const isEndTimeInvalid = finalEndTime > now;
   const isSaveDisabled =
-    isTitleInvalid || isDurationInvalid || isStartTimeInvalid;
+    isTitleInvalid ||
+    isDurationInvalid ||
+    isStartTimeInvalid ||
+    isEndTimeInvalid;
 
   const [isSaving, setIsSaving] = useState(false);
   const onSave = useCallback(async () => {
@@ -401,6 +405,11 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
         {isDurationInvalid && (
           <p className="text-danger text-sm">
             Duration must be greater than zero
+          </p>
+        )}
+        {isEndTimeInvalid && (
+          <p aria-live="polite" role="status" className="text-danger text-sm">
+            End date must not be in the future
           </p>
         )}
         <Button

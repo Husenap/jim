@@ -97,6 +97,7 @@ function FollowerDrawer({
         <div
           role="button"
           aria-label={`${title}: ${numFollowers}. View ${title.toLowerCase()} list.`}
+          className="focus-visible:outline-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           <TypographyH4>{title}</TypographyH4>
           <span>{numFollowers}</span>

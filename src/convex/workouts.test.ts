@@ -271,6 +271,15 @@ test("workouts.create rejects startTimes before 2020-01-01 and in the future", a
       endTime: Date.now() + 120_000,
     }),
   ).rejects.toThrow(/future/);
+  // A valid startTime with a future endTime is rejected too.
+  await expect(
+    alice.mutation(api.workouts.create, {
+      activeWorkoutId,
+      title: "Workout",
+      startTime: Date.now() - 60_000,
+      endTime: Date.now() + 60_000,
+    }),
+  ).rejects.toThrow(/endTime.*future/);
   // The 2020-01-01 floor is inclusive: finish the workout above with
   // the boundary startTime.
   await alice.mutation(api.activeWorkouts.updateSet, {

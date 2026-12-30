@@ -139,7 +139,7 @@ export default function PageClient() {
               <Modal.Body className="p-4">
                 <div className="flex flex-row items-center justify-center gap-4">
                   <Spinner />
-                  Starting workout...
+                  Starting workout…
                 </div>
               </Modal.Body>
             </Modal.Dialog>

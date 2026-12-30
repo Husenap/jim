@@ -39,6 +39,20 @@ async function assertUsableExercises(
   }
 }
 
+// Pure parameter check: superset groups are integer indices; the
+// ring palette wraps integers modulo 5 (so negatives alias to other
+// groups) and a fractional index misses the lookup entirely.
+function assertValidSupersets(exercisesData: { superset?: number }[]) {
+  for (const { superset } of exercisesData) {
+    if (
+      superset !== undefined &&
+      (!Number.isInteger(superset) || superset < 0)
+    ) {
+      throw new Error("superset must be a non-negative integer");
+    }
+  }
+}
+
 export const create = mutation({
   args: {
     name: v.string(),
@@ -57,6 +71,7 @@ export const create = mutation({
         `exercisesData length (${exercisesData.length}) must match exercises length (${exercises.length})`,
       );
     }
+    assertValidSupersets(exercisesData);
     const user = await getCurrentUserOrThrow(ctx);
     await assertUsableExercises(ctx, user._id, exercises, exercisesData);
     return await ctx.table("routines").insert({
@@ -86,6 +101,7 @@ export const update = mutation({
         `exercisesData length (${exercisesData.length}) must match exercises length (${exercises.length})`,
       );
     }
+    assertValidSupersets(exercisesData);
     const user = await getCurrentUserOrThrow(ctx);
     const routine = await ctx.table("routines").getX(routineId);
     if (routine.ownerId !== user._id) {

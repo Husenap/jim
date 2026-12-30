@@ -1,9 +1,11 @@
 import { WorkoutDetailsType } from "@/convex/workouts";
 import { cn, Pressable } from "@heroui/react";
 
-export const colorWarmup = "text-[#eeaa00]";
-export const colorDrop = "text-[#36baff]";
-export const colorFailure = "text-[#e34b37]";
+// Light-theme variants are darkened to ≥4.5:1 on light backgrounds; the
+// `dark:` variants keep the vivid originals (≥4.79:1 on dark surfaces).
+export const colorWarmup = "text-[#8a5a00] dark:text-[#eeaa00]";
+export const colorDrop = "text-[#0369a1] dark:text-[#36baff]";
+export const colorFailure = "text-[#b91c1c] dark:text-[#e34b37]";
 
 export default function WorkoutSetIndicator({
   index,
@@ -36,6 +38,8 @@ export default function WorkoutSetIndicator({
           [colorWarmup]: set.type === "warmup",
           [colorDrop]: set.type === "drop",
           [colorFailure]: set.type === "failure",
+          "focus-visible:outline-foreground focus-visible:outline-2 focus-visible:outline-offset-2":
+            onPress !== undefined,
         })}
       >
         {set.type === "normal"

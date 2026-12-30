@@ -67,6 +67,36 @@ test("routines.create/update trim and reject empty / whitespace-only names", asy
   }
 });
 
+test("routines.create/update reject non-integer or negative superset values", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+  const bench = await seedExercise(t, { name: "Bench Press" });
+
+  const routineId = await alice.mutation(api.routines.create, {
+    name: "Push Day",
+    exercises: [bench],
+    exercisesData: [{ superset: 0 }],
+  });
+  for (const superset of [-1, 1.5]) {
+    await expect(
+      alice.mutation(api.routines.create, {
+        name: "Bad",
+        exercises: [bench],
+        exercisesData: [{ superset }],
+      }),
+    ).rejects.toThrow(/superset/);
+    await expect(
+      alice.mutation(api.routines.update, {
+        routineId,
+        name: "Bad",
+        exercises: [bench],
+        exercisesData: [{ superset }],
+      }),
+    ).rejects.toThrow(/superset/);
+  }
+});
+
 test("routines.update renames the routine for its owner and throws for others", async () => {
   const t = convexTest(schema, modules);
   const userId = await seedUser(t, { externalId: "clerk-alice" });

@@ -15,7 +15,7 @@ const subscription = {
   expirationTime: null,
   keys: {
     p256dh:
-      "BBnYhD2X2mI4oP7qR8sT1uV3wX5yZ7aB9cD1eF3gH5iJ7kL9mN1oP3qR5sT7uV9wX1yZ3aB5cD7eF9gH",
+      "BBnYhD2X2mI4oP7qR8sT1uV3wX5yZ7aB9cD1eF3gH5iJ7kL9mN1oP3qR5sT7uV9wX1yZ3aB5cD7eF9gHABCDEFG",
     auth: "aBcDeFgHiJkLmNoPqRsTuV",
   },
 };
@@ -71,7 +71,7 @@ test("pushNotifications.unsubscribe removes a matching subscription", async () =
     expirationTime: null,
     keys: {
       p256dh:
-        "CCcDeFgHiJkLmNoPqRsTuVwXyZ1aB3cD5eF7gH9iJ1kL3mN5oP7qR9sT1uV3wX5yZ7aB9cD1eF3gH5i",
+        "CCcDeFgHiJkLmNoPqRsTuVwXyZ1aB3cD5eF7gH9iJ1kL3mN5oP7qR9sT1uV3wX5yZ7aB9cD1eF3gH5iABCDEFGH",
       auth: "wXyZaBcDeFgHiJkLmNoPqr",
     },
   };
@@ -230,6 +230,40 @@ test("pushNotifications subscribe/unsubscribe reject non-https endpoints and imp
       subscription: {
         ...subscription,
         keys: { ...subscription.keys, p256dh: "not base64url!!!" },
+      },
+    }),
+  ).rejects.toThrow(/endpoint and auth\/p256dh/);
+  // Over-length keys are rejected too (exact 22/87 lengths, not minima).
+  await expect(
+    alice.mutation(api.pushNotifications.subscribe, {
+      subscription: {
+        ...subscription,
+        keys: { ...subscription.keys, auth: `${subscription.keys.auth}A` },
+      },
+    }),
+  ).rejects.toThrow(/endpoint and auth\/p256dh/);
+  await expect(
+    alice.mutation(api.pushNotifications.subscribe, {
+      subscription: {
+        ...subscription,
+        keys: { ...subscription.keys, p256dh: `${subscription.keys.p256dh}A` },
+      },
+    }),
+  ).rejects.toThrow(/endpoint and auth\/p256dh/);
+  // Credentialed endpoint and a non-finite expirationTime are rejected.
+  await expect(
+    alice.mutation(api.pushNotifications.subscribe, {
+      subscription: {
+        ...subscription,
+        endpoint: "https://user:secret@push.example/1",
+      },
+    }),
+  ).rejects.toThrow(/endpoint and auth\/p256dh/);
+  await expect(
+    alice.mutation(api.pushNotifications.subscribe, {
+      subscription: {
+        ...subscription,
+        expirationTime: "tomorrow" as unknown as number,
       },
     }),
   ).rejects.toThrow(/endpoint and auth\/p256dh/);

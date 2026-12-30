@@ -336,7 +336,10 @@ function ExerciseSet({
                       ? `Copy previous set values for set ${item.index + 1}`
                       : undefined
                   }
-                  className="text-foreground/70 text-nowrap"
+                  className={cn("text-foreground/70 text-nowrap", {
+                    "focus-visible:outline-foreground focus-visible:outline-2 focus-visible:outline-offset-2":
+                      isMutable,
+                  })}
                 >
                   {setDetailString(previousSets[item.index])}
                 </div>

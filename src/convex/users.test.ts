@@ -240,7 +240,7 @@ test("users.upsertFromClerk patches an existing user and preserves pushSubscript
       endpoint: "https://push.example/1",
       keys: {
         p256dh:
-          "BBnYhD2X2mI4oP7qR8sT1uV3wX5yZ7aB9cD1eF3gH5iJ7kL9mN1oP3qR5sT7uV9wX1yZ3aB5cD7eF9gH",
+          "BBnYhD2X2mI4oP7qR8sT1uV3wX5yZ7aB9cD1eF3gH5iJ7kL9mN1oP3qR5sT7uV9wX1yZ3aB5cD7eF9gHABCDEFG",
         auth: "aBcDeFgHiJkLmNoPqRsTuV",
       },
     },

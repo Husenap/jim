@@ -100,7 +100,7 @@ export default function WorkoutPost() {
       <Card.Content className="flex flex-col gap-4">
         <Pressable onPress={() => push(`/post/${workout._id}`)}>
           <div
-            className="flex cursor-pointer flex-col gap-4"
+            className="focus-visible:outline-foreground flex cursor-pointer flex-col gap-4 focus-visible:outline-2 focus-visible:outline-offset-2"
             role="button"
             aria-label="View full workout details"
           >
