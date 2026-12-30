@@ -111,9 +111,9 @@ export default function PageClient() {
                   <TypographyH4 className="text-foreground text-xl font-semibold">
                     {r.name}
                   </TypographyH4>
-                  <TypographyH4>
+                  <p className="text-foreground/80 text-sm">
                     {r.exercises.map((e) => e.name).join(", ")}
-                  </TypographyH4>
+                  </p>
                 </div>
                 <RoutineMenu id={r._id} />
               </Card.Header>

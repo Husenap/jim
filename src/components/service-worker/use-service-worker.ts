@@ -87,10 +87,12 @@ export function useServiceWorker() {
     if (!subscription) return;
     try {
       await subscription.unsubscribe();
+    } catch {
+      // Best effort: the server removal below must still run, and a
+      // stale browser subscription is pruned on the next push 410.
     } finally {
       // Clear local state even if the browser unsubscribe threw, so
-      // the switch reflects reality; server removal below is
-      // idempotent on retry.
+      // the switch reflects reality.
       setSubscription(null);
     }
     await unsubscribeUser({

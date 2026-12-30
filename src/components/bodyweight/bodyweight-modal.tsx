@@ -53,6 +53,7 @@ export default function BodyweightModal({
                 allowDecimals
                 allowNegative
                 isInvalid={isInvalid}
+                isDisabled={isPending}
                 errorMessage={BODYWEIGHT_ERROR_MESSAGE}
                 label="Today's Bodyweight"
                 suffix={<span className="text-foreground/60 text-sm">kg</span>}

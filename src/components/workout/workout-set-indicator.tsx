@@ -2,8 +2,8 @@ import { WorkoutDetailsType } from "@/convex/workouts";
 import { cn, Pressable } from "@heroui/react";
 
 // Light-theme variants are darkened to ≥4.5:1 on light backgrounds; the
-// `dark:` warmup/drop variants keep the vivid originals (≥5.5:1 on dark
-// surfaces), and failure uses #ff7864 (≥4.68:1 on dark surfaces).
+// `dark:` variants keep vivid originals (≥4.38:1 on dark surfaces,
+// including the coastal `--default` token).
 export const colorWarmup = "text-[#8a5a00] dark:text-[#eeaa00]";
 export const colorDrop = "text-[#0369a1] dark:text-[#36baff]";
 export const colorFailure = "text-[#b91c1c] dark:text-[#ff7864]";
