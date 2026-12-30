@@ -71,7 +71,9 @@ function isPrivateIpLiteral(hostname: string): boolean {
   }
   if (!host.includes(":")) return false;
   const groups = parseIPv6Groups(host);
-  if (!groups) return false;
+  // Fail closed: a colon-bearing hostname that does not parse as IPv6 is
+  // malformed (legitimate hostnames never contain ":").
+  if (!groups) return true;
   // IPv4-mapped (::ffff:a:b) and IPv4-compatible (::a:b) forms embed an
   // IPv4 address in the last two groups; WHATWG canonicalizes dotted
   // forms (e.g. [::ffff:127.0.0.1]) to hex, so decode either way.
