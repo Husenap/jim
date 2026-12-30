@@ -248,6 +248,19 @@ test("workouts.create rejects empty titles and endTime before startTime", async 
   ).rejects.toThrow(/finite/);
 });
 
+test("workouts.create accepts startTime/endTime inside the clock-skew grace window", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+
+  await finishWorkout(t, "clerk-alice", {
+    exerciseId: bench,
+    startTime: Date.now() + 60_000,
+    endTime: Date.now() + 120_000,
+  });
+  expect(await collect(t, "workouts")).toHaveLength(1);
+});
+
 test("workouts.create rejects startTimes before 2020-01-01 and in the future", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });
@@ -263,12 +276,13 @@ test("workouts.create rejects startTimes before 2020-01-01 and in the future", a
       endTime: Date.UTC(2020, 0, 1),
     }),
   ).rejects.toThrow(/2020-01-01/);
+  // Beyond the 5-minute clock-skew grace window: rejected.
   await expect(
     alice.mutation(api.workouts.create, {
       activeWorkoutId,
       title: "Workout",
-      startTime: Date.now() + 60_000,
-      endTime: Date.now() + 120_000,
+      startTime: Date.now() + 10 * 60_000,
+      endTime: Date.now() + 20 * 60_000,
     }),
   ).rejects.toThrow(/future/);
   // A valid startTime with a future endTime is rejected too.
@@ -277,7 +291,7 @@ test("workouts.create rejects startTimes before 2020-01-01 and in the future", a
       activeWorkoutId,
       title: "Workout",
       startTime: Date.now() - 60_000,
-      endTime: Date.now() + 60_000,
+      endTime: Date.now() + 10 * 60_000,
     }),
   ).rejects.toThrow(/endTime.*future/);
   // The 2020-01-01 floor is inclusive: finish the workout above with

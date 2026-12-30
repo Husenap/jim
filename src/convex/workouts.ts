@@ -87,14 +87,18 @@ export const create = mutation({
     }
     // Mirror the finish-workout DatePicker bounds (minValue 2020-01-01,
     // maxValue now), enforced server-side so a direct Convex caller
-    // cannot store an out-of-range startTime.
+    // cannot store an out-of-range startTime. A 5-minute grace window
+    // tolerates client clock skew: the finish form computes its end
+    // from a mount-time client snapshot, and a client clock slightly
+    // ahead of the server would otherwise always fail on retry.
+    const graceWindowMs = 5 * 60_000;
     if (startTime < Date.UTC(2020, 0, 1)) {
       throw new Error("startTime must not be before 2020-01-01");
     }
-    if (startTime > Date.now()) {
+    if (startTime > Date.now() + graceWindowMs) {
       throw new Error("startTime must not be in the future");
     }
-    if (endTime > Date.now()) {
+    if (endTime > Date.now() + graceWindowMs) {
       throw new Error("endTime must not be in the future");
     }
     const user = await getCurrentUser(ctx);

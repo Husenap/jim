@@ -107,7 +107,8 @@ export default function PageClient() {
                 <InputGroup.Input
                   name="link"
                   placeholder="example.com"
-                  type="url"
+                  type="text"
+                  inputMode="url"
                   value={link}
                   onChange={(e) => setLink(e.target.value)}
                 />

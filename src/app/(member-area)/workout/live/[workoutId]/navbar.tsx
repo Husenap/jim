@@ -328,7 +328,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
         <TextareaWithMentions
           label="Description"
           name="description"
-          placeholder="How was your workout? Describe your workout here..."
+          placeholder="How was your workout? Describe your workout here…"
           value={description}
           onValueChange={setDescription}
           minRows={2}

@@ -18,7 +18,7 @@ export default function Navbar({
         </InputGroup.Prefix>
         <InputGroup.Input
           aria-label="Search users"
-          placeholder="Type to search..."
+          placeholder="Type to search…"
           type="search"
           onChange={(e) => onSearch(e.currentTarget.value)}
         />

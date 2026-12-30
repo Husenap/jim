@@ -3,7 +3,13 @@
 import BackButton from "@/components/back-button";
 import { useCalendarContext } from "@/components/calendar/calendar-context";
 import { api } from "@/convex/_generated/api";
-import { Button, Modal, RangeCalendar, useOverlayState } from "@heroui/react";
+import {
+  Button,
+  Modal,
+  RangeCalendar,
+  toast,
+  useOverlayState,
+} from "@heroui/react";
 import { fromAbsolute } from "@internationalized/date";
 import type { DateValue } from "@react-types/datepicker";
 import { useMutation } from "convex/react";
@@ -108,20 +114,24 @@ export default function Navbar() {
                       isDisabled={!value}
                       onPress={async () => {
                         if (!value) return;
-                        await create({
-                          startTime: DateTime.utc(
-                            value.start.year,
-                            value.start.month,
-                            value.start.day,
-                          ).toMillis(),
-                          endTime: DateTime.utc(
-                            value.end.year,
-                            value.end.month,
-                            value.end.day,
-                          ).toMillis(),
-                        });
-                        disclosure.close();
-                        setValue(null);
+                        try {
+                          await create({
+                            startTime: DateTime.utc(
+                              value.start.year,
+                              value.start.month,
+                              value.start.day,
+                            ).toMillis(),
+                            endTime: DateTime.utc(
+                              value.end.year,
+                              value.end.month,
+                              value.end.day,
+                            ).toMillis(),
+                          });
+                          disclosure.close();
+                          setValue(null);
+                        } catch {
+                          toast.danger("Failed to register sick leave");
+                        }
                       }}
                     >
                       Register sick leave

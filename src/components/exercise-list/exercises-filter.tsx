@@ -36,7 +36,7 @@ export default function ExercisesFilter() {
         </InputGroup.Prefix>
         <InputGroup.Input
           aria-label="Search exercises"
-          placeholder="Type to search..."
+          placeholder="Type to search…"
           type="search"
           autoComplete="off"
           onChange={(e) => setSearch(e.currentTarget.value)}

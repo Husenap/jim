@@ -37,7 +37,7 @@ export default function NotificationSwitch() {
             <Switch.Thumb />
           </Switch.Control>
           {subscription !== null ? "Disable" : "Enable"} Notifications
-          {isPending && <>...</>}
+          {isPending && <>…</>}
         </Switch.Content>
       </Switch>
     </>
