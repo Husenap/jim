@@ -20,10 +20,14 @@ test("signed-out: welcome page, 404 and protected-route redirects", async ({
     await page.goto("/");
 
     await expect(
-      page.getByRole("heading", { name: "Welcome to Jim!" }),
+      page.getByRole("heading", {
+        name: "Log every set. Share every session.",
+      }),
     ).toBeVisible();
     await expect(
-      page.getByText("The best and fastest way to track your gym progress!"),
+      page.getByText(
+        "Build routines, record reps and weights as you train, and let the people who follow you see your workout while it happens.",
+      ),
     ).toBeVisible();
     // Two Sign In buttons exist (header + hero) — scope to the nav.
     await expect(

@@ -73,7 +73,9 @@ test("signed-in flow: home, profile, routing and clean console", async ({
       page.getByRole("button", { name: /Feed selection/ }),
     ).toBeVisible({ timeout: 20_000 });
     await expect(
-      page.getByRole("heading", { name: "Welcome to Jim!" }),
+      page.getByRole("heading", {
+        name: "Log every set. Share every session.",
+      }),
     ).toHaveCount(0);
   });
 

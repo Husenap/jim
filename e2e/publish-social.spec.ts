@@ -93,7 +93,7 @@ test("publish a workout, then post-detail and finish/social flows", async ({
     });
 
     await test.step("comment drawer posts a comment", async () => {
-      await spectator.page.getByRole("link", { name: "0 comments" }).click();
+      await spectator.page.getByRole("button", { name: "0 comments" }).click();
       const textarea = spectator.page.getByPlaceholder("Write a comment…");
       await expect(textarea).toBeVisible({ timeout: 10_000 });
       await textarea.fill(postComment);

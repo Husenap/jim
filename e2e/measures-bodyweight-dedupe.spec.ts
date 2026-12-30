@@ -103,8 +103,11 @@ test("bodyweight chart collapses consecutive duplicate points", async ({
 
   // Nivo renders one <circle> per plotted point; poll until the
   // deduped count settles rather than asserting after a fixed wait.
+  // Scope to the chart SVG (role="img"): a bare "svg circle" also
+  // matches the head circle of the navbar's PersonStanding icon,
+  // rendered twice by PageContainer's duplicate navbars.
   await expect
-    .poll(async () => page.locator("svg circle").count(), {
+    .poll(async () => page.locator('svg[role="img"] circle').count(), {
       timeout: 20_000,
     })
     .toBe(4);
