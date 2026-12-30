@@ -1,12 +1,12 @@
 import { WorkoutDetailsType } from "@/convex/workouts";
 import { cn, Pressable } from "@heroui/react";
 
-// Light-theme variants are darkened to ≥4.5:1 on light backgrounds; the
-// `dark:` variants keep vivid originals (≥4.38:1 on dark surfaces,
-// including the coastal `--default` token).
-export const colorWarmup = "text-[#8a5a00] dark:text-[#eeaa00]";
-export const colorDrop = "text-[#0369a1] dark:text-[#36baff]";
-export const colorFailure = "text-[#b91c1c] dark:text-[#ff7864]";
+// Light-theme variants are darkened to ≥4.5:1 on light backgrounds. The
+// `dark:` variants are lightened to ≥3.5:1 on the darkest done-row
+// completion bands (55% `--completion` over dark `--surface`).
+export const colorWarmup = "text-[#8a5a00] dark:text-[#ffd166]";
+export const colorDrop = "text-[#0369a1] dark:text-[#bae6fd]";
+export const colorFailure = "text-[#b91c1c] dark:text-[#ffd0c5]";
 
 export default function WorkoutSetIndicator({
   index,

@@ -53,10 +53,13 @@ export default function Navbar() {
             Log
           </Button>
           <Modal state={disclosure}>
-            <Modal.Backdrop>
+            <Modal.Backdrop isDismissable={!isSubmitting}>
               <Modal.Container placement="center">
                 <Modal.Dialog>
-                  <Modal.CloseTrigger aria-label="Close dialog">
+                  <Modal.CloseTrigger
+                    aria-label="Close dialog"
+                    isDisabled={isSubmitting}
+                  >
                     {/* size prop is dead: CloseButton CSS forces svg to
                         size-4 (16px), matching the v2 bare X. */}
                     <X />

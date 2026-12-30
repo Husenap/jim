@@ -217,10 +217,18 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
 
   const [timeDuration, setTimeDuration] = useState<Time | null>(null);
 
-  // Snapshot of "now" captured on mount. The memos below were already
-  // cached by their dependencies, so Date.now() inside them only ran when
-  // those dependencies changed; using this snapshot preserves that.
-  const [now] = useState(() => Date.now());
+  // Ticks every second so the memos below and the Save guards track
+  // real time while the drawer stays open instead of freezing on a
+  // mount-time snapshot (which hard-blocked valid edits after waiting).
+  // State is set only from the interval callback, never synchronously
+  // in an effect.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => {
+      clearInterval(interval);
+    };
+  }, []);
 
   const createWorkout = useMutation(api.workouts.create);
 
