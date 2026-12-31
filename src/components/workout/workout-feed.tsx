@@ -25,8 +25,10 @@ export default function WorkoutFeed({
 
   return (
     <>
+      {/* Callers wrap the feed in -mx-2 so post cards bleed to the
+          edges; keep the empty-state text inside the gutter. */}
       {results.length === 0 && status === "Exhausted" && (
-        <p className="text-foreground/60 text-sm">
+        <p className="text-foreground/60 px-2 text-sm">
           No workouts yet. Follow someone to see their finished workouts here.
         </p>
       )}
