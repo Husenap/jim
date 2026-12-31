@@ -40,7 +40,7 @@ export default function PageClient() {
                   className="flex flex-col items-center gap-1"
                 >
                   <Badge.Anchor>
-                    <div className="inline-block rounded-full bg-linear-to-tr from-orange-400 via-pink-500 to-blue-500 p-[3px]">
+                    <div className="from-accent to-secondary inline-block rounded-full bg-linear-to-tr p-[3px]">
                       <div className="bg-background rounded-full p-[3px]">
                         <Avatar
                           className="h-[72px] w-[72px]"
@@ -59,7 +59,7 @@ export default function PageClient() {
                     </div>
                     <Badge
                       size="sm"
-                      className="bg-linear-to-tr from-orange-700 via-pink-600 to-blue-600 text-white"
+                      className="from-accent to-secondary text-accent-foreground bg-linear-to-tr"
                     >
                       <Badge.Label>live</Badge.Label>
                     </Badge>
