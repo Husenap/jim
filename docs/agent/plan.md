@@ -9,12 +9,14 @@ branching/PR rules, verification order, and Forgejo procedure live in the root
 ## Status snapshot (Dec 2026)
 
 - **45 open Forgejo issues** (after closing Phase 5 umbrella #263 on the
-  #231 promotion): 17 in Phase 6 (P1 frontend fixes), 27 in Phase 7
-  (P2/P3 features + U6 minor-pin sweep, including the 11 old feature
-  requests: #5, #9, #25, #28, #35, #65, #71, #73, #83, #91, #93), plus
-  #157 (post-promotion bug, unmilestoned). Cross-linked both ways where
-  related-but-distinct; see the issues themselves for the link notes.
-- **Test suite**: 307 tests (25 files, via `convex-test` + Vitest;
+  #231 promotion): 15 in Phase 6 (P1 frontend fixes — the code landed on
+  `dev` via PR #271, but the issues remain open pending promotion via PR
+  #273 — #108 and #115 are the two already closed), 29 in Phase 7 (P2/P3 features + U6 minor-pin sweep, including
+  the 11 old feature requests: #5, #9, #25, #28, #35, #65, #71, #73, #83,
+  #91, #93), plus #157 (post-promotion bug, unmilestoned). Cross-linked
+  both ways where related-but-distinct; see the issues themselves for
+  the link notes.
+- **Test suite**: 328 tests (27 files, via `convex-test` + Vitest;
   `pnpm verify` includes `vitest run`).
 - **Current installed versions** (registry "latest" re-verified 2026-12-26 —
   Phase 3 targets landed; re-verify at implementation time, versions move):
@@ -53,7 +55,7 @@ and the full gate (tests, `pnpm verify`, `convex dev --once` with a reviewed
 | **3** | **U4 then U5: Frontend platform**                    | ✅ Done (Dec 2026; umbrella #189, U4 #190, U5a Clerk #191, U5b Sentry #192; follow-up #193 for the `createRouteMatcher` → per-resource `auth.protect()` migration). Three upgrade commits, one per stage, full gate after each. Clerk Core 3 dropped `@clerk/clerk-react` for `@clerk/react` + `@clerk/ui/themes` (`baseTheme` → `theme`); Sentry 11 added the v10-baseline `dataCollection` to all three configs, then Sentry was removed entirely in PR #199 (no Sentry references remain in code or config). PR #194. |
 | **4** | **P0 backend fixes** (on the new stack)              | ✅ Done (Dec 2026). #109, #110, #106, #112, #114, #119, #120, #121, #122 — all nine closed.                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | **5** | **U3: HeroUI v2 → v3**                               | ✅ Done (Dec 2026, PR #229; `feature/heroui-v3` → `dev`). `@heroui/react` ^3.2.9 + `@heroui/styles`, `framer-motion` removed, compound components throughout, `useOverlayState`/`toast()`/`Separator`, local `createContext`. Promoted to `main` 2026-12-31 via PR #231 (fast-forward-only, human merge, head `0b45e50`); umbrella #263 closed.                                                                                                                                                                          |
-| **6** | **P1 frontend fixes** (on HeroUI v3)                 | #113, #128, #130, #131, #132, #133–#136, #138, #148, #149, plus #108/#115/#123/#124/#125.                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **6** | **P1 frontend fixes** (on HeroUI v3)                 | ✅ Done on `dev` (Dec 2026, PR #271; promotion to `main` via PR #273 pending human merge). #113, #128, #130, #131, #132, #133–#136, #138, #148, #149, plus #108/#115/#123/#124/#125.                                                                                                                                                                                                                                                                                                                                     |
 | **7** | **P2/P3 features + U6 minor-pin sweep**              | #5, #9, #35, #65, #71, #91, #93, #73, #25, #28, #83, rest of P2. U6 last: `postcss`, Tailwind, TypeScript/tsgo, ESLint 10 probe. (The `*-in-the-middle` pins were removed as orphaned direct dependencies — no dependents in the lockfile after Sentry's removal.)                                                                                                                                                                                                                                                       |
 
 ## #106 decision: bounds-first

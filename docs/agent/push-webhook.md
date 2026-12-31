@@ -21,7 +21,12 @@ itself.
   the VAPID env keys up front and throws before any delivery attempt.
   `pushNotifications.subscribe` dedups on endpoint + keys (ignoring
   `expirationTime`) before appending, then caps the list at 10 by dropping
-  the oldest. The schema field and `removeInvalidSubscription` stay
+  the oldest. Before scheduling, the helper filters the list through
+  `isWellFormedSubscription` (`notifications.ts`), which mirrors the
+  action validator's exact key sets (extra properties count as malformed,
+  since Convex `v.object` rejects them) and drops-and-logs bad entries —
+  a single legacy malformed stored entry must not fail `runAfter`
+  validation for the whole batch and strand the 410/404 cleanup. The schema field and `removeInvalidSubscription` stay
   `v.any() as Validator<PushSubscription>` deliberately (legacy malformed
   stored entries must remain patchable/removable); `subscribe`/`unsubscribe`
   and the action use the real `PushSubscriptionValidator` (with an extended
