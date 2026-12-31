@@ -37,7 +37,7 @@ export default function Month() {
     if (endRef.current) {
       endRef.current.scrollIntoView({ behavior: "instant" });
     }
-  }, [daysWorkedOut]);
+  }, [calendarData, daysWorkedOut, sickData]);
 
   return (
     <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -39,8 +39,11 @@ On-demand reference. Read before editing stats/calendar/measures pages,
   render-prop `(theme, nivoTheme, colors) => …`; `ChartWrapper` itself is a bare
   fragment, so sizing is per-caller (`aspect-square`, `aspect-[6/1]`, or
   `h-64 w-full`).
-  `year`/`multi-year` spread `{...theme.timeRange}` _last_, overriding explicit props;
-  `measures`/`statistics` discard `theme` and never spread it. Statistics uses
-  top-level static imports for the 20 muscle PNGs plus `muscles_background.png`;
-  `lower back` is double-counted (both `core` and `back` groups), and the
-  distribution denominator goes `NaN` on an empty result.
+  `year`/`multi-year` spread `{...theme.timeRange}` _first_ (only
+  `dayBorderColor`/`emptyColor`, keys no explicit prop uses), before
+  `theme={nivoTheme}` and the explicit props; `measures`/`statistics`
+  discard `theme` and never spread it. Statistics uses top-level static
+  imports for the 20 muscle PNGs plus `muscles_background.png`; `core`
+  counts only `abdominals` (`lower back` is in `back` only), and the
+  distribution denominator is guarded (`Math.max(1, Math.min(maxSets ?? 0, 10))`)
+  so an empty result yields ratios of 0, not `NaN`.

@@ -52,7 +52,7 @@ export default function Year() {
     if (endRef.current) {
       endRef.current.scrollIntoView({ behavior: "instant" });
     }
-  }, [calendarData]);
+  }, [calendarData, daysWorkedOut, sickData]);
 
   return (
     <>

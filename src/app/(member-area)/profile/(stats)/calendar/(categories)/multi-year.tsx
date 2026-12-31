@@ -31,7 +31,7 @@ export default function MultiYear() {
     if (endRef.current) {
       endRef.current.scrollIntoView({ behavior: "instant" });
     }
-  }, [calendarData]);
+  }, [calendarData, sickData, daysWorkedOut]);
 
   return (
     <>
