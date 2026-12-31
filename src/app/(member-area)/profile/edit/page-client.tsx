@@ -93,7 +93,7 @@ export default function PageClient() {
                 variant="secondary"
                 rows={3}
                 name="bio"
-                placeholder="Describe yourself"
+                placeholder="Describe yourself…"
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
               />
@@ -130,7 +130,7 @@ export default function PageClient() {
                     "-" and flags it. */}
                 <InputGroup.Input
                   name="bodyweight"
-                  placeholder="Your bodyweight"
+                  placeholder="Your bodyweight…"
                   type="text"
                   inputMode="decimal"
                   value={bodyweight}

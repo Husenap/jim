@@ -12,7 +12,7 @@ export default function RoutineTitle() {
       onChange={setTitle}
       isInvalid={"title" in errors}
     >
-      <Input variant="secondary" placeholder="Routine title" />
+      <Input variant="secondary" placeholder="Routine title…" />
       {"title" in errors && <FieldError>{errors["title"]}</FieldError>}
     </TextField>
   );

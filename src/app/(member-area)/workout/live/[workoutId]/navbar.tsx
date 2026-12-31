@@ -332,7 +332,7 @@ function WorkoutForm({ onClose }: { onClose: () => void }) {
           <Label>Title</Label>
           <Input
             variant="secondary"
-            placeholder="Workout Title"
+            placeholder="Workout Title…"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
           />

@@ -133,34 +133,28 @@ export default function TextareaWithMentions({
               role="option"
               id={`mention-option-${user._id}`}
               aria-selected={activeIndex === index}
+              // Non-focusable option: keyboard selection goes through
+              // aria-activedescendant + Enter in the textarea (focus
+              // never leaves it, so blurring hides the listbox safely).
+              // Mouse selection uses onMouseDown to beat the blur.
+              className={`hover:bg-default/40 flex w-full cursor-pointer flex-row items-center gap-2 rounded-md p-2 text-left ${activeIndex === index ? "bg-default/40" : ""}`}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                selectUser(user.username);
+              }}
             >
-              {/* Non-focusable option: keyboard selection goes through
-                  aria-activedescendant + Enter in the textarea (focus
-                  never leaves it, so blurring hides the listbox safely).
-                  Mouse selection uses onMouseDown to beat the blur; the
-                  trailing onClick is a no-op second call once the @query
-                  has been replaced. */}
-              <div
-                className={`hover:bg-default/40 flex w-full cursor-pointer flex-row items-center gap-2 rounded-md p-2 text-left ${activeIndex === index ? "bg-default/40" : ""}`}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  selectUser(user.username);
-                }}
-                onClick={() => selectUser(user.username)}
-              >
-                <Avatar size="sm">
-                  {user.imageURL && (
-                    <Avatar.Image src={user.imageURL} alt={user.name} />
-                  )}
-                  <Avatar.Fallback>{nameInitials(user.name)}</Avatar.Fallback>
-                </Avatar>
-                <span className="flex flex-col items-start">
-                  <span className="font-semibold">{user.name}</span>
-                  <span className="text-foreground/60 text-sm">
-                    @{user.username}
-                  </span>
+              <Avatar size="sm">
+                {user.imageURL && (
+                  <Avatar.Image src={user.imageURL} alt={user.name} />
+                )}
+                <Avatar.Fallback>{nameInitials(user.name)}</Avatar.Fallback>
+              </Avatar>
+              <span className="flex flex-col items-start">
+                <span className="font-semibold">{user.name}</span>
+                <span className="text-foreground/60 text-sm">
+                  @{user.username}
                 </span>
-              </div>
+              </span>
             </li>
           ))}
         </ul>
