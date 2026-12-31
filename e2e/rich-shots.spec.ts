@@ -232,13 +232,6 @@ test("rich screenshot set", async ({ browser }) => {
         ).toBeVisible({ timeout: 30_000 });
         break;
       } catch {
-        console.log(
-          `search attempt ${attempt} body:`,
-          await page
-            .locator("body")
-            .innerText()
-            .catch(() => "<unreadable>"),
-        );
         if (attempt === 2) throw new Error("search results never appeared");
       }
     }
