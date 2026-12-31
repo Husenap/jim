@@ -1195,11 +1195,25 @@
   /*
    * The create-exercise sliders were `color="secondary"` in v2; v3
    * Sliders have no color prop and always paint the accent (blue).
-   * Repaint fill and thumb purple on `.secondary-slider`.
+   * Repaint fill and thumb purple on `.secondary-slider`. The track
+   * also paints its 0.75rem thumb-clearance borders accent
+   * (`border-s-accent` once the value exceeds the minimum,
+   * `border-e-accent` at the maximum), so repaint those too —
+   * otherwise a blue sliver shows at the far left of every slider.
    */
   .secondary-slider .slider__fill,
   .secondary-slider .slider__thumb {
     background-color: var(--secondary);
+  }
+
+  .secondary-slider.slider[data-orientation="horizontal"]
+    .slider__track[data-fill-start="true"] {
+    border-inline-start-color: var(--secondary);
+  }
+
+  .secondary-slider.slider[data-orientation="horizontal"]
+    .slider__track[data-fill-end="true"] {
+    border-inline-end-color: var(--secondary);
   }
 
   /*

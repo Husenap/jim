@@ -54,7 +54,7 @@ export default function ExercisesFilter() {
           onChange={(keys) => setEquipment(normalizeSelection<Equipment>(keys))}
         >
           <Select.Trigger>
-            <Select.Value className="whitespace-nowrap" />
+            <Select.Value className="min-w-0 truncate" />
             <Select.ClearButton />
             <Select.Indicator />
           </Select.Trigger>
@@ -81,7 +81,7 @@ export default function ExercisesFilter() {
           }
         >
           <Select.Trigger>
-            <Select.Value className="whitespace-nowrap" />
+            <Select.Value className="min-w-0 truncate" />
             <Select.ClearButton />
             <Select.Indicator />
           </Select.Trigger>
