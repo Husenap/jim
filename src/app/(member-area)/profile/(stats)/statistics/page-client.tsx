@@ -212,7 +212,7 @@ export default function PageClient() {
                       className="absolute inset-0"
                       alt="Human body"
                       src={BodyImage}
-                      loading="eager"
+                      loading="lazy"
                     />
                     {_(muscles).map((muscleImage, muscle) => (
                       <Image

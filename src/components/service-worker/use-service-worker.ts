@@ -90,14 +90,14 @@ export function useServiceWorker() {
     } catch {
       // Best effort: the server removal below must still run, and a
       // stale browser subscription is pruned on the next push 410.
-    } finally {
-      // Clear local state even if the browser unsubscribe threw, so
-      // the switch reflects reality.
-      setSubscription(null);
     }
     await unsubscribeUser({
       subscription: subscription.toJSON() as PushSubscriptionType,
     });
+    // Only clear local state once the server has dropped the
+    // subscription; if the call above threw, the switch stays on and
+    // the caller toasts the failure.
+    setSubscription(null);
   }, [subscription, setSubscription, unsubscribeUser]);
 
   const context = useMemo(
