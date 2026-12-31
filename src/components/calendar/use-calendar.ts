@@ -1,6 +1,7 @@
 import { api } from "@/convex/_generated/api";
+import { expandSickLeaveDays } from "@/utils/dates";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
-import { DateTime, Interval } from "luxon";
+import { DateTime } from "luxon";
 import { useMemo } from "react";
 import _ from "underscore";
 
@@ -33,17 +34,7 @@ export function useCalendar() {
   const sickData = useMemo(
     () =>
       _.chain(sickLeaves)
-        .map((s) => ({
-          start: DateTime.fromMillis(s.startTime),
-          end: DateTime.fromMillis(s.endTime),
-        }))
-        .map((s) =>
-          Interval.fromDateTimes(s.start, s.end.plus({ days: 1 }))
-            .splitBy({
-              days: 1,
-            })
-            .map((s) => s.start!.startOf("day")),
-        )
+        .map((s) => expandSickLeaveDays(s.startTime, s.endTime))
         .flatten()
         .value(),
     [sickLeaves],

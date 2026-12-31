@@ -7,7 +7,7 @@ export function unique(prefix: string): string {
   return `${prefix} ${runId}`;
 }
 
-/** `PageContainer` mounts navbars twice (invisible placeholder + fixed); use `.last()`. */
+/** The bottom (last) fixed navbar; each navbar mounts once (#132). */
 export function fixedNavbar(page: Page): Locator {
   return page.locator("nav").last();
 }

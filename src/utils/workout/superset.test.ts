@@ -1,5 +1,46 @@
 import { describe, expect, test } from "vitest";
-import GetSupersetColor, { supersetRingClasses } from "./superset";
+import GetSupersetColor, {
+  cleanupSupersetAfterRemoval,
+  supersetRingClasses,
+} from "./superset";
+
+describe("cleanupSupersetAfterRemoval", () => {
+  test("clears a sole survivor's superset", () => {
+    expect(cleanupSupersetAfterRemoval([{ superset: 1 }])).toEqual([
+      { superset: undefined },
+    ]);
+  });
+
+  test("leaves groups with 2+ members untouched", () => {
+    const input = [
+      { superset: 0 },
+      { superset: 0 },
+      { superset: 1 },
+      { superset: 1 },
+    ];
+    expect(cleanupSupersetAfterRemoval(input)).toEqual(input);
+  });
+
+  test("clears every single-member group, preserving other fields", () => {
+    expect(
+      cleanupSupersetAfterRemoval([
+        { name: "a", superset: 2 },
+        { name: "b" },
+        { name: "c", superset: 3 },
+      ]),
+    ).toEqual([
+      { name: "a", superset: undefined },
+      { name: "b" },
+      { name: "c", superset: undefined },
+    ]);
+  });
+
+  test("does not mutate the input", () => {
+    const input = [{ superset: 1 }];
+    cleanupSupersetAfterRemoval(input);
+    expect(input).toEqual([{ superset: 1 }]);
+  });
+});
 
 describe("GetSupersetColor", () => {
   test("maps superset indices 0-4 to colours in order", () => {

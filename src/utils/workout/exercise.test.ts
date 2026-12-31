@@ -26,11 +26,9 @@ describe("setDetailString", () => {
     );
   });
 
-  test("treats a weight of 0 as no weight", () => {
-    // TODO: pinning current behaviour — the weight check is truthiness,
-    // so 0 falls through to the reps-only format.
+  test("formats an explicit weight of 0", () => {
     expect(
       setDetailString({ type: "normal", reps: 10, weight: 0, done: true }),
-    ).toBe("10");
+    ).toBe("0kg x 10");
   });
 });

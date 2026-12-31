@@ -365,21 +365,24 @@ function ExerciseSet({
               onValueChange={
                 isMutable
                   ? (v) => {
+                      // An emptied cell clears the stored value (`null`);
+                      // a non-finite parse (e.g. a lone ".") is skipped
+                      // outright — defence in depth, since updateSetData
+                      // already treats non-finite values as "no change".
+                      const parsed =
+                        v.trim() === ""
+                          ? null
+                          : columnKey === "reps"
+                            ? parseInt(v)
+                            : parseFloat(v);
+                      if (parsed !== null && !Number.isFinite(parsed)) {
+                        return;
+                      }
                       updateSet({
                         id: activeWorkout!._id,
                         exerciseIndex,
                         setIndex: item.index,
-                        setData: {
-                          // An emptied cell clears the stored value
-                          // (`null`); parsing it would yield `NaN`,
-                          // which updateSetData treats as "no change".
-                          [columnKey]:
-                            v.trim() === ""
-                              ? null
-                              : columnKey === "reps"
-                                ? parseInt(v)
-                                : parseFloat(v),
-                        },
+                        setData: { [columnKey]: parsed },
                       });
                     }
                   : undefined

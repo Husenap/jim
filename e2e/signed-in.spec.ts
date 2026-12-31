@@ -47,12 +47,12 @@ test("signed-in flow: home, profile, routing and clean console", async ({
     await expect(
       page.getByRole("link", { name: "Profile", exact: true }),
     ).toBeVisible();
-    // Only the fixed navbars are visible; the `invisible` placeholders
-    // reserve space but must not be interactive duplicates (smoke §2).
+    // Each navbar mounts once as a fixed bar, with a measured spacer
+    // in flow reserving its height (#132) — no invisible duplicates.
     await expect(page.locator("nav.fixed")).toHaveCount(2, {
       timeout: 10_000,
     });
-    await expect(page.locator("nav.invisible")).toHaveCount(2);
+    await expect(page.locator("nav")).toHaveCount(2);
     // Tapping each bottom tab navigates (`.last()` = fixed navbar).
     await page
       .getByRole("link", { name: "Workout", exact: true })

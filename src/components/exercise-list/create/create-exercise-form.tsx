@@ -25,7 +25,28 @@ import {
 import type { Key } from "@react-types/shared";
 import { useMutation } from "convex/react";
 import { Save } from "lucide-react";
-import { Dispatch, FormEvent, SetStateAction, useState } from "react";
+import {
+  Dispatch,
+  FormEvent,
+  SetStateAction,
+  useCallback,
+  useRef,
+  useState,
+} from "react";
+
+// Select onChange payloads are not typed reliably: normalize
+// `Key | Key[] | Set<Key> | null` (clear) into a Set.
+function normalizeSelection<T>(keys: Key | Key[] | Set<Key> | null): Set<T> {
+  return new Set(
+    (keys instanceof Set
+      ? Array.from(keys)
+      : keys == null
+        ? []
+        : Array.isArray(keys)
+          ? keys
+          : [keys]) as T[],
+  );
+}
 
 export default function CreateExerciseForm({
   onClose,
@@ -49,6 +70,12 @@ export default function CreateExerciseForm({
     Partial<Record<MuscleGroup, number>>
   >({});
   const [bodyweightFactor, setBodyweightFactor] = useState(1.0);
+  // Synchronous mirrors of the muscle-group selections, updated in the
+  // selection handler itself. The render-time state can be stale when
+  // changes batch before a re-render; the diff for default weights must
+  // be computed against these, not against a captured render value.
+  const primaryMuscleGroupRef = useRef(new Set([] as MuscleGroup[]));
+  const secondaryMuscleGroupsRef = useRef(new Set([] as MuscleGroup[]));
 
   const filteredSecondaryMuscleGroups = MuscleGroupValidator.members.filter(
     (mg) => !primaryMuscleGroup.has(mg.value),
@@ -104,44 +131,56 @@ export default function CreateExerciseForm({
   };
 
   const handleSelectionChange = <T,>(
-    values: Set<T>,
     setValues: Dispatch<SetStateAction<Set<T>>>,
-    defaultWeight?: number,
-    otherValues?: Set<T>,
-    setOtherValues?: Dispatch<SetStateAction<Set<T>>>,
   ) => {
-    // Select onChange payloads are not typed reliably: normalize
-    // `Key | Key[] | Set<Key> | null` (clear) into a Set.
     return (keys: Key | Key[] | Set<Key> | null) => {
-      const newSet = new Set(
-        (keys instanceof Set
-          ? Array.from(keys)
-          : keys == null
-            ? []
-            : Array.isArray(keys)
-              ? keys
-              : [keys]) as T[],
-      );
-
-      if (otherValues && setOtherValues) {
-        setOtherValues(otherValues.difference(newSet));
-      }
-
-      setValues(newSet);
-
-      if (defaultWeight) {
-        setMuscleGroupWeight({
-          ...muscleGroupWeight,
-          ...Object.fromEntries(
-            Array.from(newSet.difference(values)).map((m) => [
-              m,
-              defaultWeight,
-            ]),
-          ),
-        });
-      }
+      setValues(normalizeSelection<T>(keys));
     };
   };
+
+  // Muscle-group selections need a default weight for newly added groups.
+  // Diff against the ref mirror (updated synchronously in this handler),
+  // not render-time state, so batched successive changes compute `added`
+  // against the latest selection; weights/removals use functional
+  // updaters so they compose against the latest state as well.
+  const handlePrimaryMuscleGroupChange = useCallback(
+    (keys: Key | Key[] | Set<Key> | null) => {
+      const newSet = normalizeSelection<MuscleGroup>(keys);
+      const added = newSet.difference(primaryMuscleGroupRef.current);
+      primaryMuscleGroupRef.current = newSet;
+      secondaryMuscleGroupsRef.current =
+        secondaryMuscleGroupsRef.current.difference(newSet);
+      setPrimaryMuscleGroup(newSet);
+      setSecondaryMuscleGroups((prev) => prev.difference(newSet));
+      if (added.size > 0) {
+        setMuscleGroupWeight((prev) => ({
+          ...prev,
+          ...Object.fromEntries(
+            Array.from(added).map((m) => [m, 1.0] as const),
+          ),
+        }));
+      }
+    },
+    [],
+  );
+
+  const handleSecondaryMuscleGroupsChange = useCallback(
+    (keys: Key | Key[] | Set<Key> | null) => {
+      const newSet = normalizeSelection<MuscleGroup>(keys);
+      const added = newSet.difference(secondaryMuscleGroupsRef.current);
+      secondaryMuscleGroupsRef.current = newSet;
+      setSecondaryMuscleGroups(newSet);
+      if (added.size > 0) {
+        setMuscleGroupWeight((prev) => ({
+          ...prev,
+          ...Object.fromEntries(
+            Array.from(added).map((m) => [m, 0.5] as const),
+          ),
+        }));
+      }
+    },
+    [],
+  );
 
   return (
     <Form
@@ -179,7 +218,7 @@ export default function CreateExerciseForm({
         selectionMode="single"
         placeholder="Select"
         value={Array.from(equipment)[0] ?? null}
-        onChange={handleSelectionChange(equipment, setEquipment)}
+        onChange={handleSelectionChange(setEquipment)}
       >
         <Label className="text-foreground pointer-events-none absolute top-1.5 left-3 z-10 text-xs font-normal">
           Equipment
@@ -213,13 +252,7 @@ export default function CreateExerciseForm({
         selectionMode="single"
         placeholder="Select"
         value={Array.from(primaryMuscleGroup)[0] ?? null}
-        onChange={handleSelectionChange(
-          primaryMuscleGroup,
-          setPrimaryMuscleGroup,
-          1.0,
-          secondaryMuscleGroups,
-          setSecondaryMuscleGroups,
-        )}
+        onChange={handlePrimaryMuscleGroupChange}
       >
         <Label className="text-foreground pointer-events-none absolute top-1.5 left-3 z-10 text-xs font-normal">
           Primary Muscle Group
@@ -254,11 +287,7 @@ export default function CreateExerciseForm({
         value={[...secondaryMuscleGroups].filter(
           (group) => !primaryMuscleGroup.has(group),
         )}
-        onChange={handleSelectionChange(
-          secondaryMuscleGroups,
-          setSecondaryMuscleGroups,
-          0.5,
-        )}
+        onChange={handleSecondaryMuscleGroupsChange}
       >
         <Label className="text-foreground pointer-events-none absolute top-1.5 left-3 z-10 text-xs font-normal">
           Secondary Muscle Groups
@@ -292,7 +321,7 @@ export default function CreateExerciseForm({
         selectionMode="single"
         placeholder="Select"
         value={Array.from(exerciseType)[0] ?? null}
-        onChange={handleSelectionChange(exerciseType, setExerciseType)}
+        onChange={handleSelectionChange(setExerciseType)}
       >
         <Label className="text-foreground pointer-events-none absolute top-1.5 left-3 z-10 text-xs font-normal">
           Exercise Type
@@ -367,10 +396,10 @@ export default function CreateExerciseForm({
                   value={muscleGroupWeight[mg] ?? 0.5}
                   onChange={(weight) => {
                     if (typeof weight === "number") {
-                      setMuscleGroupWeight({
-                        ...muscleGroupWeight,
+                      setMuscleGroupWeight((prev) => ({
+                        ...prev,
                         [mg]: weight,
-                      });
+                      }));
                     }
                   }}
                 >

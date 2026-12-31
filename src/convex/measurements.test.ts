@@ -135,7 +135,28 @@ test("measurements.setsPerMuscle counts sets with no done filter in the query", 
   ]);
 });
 
-test("measurements.setsPerMuscle throws when an immutableExercises document is missing", async () => {
+test("measurements.dates returns the most recent workouts first", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+
+  // Insert the later workout first, so insertion order disagrees with
+  // startTime order.
+  await finishWorkout(t, "clerk-alice", {
+    exerciseId: bench,
+    startTime: BASE_TIME + 10_000,
+  });
+  await finishWorkout(t, "clerk-alice", {
+    exerciseId: bench,
+    startTime: BASE_TIME,
+  });
+
+  expect(
+    await asUser(t, "clerk-alice").query(api.measurements.dates, {}),
+  ).toEqual([BASE_TIME + 10_000, BASE_TIME]);
+});
+
+test("measurements.setsPerMuscle skips exercises whose immutableExercises document is missing", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });
   const bench = await seedExercise(t, { name: "Bench Press" });
@@ -151,11 +172,12 @@ test("measurements.setsPerMuscle throws when an immutableExercises document is m
     await ctx.db.delete("immutableExercises", immutableId);
   });
 
-  // TODO: pinning current behaviour — the getX on the missing immutable
-  // document fails the whole query.
-  await expect(
-    asUser(t, "clerk-alice").query(api.measurements.setsPerMuscle, {}),
-  ).rejects.toThrow();
+  const data = await asUser(t, "clerk-alice").query(
+    api.measurements.setsPerMuscle,
+    {},
+  );
+  expect(data).toHaveLength(1);
+  expect(data[0]?.exercises).toEqual([]);
 });
 
 test("measurements queries throw when unauthenticated", async () => {

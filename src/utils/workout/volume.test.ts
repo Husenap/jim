@@ -76,13 +76,26 @@ describe("calculateVolume", () => {
     expect(calculateVolume(exercises, 80)).toBe(600);
   });
 
-  test("bodyweight exercises contribute zero volume when bodyweight is unknown", () => {
+  test("unknown bodyweight: bodyweight reps and assisted sets contribute 0", () => {
     const exercises = [
       makeExercise("bodyweight reps", [makeSet({ reps: 10 })]),
+      makeExercise("assisted bodyweight", [makeSet({ reps: 10, weight: 20 })]),
     ];
-    // TODO: pinning current behaviour — bw defaults to 0 when bodyweight
-    // is undefined, zeroing every bodyweight-type set.
     expect(calculateVolume(exercises)).toBe(0);
+  });
+
+  test("unknown bodyweight: weighted bodyweight still counts the added weight", () => {
+    const exercises = [
+      makeExercise("weighted bodyweight", [makeSet({ reps: 10, weight: 20 })]),
+    ];
+    expect(calculateVolume(exercises)).toBe(200);
+  });
+
+  test("unknown bodyweight: weight & reps sets still count", () => {
+    const exercises = [
+      makeExercise("weight & reps", [makeSet({ reps: 8, weight: 60 })]),
+    ];
+    expect(calculateVolume(exercises)).toBe(480);
   });
 
   test("rounds the total to two decimals", () => {

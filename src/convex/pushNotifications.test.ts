@@ -195,11 +195,11 @@ test("pushNotifications subscribe/unsubscribe reject malformed subscriptions bef
   ).rejects.toThrow(/endpoint and auth\/p256dh/);
   await expect(
     t.mutation(api.pushNotifications.subscribe, {
-      // Deliberately malformed: the v.any() arg must be rejected by the
-      // handler's shape check, not by the type system.
+      // Deliberately malformed: the real PushSubscriptionValidator arg
+      // must reject it before the handler runs, not by the type system.
       subscription: null as unknown as typeof subscription,
     }),
-  ).rejects.toThrow(/endpoint and auth\/p256dh/);
+  ).rejects.toThrow(/Validator error|Cannot convert/);
 });
 
 test("pushNotifications subscribe/unsubscribe reject non-https endpoints and implausible keys", async () => {
@@ -266,7 +266,7 @@ test("pushNotifications subscribe/unsubscribe reject non-https endpoints and imp
         expirationTime: "tomorrow" as unknown as number,
       },
     }),
-  ).rejects.toThrow(/endpoint and auth\/p256dh/);
+  ).rejects.toThrow(/Validator error/);
   expect((await getDoc(t, "users", userId))?.pushSubscriptions).toEqual([]);
 });
 
@@ -276,4 +276,47 @@ test("pushNotifications.subscribe throws when unauthenticated", async () => {
   await expect(
     t.mutation(api.pushNotifications.subscribe, { subscription }),
   ).rejects.toThrow("Can't get current user");
+});
+
+function subFor(n: number) {
+  return { ...subscription, endpoint: `https://push.example/${n}` };
+}
+
+test("pushNotifications.subscribe caps subscriptions at 10, dropping the oldest", async () => {
+  const t = convexTest(schema, modules);
+  const userId = await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+  for (let n = 1; n <= 11; n++) {
+    await alice.mutation(api.pushNotifications.subscribe, {
+      subscription: subFor(n),
+    });
+  }
+  const stored = (await getDoc(t, "users", userId))?.pushSubscriptions ?? [];
+  expect(stored).toHaveLength(10);
+  expect(stored[0]?.endpoint).toBe("https://push.example/2");
+  expect(stored[9]?.endpoint).toBe("https://push.example/11");
+});
+
+test("pushNotifications.subscribe dedups first: re-subscribing never evicts an unrelated entry", async () => {
+  const t = convexTest(schema, modules);
+  const userId = await seedUser(t, { externalId: "clerk-alice" });
+  const alice = asUser(t, "clerk-alice");
+  for (let n = 1; n <= 10; n++) {
+    await alice.mutation(api.pushNotifications.subscribe, {
+      subscription: subFor(n),
+    });
+  }
+  // Re-subscribe an existing endpoint while at the cap: count stays 10
+  // and no unrelated entry is dropped.
+  await alice.mutation(api.pushNotifications.subscribe, {
+    subscription: subFor(1),
+  });
+  const stored = (await getDoc(t, "users", userId))?.pushSubscriptions ?? [];
+  expect(stored).toHaveLength(10);
+  expect(stored.map((s: { endpoint: string }) => s.endpoint)).toContain(
+    "https://push.example/1",
+  );
+  expect(stored.map((s: { endpoint: string }) => s.endpoint)).toContain(
+    "https://push.example/10",
+  );
 });

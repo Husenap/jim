@@ -16,12 +16,18 @@ export async function sendNotification(
 ) {
   if (subscriptions.length <= 0) return;
 
-  return await ctx.scheduler.runAfter(
-    delayMs ?? 0,
-    internal.actions.sendNotification,
-    {
-      subscriptions,
-      payload: JSON.stringify(payload),
-    },
-  );
+  // A scheduling failure must not roll back the originating mutation:
+  // log and swallow instead of propagating the runAfter error.
+  try {
+    await ctx.scheduler.runAfter(
+      delayMs ?? 0,
+      internal.actions.sendNotification,
+      {
+        subscriptions,
+        payload: JSON.stringify(payload),
+      },
+    );
+  } catch (e) {
+    console.error("Failed to schedule push notification", e);
+  }
 }

@@ -6,16 +6,18 @@ import { useEffect, useMemo, useRef } from "react";
 import _ from "underscore";
 
 export default function Month() {
-  const { calendarData, daysSick, daysWorkedOut } = useCalendarContext();
+  const { calendarData, daysSick, daysWorkedOut, sickData } =
+    useCalendarContext();
 
   const months = useMemo(() => {
-    if (calendarData.length === 0) return [];
+    const allDays = calendarData.concat(sickData);
+    if (allDays.length === 0) return [];
 
-    let firstMonth = _.chain(calendarData)
+    let firstMonth = _.chain(allDays)
       .map((date) => date.startOf("month"))
       .min()
       .value() as DateTime;
-    const lastMonth = _.chain(calendarData)
+    const lastMonth = _.chain(allDays)
       .map((date) => date.startOf("month"))
       .max()
       .value() as DateTime;
@@ -28,7 +30,7 @@ export default function Month() {
     }
 
     return res;
-  }, [calendarData]);
+  }, [calendarData, sickData]);
 
   const endRef = useRef<HTMLDivElement>(null);
   useEffect(() => {

@@ -12,6 +12,9 @@ export default function calculateVolume(
   if (!exercises) return volume;
 
   for (const { exercise, sets } of exercises) {
+    // Unknown bodyweight falls back to bw = 0: "bodyweight reps" and
+    // "assisted bodyweight" then contribute 0, while "weighted bodyweight"
+    // still counts the set's added weight (reps * w).
     const bw = (bodyweight ?? 0) * (exercise.bodyweightFactor ?? 1);
 
     for (const set of sets) {

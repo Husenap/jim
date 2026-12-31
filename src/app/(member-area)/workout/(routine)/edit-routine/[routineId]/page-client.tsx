@@ -9,7 +9,7 @@ import { api } from "@/convex/_generated/api";
 import { Doc, Id } from "@/convex/_generated/dataModel";
 import { useQueryWithStatus } from "@/utils/use-query-with-status";
 import { useMutation } from "convex/react";
-import { use, useState } from "react";
+import { Dispatch, SetStateAction, use, useState } from "react";
 import { v4 as uuidv4 } from "uuid";
 
 export default function PageClient({
@@ -24,20 +24,36 @@ export default function PageClient({
   });
   const updateRoutine = useMutation(api.routines.update);
 
-  const [title, setTitle] = useState<string>("");
-  const [exercises, setExercises] = useState(
+  const [title, setTitleState] = useState<string>("");
+  const [exercises, setExercisesState] = useState(
     [] as { exercise: Doc<"exercises">; id: string; superset?: number }[],
   );
+  // Local edits are protected from query refetches: the render-phase sync
+  // below only applies while the editor is pristine. A successful save
+  // clears the flag so the next server result re-syncs.
+  const [isDirty, setIsDirty] = useState(false);
+  const setTitle: Dispatch<SetStateAction<string>> = (value) => {
+    setTitleState(value);
+    setIsDirty(true);
+  };
+  const setExercises: Dispatch<
+    SetStateAction<
+      { exercise: Doc<"exercises">; id: string; superset?: number }[]
+    >
+  > = (value) => {
+    setExercisesState(value);
+    setIsDirty(true);
+  };
 
   // Adjust local editor state during render when the query result changes,
-  // instead of syncing it in an effect. This keeps the same behaviour (a
-  // refetch overwrites local edits) without a cascading render.
+  // instead of syncing it in an effect. Sync only while not dirty, so a
+  // refetch cannot overwrite in-progress edits.
   const [prevData, setPrevData] = useState(data);
   if (data !== prevData) {
     setPrevData(data);
-    if (data) {
-      setTitle(data.name);
-      setExercises(
+    if (data && !isDirty) {
+      setTitleState(data.name);
+      setExercisesState(
         data.exercises.map((e, i) => ({
           exercise: e,
           superset: data.exercisesData?.[i].superset,
@@ -52,6 +68,7 @@ export default function PageClient({
       routineId,
       ...routineData,
     });
+    setIsDirty(false);
   };
 
   if (isError) {

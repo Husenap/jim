@@ -9,7 +9,7 @@ export function isBodyweightExercise(exerciseType: ExerciseType) {
 }
 
 export function setDetailString(data: SetDataType) {
-  if (data.weight) {
+  if (data.weight !== undefined) {
     return `${data.weight}kg x ${data.reps}`;
   }
   return `${data.reps}`;

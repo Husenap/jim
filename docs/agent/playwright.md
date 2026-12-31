@@ -241,9 +241,9 @@ Reuse `e2e/helpers/ui.ts` (`startEmptyWorkout`, `addExercise`,
 `openFinishDrawer`, `discardWorkout`, `selectNative`, `unique`).
 Locator traps already hit — do not rediscover them:
 
-- `PageContainer` mounts navbars twice (invisible placeholder + fixed).
-  Use `.last()` for navbar elements, or scope to the fixed one; `.first()`
-  is the hidden placeholder.
+- `PageContainer` mounts each navbar once (fixed, with a measured spacer
+  in flow). No `.last()`/`.first()` disambiguation is needed for navbar
+  elements.
 - HeroUI `Select` popovers are unreliable: drive the hidden native
   `<select name="…">` via `selectNative`.
 - Set tables render as `role="grid"`, not `table`; the first `row` is

@@ -20,6 +20,32 @@ const SupersetColors: SupersetColor[] = [
   "superset-4",
 ];
 
+/**
+ * Returns a new array in which any superset group left with a single
+ * member has that member's `superset` cleared (a lone exercise is not a
+ * superset). Groups with 2+ members are untouched. The input is not
+ * mutated. Shared by the Convex mutations and the frontend optimistic
+ * updates so removal cleanup cannot drift between the two.
+ */
+export function cleanupSupersetAfterRemoval<T extends { superset?: number }>(
+  exercises: readonly T[],
+): T[] {
+  const counts = new Map<number, number>();
+  for (const e of exercises) {
+    if (e.superset !== undefined) {
+      counts.set(e.superset, (counts.get(e.superset) ?? 0) + 1);
+    }
+  }
+  if (![...counts.values()].includes(1)) {
+    return [...exercises];
+  }
+  return exercises.map((e) =>
+    e.superset !== undefined && counts.get(e.superset) === 1
+      ? { ...e, superset: undefined }
+      : e,
+  );
+}
+
 export default function GetSupersetColor(superset: number) {
   return SupersetColors[
     ((superset % SupersetColors.length) + SupersetColors.length) %

@@ -1,23 +1,30 @@
 import { internalMutation, mutation } from "@/convex/functions";
-import { PushSubscription } from "@/convex/types";
+import { PushSubscriptionValidator } from "@/convex/schema";
+import type { PushSubscription } from "@/convex/types";
 import { getCurrentUserOrThrow } from "@/convex/users";
 import { v, Validator } from "convex/values";
 
-/** Pure parameter validation for the `v.any()` subscription args, before
- * any DB read. The server POSTs to `endpoint`, so it must be a
- * credential-free `https:` URL (not an arbitrary scheme or userinfo),
- * the keys must be base64url of the real lengths (16-byte auth secrets
- * encode to 22 chars, 65-byte p256dh keys to 87), and `expirationTime`
- * must be `null` or a finite number. No push-service host allowlist:
- * clients register FCM/APNs/WNS/Mozilla endpoints, and a wrong list
- * would break legitimate subscriptions. */
+/** Max subscriptions kept per user; subscribing a new endpoint beyond
+ * the cap drops the oldest entry (dedup happens first, so re-subscribing
+ * an existing endpoint never evicts an unrelated one). */
+export const MAX_PUSH_SUBSCRIPTIONS = 10;
+
+/** Pure parameter validation for subscription args, before any DB read.
+ * The server POSTs to `endpoint`, so it must be a credential-free
+ * `https:` URL (not an arbitrary scheme or userinfo), the keys must be
+ * base64url of the real lengths (16-byte auth secrets encode to 22
+ * chars, 65-byte p256dh keys to 87), and `expirationTime` must be
+ * `null` or a finite number. No push-service host allowlist: clients
+ * register FCM/APNs/WNS/Mozilla endpoints, and a wrong list would break
+ * legitimate subscriptions. */
 function assertSubscriptionShape(
   subscription: unknown,
 ): asserts subscription is PushSubscription {
   const isBase64url = (value: unknown, expectedLength: number) =>
     typeof value === "string" &&
     value.length === expectedLength &&
-    /^[A-Za-z0-9_-]+={0,2}$/.test(value);
+    // Canonical unpadded base64url: padding `=` is not accepted.
+    /^[A-Za-z0-9_-]+$/.test(value);
   const keys =
     typeof subscription === "object" && subscription !== null
       ? (subscription as { keys?: unknown }).keys
@@ -73,7 +80,7 @@ function isSameSubscription(a: PushSubscription, b: PushSubscription): boolean {
 
 export const subscribe = mutation({
   args: {
-    subscription: v.any() as Validator<PushSubscription>,
+    subscription: PushSubscriptionValidator,
   },
   handler: async (ctx, { subscription }) => {
     assertSubscriptionShape(subscription);
@@ -83,13 +90,16 @@ export const subscribe = mutation({
       (s) => !isSameSubscription(s, subscription),
     );
     user.pushSubscriptions.push(subscription);
+    while (user.pushSubscriptions.length > MAX_PUSH_SUBSCRIPTIONS) {
+      user.pushSubscriptions.shift();
+    }
     await user.patch(user);
   },
 });
 
 export const unsubscribe = mutation({
   args: {
-    subscription: v.any() as Validator<PushSubscription>,
+    subscription: PushSubscriptionValidator,
   },
   handler: async (ctx, { subscription }) => {
     assertSubscriptionShape(subscription);
@@ -104,6 +114,9 @@ export const unsubscribe = mutation({
 
 export const removeInvalidSubscription = internalMutation({
   args: {
+    // Deliberately `v.any()`: cleanup must tolerate malformed legacy
+    // entries/arguments that the strict validator would reject before
+    // the handler can remove them; `isSameSubscription` optional-chains.
     subscription: v.any() as Validator<PushSubscription>,
     userId: v.id("users"),
   },

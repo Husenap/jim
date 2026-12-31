@@ -44,9 +44,10 @@ export const remove = mutation({
   handler: async (ctx, { id }) => {
     const user = await getCurrentUserOrThrow(ctx);
     const sickLeave = await ctx.table("sickLeaves").getX(id);
-    if (sickLeave.userId === user._id) {
-      await sickLeave.delete();
+    if (sickLeave.userId !== user._id) {
+      throw new Error("You're not the owner of this sick leave!");
     }
+    await sickLeave.delete();
   },
 });
 

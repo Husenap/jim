@@ -3,8 +3,9 @@
 On-demand reference. Read before editing `actions.ts`, `http.ts`,
 `notifications.ts`, `pushNotifications.ts`, `public/sw.js`, or the
 service-worker components. Producers `await` `sendNotification` inside the
-mutation, so a `runAfter` throw rolls back the follow/comment/like/workout
-itself — that invariant also appears in `src/convex/AGENTS.md`.
+mutation; the helper wraps `runAfter` in try/catch and logs failures, so a
+scheduling failure no longer rolls back the follow/comment/like/workout
+itself.
 
 ## Producer chain
 
@@ -14,20 +15,25 @@ itself — that invariant also appears in `src/convex/AGENTS.md`.
   (delay is always 0) and enrich each subscription with `userId` before scheduling;
   the list is snapshotted at schedule time, so unsubscribing before the action runs
   doesn't prevent delivery, and the extra `userId` field rides inside the object
-  passed to `web-push`. Only HTTP 410 cleans up subscriptions (via an un-awaited
-  `ctx.runMutation`); other send errors are swallowed. `pushNotifications.subscribe`
-  dedups on endpoint + keys (ignoring `expirationTime`) before appending;
-  subscription data is `v.any() as Validator<PushSubscription>` everywhere
-  (schema, `pushNotifications.ts` ×3, `actions.ts` — 5 sites). `subscribe`/
-  `unsubscribe` assert their argument's shape before any DB read, and
-  `isSameSubscription` optional-chains `endpoint`/`keys`, so a stored entry
-  or argument missing those — or a `null`/`undefined` entry or argument —
-  no longer throws.
-  Callers await the `sendNotification` helper, which returns the `runAfter`
-  handle; every caller discards that handle, so scheduled jobs can't be recalled. `toggleFollow` has no self-follow guard
-  (it can follow itself and notify itself; `addComment`/`toggleLike` only notify
-  when acting on another user's workout) and is the only producer that silently
-  returns when unauthenticated. SW registration only happens on the settings
+  passed to `web-push`. HTTP 410 and 404 clean up subscriptions via an awaited
+  `ctx.runMutation` (guarded per-subscription so one failure cannot abort
+  delivery to the rest); other send errors are logged. The action validates
+  the VAPID env keys up front and throws before any delivery attempt.
+  `pushNotifications.subscribe` dedups on endpoint + keys (ignoring
+  `expirationTime`) before appending, then caps the list at 10 by dropping
+  the oldest. The schema field and `removeInvalidSubscription` stay
+  `v.any() as Validator<PushSubscription>` deliberately (legacy malformed
+  stored entries must remain patchable/removable); `subscribe`/`unsubscribe`
+  and the action use the real `PushSubscriptionValidator` (with an extended
+  `{...subscription, userId}` validator for the action). `subscribe`/
+  `unsubscribe` additionally assert their argument's shape before any DB
+  read, and `isSameSubscription` optional-chains `endpoint`/`keys`, so a stored
+  entry or cleanup argument missing those — or a `null`/`undefined` entry or
+  argument — no longer throws.
+  Callers await the `sendNotification` helper, which returns `void`; scheduled
+  jobs can't be recalled. `toggleFollow` throws when unauthenticated and
+  rejects self-follow (`addComment`/`toggleLike` only notify when acting on
+  another user's workout). SW registration only happens on the settings
   page, so the `no-cache` header only helps clients that visit Settings after a
   deploy. Client order is asymmetric: subscribe is browser-first then server
   (a server failure leaves the browser subscribed with nothing stored), while
@@ -41,11 +47,11 @@ itself — that invariant also appears in `src/convex/AGENTS.md`.
   no `Notification.permission` pre-check, so subscribe failures become unhandled
   rejections with nothing surfaced; it reads state only from `pushManager`, so
   server-side changes (e.g. a `deleteFromClerk` purge) are invisible to the UI. The
-  `userId` enrichment is load-bearing only for 410 cleanup — omit it and the
-  un-awaited cleanup calls `getX(undefined)`. The frontend subscribes with
+  `userId` enrichment is load-bearing only for 410/404 cleanup — omit it and
+  the cleanup calls `getX(undefined)`. The frontend subscribes with
   `NEXT_PUBLIC_VAPID_PUBLIC_KEY` while delivery reads non-prefixed
   `VAPID_PRIVATE_KEY`/`VAPID_PUBLIC_KEY` from the Convex env; a missing or
-  mismatched backend key fails silently (the action catches only 410, no logging).
+  mismatched backend key makes the action throw up front, before delivery.
 
 ## Clerk webhook
 

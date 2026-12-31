@@ -2,9 +2,10 @@
 
 Loads automatically on the first read or directory listing in `src/convex/`.
 Push notifications and the Clerk webhook live in `docs/agent/push-webhook.md`
-(`actions.ts`, `http.ts`, `notifications.ts`, `pushNotifications.ts`) — one
-invariant applies everywhere here: every producer `await`s `sendNotification`,
-so a `runAfter` throw rolls back the follow/comment/like/workout mutation.
+(`actions.ts`, `http.ts`, `notifications.ts`, `pushNotifications.ts`) — every
+producer `await`s `sendNotification`, whose helper swallows `runAfter`
+failures (logged), so a scheduling failure does not roll back the
+follow/comment/like/workout mutation.
 Shared set logic in `src/utils/workout/sets.ts` is covered by
 `src/utils/AGENTS.md`.
 
@@ -103,13 +104,18 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   existence-only (refcount choke point); callers assert usability first.
   `workouts.create` uses non-throwing `getCurrentUser` and relies on the ownership
   comparison throwing before it dereferences `user._id` — fragile, don't reorder.
-- Only `workouts.paginatedWorkouts` is paginated and only `users.search` is bounded
-  (`.take(15)` ×2 for a non-empty query; an empty query returns all followees).
-  Every other query loads all rows (e.g. `measurements.*` iterates
-  every workout and does a `getX` per exercise; `setsPerMuscle` counts
-  `sets.length` with no `done` filter in the query and throws the whole query if
-  one `immutableExercises` doc is gone). Don't add another unbounded `.docs()`/
-  `edge()` query without a limit or pagination.
+- Only `workouts.paginatedWorkouts` is paginated. Bounded queries: `users.search`
+  (`.take(15)` in every branch, including the empty-query followees branch),
+  `measurements.*` (slices to `MAX_MEASUREMENT_WORKOUTS` (1000) after sorting by
+  `startTime` descending in the handler; edge `.order()` is not relied on;
+  `setsPerMuscle` counts `sets.length` with no `done` filter and skips exercises
+  whose `immutableExercises` doc is missing via a non-throwing `get`), and
+  `users.followers`/`users.followees` (drawer list capped at 50 via `.take(50)`;
+  the exact `total` is computed from edge `.ids()` only, so header counts stay
+  correct above the cap). `workouts.get`, `routines.custom`, `sickLeaves.get`,
+  and `activeWorkouts.followees` remain deliberately unbounded — history/live
+  lists are the product; pagination is Phase 7. Don't add another unbounded
+  `.docs()`/`edge()` query without a limit or pagination.
   `paginatedWorkouts` returns a terminal empty page
   (`{page: [], isDone: true, continueCursor: ""}`) when there is no current
   user (cold start before the Clerk token loads, or an unsynced user row) —
@@ -148,23 +154,24 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   decrements on finished-workout deletion. `replaceExercise` takes the new
   exercise before releasing the old one, so identical-content replacements keep
   the same immutable id (and its history) while the refcount goes 1 → 2 → 1.
-- Superset cleanup has two `removeSupersetIfSingle` copies (server in
-  `activeWorkouts.ts`, local in `src/components/routine/routine-exercise-menu.tsx`)
-  that are identical except for their receiver; the active-workout path has no local
-  cleanup and only delegates to the server. A fix in one copy doesn't propagate.
-  Both copies guard the joins the UI never offers: `withIndex === exerciseIndex`
+- Superset cleanup is one shared pure helper,
+  `cleanupSupersetAfterRemoval` in `src/utils/workout/superset.ts`, returning a
+  new array with `superset` cleared on any group left with a single member
+  (input unmutated). The server (`activeWorkouts.ts`), the routine-menu
+  delete, and the optimistic `removeExercise` all delegate to it. Both join
+  paths guard the joins the UI never offers: `withIndex === exerciseIndex`
   and joining while already supersetted are no-ops, so a join always starts
   from an unsupersetted mover and a 2-member group is never left single by a
-  move. The optimistic `removeExercise`
-  only splices, so a sole survivor keeps its superset until the server refetch.
+  move.
 - `measurements` has no table: three queries in `measurements.ts`, all
   `getCurrentUserOrThrow` on the caller's own finished workouts via
   `edgeX("workouts")` only. `dates` → `startTime`s for the calendar; `bodyweight`
   → `{ date, bodyweight }` for the Measures chart (`undefined` filtered
-  client-side); `setsPerMuscle` → per exercise, `muscleGroups` via a `getX` on
-  `immutableExercises` plus `numSets = sets.length` (no `done` filter in the
-  query) for Statistics. All three are unbounded and unordered. Dates and
-  statistics windows are covered by `docs/agent/dates-charts.md`.
+  client-side); `setsPerMuscle` → per exercise, `muscleGroups` via a non-throwing
+  `get` on `immutableExercises` (missing doc skips the exercise) plus
+  `numSets = sets.length` (no `done` filter in the query) for Statistics. All
+  three sort by `startTime` descending and cap at `MAX_MEASUREMENT_WORKOUTS`.
+  Dates and statistics windows are covered by `docs/agent/dates-charts.md`.
 
 ## Migrations
 

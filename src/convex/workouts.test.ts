@@ -343,19 +343,18 @@ test("workouts.create throws when finishing another user's active workout", asyn
   ).rejects.toThrow("You're not the owner of the active workout!");
 });
 
-test("workouts.remove is a silent no-op for a non-owner", async () => {
+test("workouts.remove throws for a non-owner", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });
   await seedUser(t, { externalId: "clerk-bob", username: "bob", name: "Bob" });
   const bench = await seedExercise(t, { name: "Bench Press" });
   const finished = await finishWorkout(t, "clerk-alice", { exerciseId: bench });
 
-  await asUser(t, "clerk-bob").mutation(api.workouts.remove, {
-    workoutId: finished._id,
-  });
-
-  // TODO: pinning current behaviour — remove silently returns for
-  // non-owners instead of throwing.
+  await expect(
+    asUser(t, "clerk-bob").mutation(api.workouts.remove, {
+      workoutId: finished._id,
+    }),
+  ).rejects.toThrow("You're not the owner of this workout!");
   expect(await collect(t, "workouts")).toHaveLength(1);
 });
 

@@ -20,11 +20,11 @@ export function useProfile({ username }: { username?: Id<"users"> }) {
   const followersQuery = useQuery(api.users.followers, {
     userId: profileUser?._id,
   });
-  const followers = useMemo(() => followersQuery ?? [], [followersQuery]);
+  const followers = useMemo(() => followersQuery?.list ?? [], [followersQuery]);
   const followeesQuery = useQuery(api.users.followees, {
     userId: profileUser?._id,
   });
-  const followees = useMemo(() => followeesQuery ?? [], [followeesQuery]);
+  const followees = useMemo(() => followeesQuery?.list ?? [], [followeesQuery]);
 
   const isOwner = !!(
     currentUser &&
@@ -43,8 +43,10 @@ export function useProfile({ username }: { username?: Id<"users"> }) {
       workouts,
       followers,
       followees,
-      numFollowers: followers.length,
-      numFollowees: followees.length,
+      // Header counts come from the server-side totals (exact above the
+      // 50-entry drawer cap), not from the capped lists.
+      numFollowers: followersQuery?.total ?? 0,
+      numFollowees: followeesQuery?.total ?? 0,
     }),
     [
       currentUser,

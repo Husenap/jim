@@ -10,14 +10,15 @@ export default function Year() {
   const { calendarData, daysWorkedOut, sickData } = useCalendarContext();
 
   const monthCalendarData = useMemo(() => {
-    if (calendarData.length === 0) return [];
+    const allDays = calendarData.concat(sickData);
+    if (allDays.length === 0) return [];
 
-    const startMonth = _.chain(calendarData)
+    const startMonth = _.chain(allDays)
       .map((date) => date.startOf("month"))
       .min()
       .value() as DateTime;
     const endMonth = (
-      _.chain(calendarData)
+      _.chain(allDays)
         .map((date) => date.startOf("month"))
         .max()
         .value() as DateTime
@@ -69,6 +70,7 @@ export default function Year() {
                       </TypographyH2>
                       <div className="aspect-square">
                         <ResponsiveTimeRange
+                          {...theme.timeRange}
                           theme={nivoTheme}
                           colors={[colors[1], colors[0]]}
                           data={cd}
@@ -83,7 +85,6 @@ export default function Year() {
                           monthLegendOffset={4}
                           align="top"
                           isInteractive={false}
-                          {...theme.timeRange}
                         />
                       </div>
                     </div>

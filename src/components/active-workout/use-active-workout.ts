@@ -12,6 +12,7 @@ import {
   isSetIndexInRange,
 } from "@/utils/workout/optimistic-guards";
 import countSets, { updateSetData } from "@/utils/workout/sets";
+import { cleanupSupersetAfterRemoval } from "@/utils/workout/superset";
 import calculateVolume from "@/utils/workout/volume";
 import {
   useConvexAuth,
@@ -113,6 +114,11 @@ export function useActiveWorkout({
           done: false,
         });
         localStore.setQuery(api.activeWorkouts.exercises, { id }, exercises);
+      } else if (process.env.NODE_ENV === "development") {
+        console.warn(
+          "addSet optimistic update skipped: stale cache for workout",
+          id,
+        );
       }
     },
   );
@@ -123,6 +129,11 @@ export function useActiveWorkout({
     if (exercises && isSetIndexInRange(exercises, exerciseIndex, setIndex)) {
       exercises[exerciseIndex]!.sets.splice(setIndex, 1);
       localStore.setQuery(api.activeWorkouts.exercises, { id }, exercises);
+    } else if (process.env.NODE_ENV === "development") {
+      console.warn(
+        "removeSet optimistic update skipped: stale cache for workout",
+        id,
+      );
     }
   });
   const addExercise = useMutation(api.activeWorkouts.addExercise);
@@ -138,7 +149,12 @@ export function useActiveWorkout({
       localStore.setQuery(
         api.activeWorkouts.exercises,
         { id: workoutId },
-        exercises,
+        cleanupSupersetAfterRemoval(exercises),
+      );
+    } else if (process.env.NODE_ENV === "development") {
+      console.warn(
+        "removeExercise optimistic update skipped: stale cache for workout",
+        workoutId,
       );
     }
   });
@@ -154,6 +170,11 @@ export function useActiveWorkout({
         api.activeWorkouts.get,
         { id: workoutId },
         activeWorkout,
+      );
+    } else if (process.env.NODE_ENV === "development") {
+      console.warn(
+        "setBodyweight optimistic update skipped: stale cache for workout",
+        workoutId,
       );
     }
   });

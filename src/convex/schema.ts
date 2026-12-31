@@ -1,4 +1,3 @@
-import { PushSubscription } from "@/convex/types";
 import {
   defineEnt,
   defineEntFromTable,
@@ -6,6 +5,7 @@ import {
   getEntDefinitions,
 } from "convex-ents";
 import { migrationsTable } from "convex-helpers/server/migrations";
+import { PushSubscription } from "@/convex/types";
 import { Infer, v, Validator } from "convex/values";
 
 export const EquipmentValidator = v.union(
@@ -107,6 +107,28 @@ export const RoutineExerciseDataValidator = v.object({
 });
 export type RoutineExerciseData = Infer<typeof RoutineExerciseDataValidator>;
 
+/** Structural shape of a push subscription. Runtime depth (https
+ * endpoint, base64url key lengths, finite expirationTime) is enforced
+ * separately by `assertSubscriptionShape` in pushNotifications.ts. */
+export const PushSubscriptionValidator = v.object({
+  endpoint: v.string(),
+  expirationTime: v.optional(v.union(v.null(), v.number())),
+  keys: v.object({
+    p256dh: v.string(),
+    auth: v.string(),
+  }),
+});
+
+export const PushSubscriptionWithUserValidator = v.object({
+  endpoint: v.string(),
+  expirationTime: v.optional(v.union(v.null(), v.number())),
+  keys: v.object({
+    p256dh: v.string(),
+    auth: v.string(),
+  }),
+  userId: v.id("users"),
+});
+
 const schema = defineEntSchema({
   migrations: defineEntFromTable(migrationsTable),
 
@@ -119,6 +141,11 @@ const schema = defineEntSchema({
     link: v.optional(v.string()),
     bodyweight: v.optional(v.number()),
   })
+    // Deliberately `v.any()`: legacy rows may hold malformed entries
+    // predating the shape check, and a strict field validator would make
+    // any patch to the user row (including the cleanup that removes
+    // them) fail validation. Function args use the real
+    // PushSubscriptionValidator instead.
     .field(
       "pushSubscriptions",
       v.array(v.any() as Validator<PushSubscription>),

@@ -78,7 +78,8 @@ test("users.toggleFollow adds and then removes a followee", async () => {
     false,
   );
   const followers = await alice.query(api.users.followers, { userId: bobId });
-  expect(followers.map((u) => u._id)).toEqual([aliceId]);
+  expect(followers.list.map((u) => u._id)).toEqual([aliceId]);
+  expect(followers.total).toBe(1);
 
   await alice.mutation(api.users.toggleFollow, { userId: bobId });
   expect(await alice.query(api.users.isFollowee, { userId: bobId })).toBe(
@@ -86,7 +87,50 @@ test("users.toggleFollow adds and then removes a followee", async () => {
   );
 });
 
-test("users.toggleFollow is a silent no-op when unauthenticated", async () => {
+test("users.followers/followees cap the list at 50 but report the exact total", async () => {
+  const t = convexTest(schema, modules);
+  const targetId = await seedUser(t, {
+    externalId: "clerk-target",
+    username: "target",
+    name: "Target",
+  });
+  const followerIds: string[] = [];
+  for (let i = 0; i < 51; i++) {
+    const externalId = `clerk-follower-${i}`;
+    const followerId = await seedUser(t, {
+      externalId,
+      username: `follower${i}`,
+      name: `Follower ${i}`,
+    });
+    followerIds.push(followerId as string);
+    await asUser(t, externalId).mutation(api.users.toggleFollow, {
+      userId: targetId,
+    });
+  }
+
+  const followers = await t.query(api.users.followers, { userId: targetId });
+  expect(followers.list).toHaveLength(50);
+  expect(followers.total).toBe(51);
+  expect(followers.list.map((u) => u._id)).toEqual(followerIds.slice(0, 50));
+
+  const firstFollower = await t.query(api.users.followees, {
+    userId: followerIds[0] as never,
+  });
+  expect(firstFollower.list.map((u) => u._id)).toEqual([targetId]);
+  expect(firstFollower.total).toBe(1);
+
+  // No userId: empty list and zero total, matching the previous `[]` shape.
+  expect(await t.query(api.users.followers, {})).toEqual({
+    list: [],
+    total: 0,
+  });
+  expect(await t.query(api.users.followees, {})).toEqual({
+    list: [],
+    total: 0,
+  });
+});
+
+test("users.toggleFollow throws when unauthenticated", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });
   const bobId = await seedUser(t, {
@@ -95,10 +139,23 @@ test("users.toggleFollow is a silent no-op when unauthenticated", async () => {
     name: "Bob",
   });
 
-  // convex-test serialises an undefined handler return as null.
   await expect(
     t.mutation(api.users.toggleFollow, { userId: bobId }),
-  ).resolves.toBeNull();
+  ).rejects.toThrow("Can't get current user");
+});
+
+test("users.toggleFollow rejects following yourself", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, {
+    externalId: "clerk-alice",
+    username: "alice",
+  });
+
+  await expect(
+    asUser(t, "clerk-alice").mutation(api.users.toggleFollow, {
+      userId: aliceId,
+    }),
+  ).rejects.toThrow("You can't follow yourself!");
 });
 
 test("users.updateProfile patches the authenticated user and ignores guests", async () => {
@@ -645,6 +702,22 @@ test("users.search with an empty query returns the caller's followees", async ()
   });
 
   expect(results.map((u) => u._id)).toEqual([bobId]);
+});
+
+test("users.search with an empty query caps followees at 15", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice", username: "alice" });
+  const alice = asUser(t, "clerk-alice");
+  for (let n = 1; n <= 16; n++) {
+    const id = await seedUser(t, {
+      externalId: `clerk-followee-${n}`,
+      username: `followee${n}`,
+    });
+    await alice.mutation(api.users.toggleFollow, { userId: id });
+  }
+
+  const results = await alice.query(api.users.search, { search: "" });
+  expect(results).toHaveLength(15);
 });
 
 test("users.search matches by name and username without returning the caller", async () => {

@@ -23,9 +23,11 @@ export const byUsername = query({
 export const toggleFollow = mutation({
   args: { userId: v.id("users") },
   handler: async (ctx, { userId }) => {
-    const user = await getCurrentUser(ctx);
+    const user = await getCurrentUserOrThrow(ctx);
 
-    if (!user) return;
+    if (user._id === userId) {
+      throw new Error("You can't follow yourself!");
+    }
 
     if (await user.edge("followees").has(userId)) {
       await ctx
@@ -74,18 +76,32 @@ export const isFollowee = query({
     return await user.edge("followees").has(userId);
   },
 });
+// The drawer list is display-bounded; `total` (from edge IDs only, no
+// user-doc hydration) keeps the header counts exact above the cap.
+const MAX_FOLLOWER_LIST = 50;
+
 export const followers = query({
   args: { userId: v.optional(v.id("users")) },
   handler: async (ctx, { userId }) => {
-    if (!userId) return [];
-    return await ctx.table("users").getX(userId).edge("followers").docs();
+    if (!userId) return { list: [], total: 0 };
+    const user = await ctx.table("users").getX(userId);
+    const [list, ids] = await Promise.all([
+      user.edge("followers").take(MAX_FOLLOWER_LIST).docs(),
+      user.edge("followers").ids(),
+    ]);
+    return { list, total: ids.length };
   },
 });
 export const followees = query({
   args: { userId: v.optional(v.id("users")) },
   handler: async (ctx, { userId }) => {
-    if (!userId) return [];
-    return await ctx.table("users").getX(userId).edge("followees").docs();
+    if (!userId) return { list: [], total: 0 };
+    const user = await ctx.table("users").getX(userId);
+    const [list, ids] = await Promise.all([
+      user.edge("followees").take(MAX_FOLLOWER_LIST).docs(),
+      user.edge("followees").ids(),
+    ]);
+    return { list, total: ids.length };
   },
 });
 
@@ -100,7 +116,9 @@ export const search = query({
     if (!user) return [];
 
     if (search === "") {
-      return user.edge("followees").docs();
+      // Same cap as the non-empty search branches below, so an empty
+      // query cannot return an unbounded followee list.
+      return user.edge("followees").take(15).docs();
     }
 
     const map = new Map();

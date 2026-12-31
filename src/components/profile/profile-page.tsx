@@ -7,7 +7,7 @@ import ProfileUserData from "@/components/profile/profile-user-data";
 import ProfileWorkouts from "@/components/profile/profile-workouts";
 import { TypographyH2 } from "@/components/typography";
 import { api } from "@/convex/_generated/api";
-import { Button, Link } from "@heroui/react";
+import { Button, Link, toast } from "@heroui/react";
 import { useMutation } from "convex/react";
 
 export default function ProfilePage({
@@ -19,7 +19,15 @@ export default function ProfilePage({
 }) {
   const { profileUser, currentUser, isVisitor, isFollowee, isFollower } =
     useProfileContext();
-  const toggleFollow = useMutation(api.users.toggleFollow);
+  const toggleFollowMutation = useMutation(api.users.toggleFollow);
+  const toggleFollow = async () => {
+    if (!profileUser) return;
+    try {
+      await toggleFollowMutation({ userId: profileUser._id });
+    } catch {
+      toast.danger("Failed to update follow status");
+    }
+  };
 
   if (profileUser === undefined) {
     return <FullscreenSpinner />;
@@ -52,7 +60,7 @@ export default function ProfilePage({
         )}
       {profileUser && currentUser && isVisitor && (
         <Button
-          onPress={() => toggleFollow({ userId: profileUser._id })}
+          onPress={() => void toggleFollow()}
           className={isFollowee ? "text-foreground w-full" : "w-full"}
           variant={isFollowee ? "secondary" : "primary"}
         >

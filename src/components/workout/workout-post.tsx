@@ -35,6 +35,8 @@ export default function WorkoutPost() {
   const removeWorkout = useMutation(api.workouts.remove).withOptimisticUpdate(
     (localStore, { workoutId }) => {
       if (!currentUser) return;
+
+      // Paginated feed entries are `{ workout, user }`.
       for (const query of localStore.getAllQueries(
         api.workouts.paginatedWorkouts,
       )) {
@@ -48,6 +50,23 @@ export default function WorkoutPost() {
             query.value,
           );
         }
+      }
+
+      // `workouts.get` caches hold raw workout docs (`_id` directly).
+      for (const query of localStore.getAllQueries(api.workouts.get)) {
+        if (query.value) {
+          localStore.setQuery(
+            api.workouts.get,
+            query.args,
+            query.value.filter((w) => w._id !== workoutId),
+          );
+        }
+      }
+
+      // Detail view: evict only if the cached workout is this one.
+      const details = localStore.getQuery(api.workouts.details, { workoutId });
+      if (details?.workout._id === workoutId) {
+        localStore.setQuery(api.workouts.details, { workoutId }, null);
       }
     },
   );

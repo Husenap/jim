@@ -19,6 +19,9 @@ export default function ExercisesDrawer({
   onSelect?: ExerciseDrawerSelectCallback;
   disclosure?: UseOverlayStateReturn;
 }) {
+  // Unconditional, like useDrawerMenu: the caller's disclosure, when
+  // given, overrides the internal one, but the hook must not be
+  // conditional on its presence.
   const internalDisclosure = useOverlayState();
   const state = disclosure ?? internalDisclosure;
 

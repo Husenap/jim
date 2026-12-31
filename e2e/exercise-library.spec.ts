@@ -83,8 +83,7 @@ test("exercise library filters and custom-exercise visibility", async ({
     try {
       await signInAs(owner, TEST_USERS.owner);
       await openExercisePicker(owner);
-      // `.last()`: PageContainer mounts the navbar twice (invisible
-      // placeholder + fixed); see docs/agent/playwright.md.
+      // `.last()`: the bottom navbar; see docs/agent/playwright.md.
       await owner
         .getByRole("button", { name: "Create", exact: true })
         .last()

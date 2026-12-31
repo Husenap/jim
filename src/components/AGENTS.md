@@ -2,9 +2,10 @@
 
 Loads automatically on the first read or directory listing in `src/components/`.
 Charts are covered by `docs/agent/dates-charts.md` (`chart-wrapper.tsx`, `theme.ts`);
-dates and zones likewise. The local superset-cleanup copy in
-`routine/routine-exercise-menu.tsx` mirrors the server copy in
-`src/convex/activeWorkouts.ts` — fix both (see `src/convex/AGENTS.md`).
+dates and zones likewise. Superset cleanup is the shared pure helper
+`cleanupSupersetAfterRemoval` in `src/utils/workout/superset.ts` — the
+routine-menu delete and the optimistic `removeExercise` delegate to it, as
+does the server (see `src/convex/AGENTS.md`).
 
 ## Data fetching & mutations
 
@@ -32,16 +33,18 @@ dates and zones likewise. The local superset-cleanup copy in
   authenticated viewer whose `users` row has not synced yet), because
   those queries throw for non-followers (#110)
   and plain `useQuery` would crash `live.tsx` on render.
-  `profile/edit` renders `{isSuccess}` as a bare boolean (no-op) and renders its
-  form unguarded; `WorkoutForm.onSave` guards against a cleared title / zero
-  duration (Save disabled with inline feedback) so `createWorkout` does not
-  throw silently in the mutation.
+  `profile/edit` renders `{isPending && <FullscreenSpinner/>}` + `{isSuccess && …}`
+  with string bodyweight state and an awaited, `try`/`catch`ed save with a
+  `toast.danger` on failure; `WorkoutForm.onSave` likewise awaits the mutation
+  with `try`/`catch` and guards against a cleared title / zero duration (Save
+  disabled with inline feedback) so `createWorkout` does not throw silently.
   The only pagination is `usePaginatedQuery` in `workout-feed.tsx` (`initialNumItems: 5`)
   with `react-intersection-observer` `InView` + `loadMore`.
 - Context hooks collapse raw `useQuery` results into a `useMemo`'d object, so no
   `isPending`/`isError` survives into the context — except `use-active-workout.ts`,
   which exposes a `loadError` string (see the exception above). `use-profile.ts` coerces loading
-  with `?? false` (follow flags) and `?? []` (followers/followees), and
+  with `?? false` (follow flags) and `?? []` / `?? 0` (the capped
+  `followers`/`followees` `list`/`total` pair), and
   `workouts.get` returns `[]` for a missing user too — "no workouts" and "unknown
   user" are indistinguishable. `home/search/page-client.tsx` is the exception: it
   renders its raw `useQuery` result directly, showing a `FullscreenSpinner`
@@ -58,19 +61,22 @@ dates and zones likewise. The local superset-cleanup copy in
   deliberately translate mutation `{workoutId}` to query `{id: workoutId}` in the
   updater (correct re-keying; the index guards from
   `src/utils/workout/optimistic-guards.ts` silently skip the patch when the
-  cached exercise/set indices are stale). `use-post.ts`'s `toggleLike` branches on `queriedWorkoutDetails`
-  truthiness, not the args: a `null` `details` result falls through to the
-  `paginatedWorkouts` branch and silently no-ops, and `if (!currentUser) return`
-  skips the patch while `users.current` loads. `removeWorkout` filters only
-  `paginatedWorkouts` caches, not `details`/`get`.
+  cached exercise/set indices are stale). `use-post.ts`'s `toggleLike` updates
+  both the `details` cache (via `getQuery`, skipped when pending/`null` or a
+  different workout) and the `paginatedWorkouts` caches independently;
+  `if (!currentUser) return` skips both patches while `users.current` loads.
+  `removeWorkout` evicts shape-specifically from `paginatedWorkouts`
+  (`entry.workout._id`), `workouts.get` (`doc._id`), and `details` (set to
+  `null` on match).
 - No known hook-order violations found on audit (Dec 2026): the early returns in
   `workout-post.tsx`, `workout-muscle-split.tsx`, and `workout-stats.tsx` all
   follow their hooks, as in the safe examples (`live.tsx`, `profile-page.tsx`).
-  Conditional hooks: `use-post.ts` (`workoutId ? useQuery(...) : undefined`),
-  `use-profile.ts` (`username ? useQuery(...) : currentUser` — both stable only
-  because each mount has a fixed mode; toggling the arg between renders breaks
-  hook order), and `use-drawer-menu.ts` / `exercises-drawer.tsx`
-  (`customDisclosure ?? useOverlayState()`, safe only by caller discipline).
+  Conditional hooks: `use-post.ts` (`workoutId ? { workoutId } : "skip"`
+  arg), `use-profile.ts` (`username ? useQuery(...) : currentUser` — both
+  stable only because each mount has a fixed mode; toggling the arg between
+  renders breaks hook order). `use-drawer-menu.ts` / `exercises-drawer.tsx`
+  call `useOverlayState()` unconditionally and only prefer a caller-supplied
+  disclosure.
 
 ## Feature house style
 
@@ -96,23 +102,27 @@ dates and zones likewise. The local superset-cleanup copy in
   (`_`) chaining for data shaping. Only persistence is `use-local-storage` in
   `create-routine/page-client.tsx` (`jim-create-routine-*` keys); `edit-routine` uses plain
   `useState` plus a render-phase adjustment syncing from the query (same
-  pattern as `BodyweightModal`/`DebouncedInput`) that can overwrite edits
-  on any refetch.
+  pattern as `BodyweightModal`/`DebouncedInput`), gated by a dirty flag set
+  through wrapped setters and cleared on successful save, so refetches do
+  not overwrite in-progress edits.
 - Forms: no form/validation library. HeroUI `Form` with
   `validationBehavior="native"` (or `"aria"`), either uncontrolled `FormData` or
   controlled `useState`; select options come from `*Validator.members` imported
   from `@/convex/schema`; single/multi-selects are modeled as `Set`s. Shared inputs:
   `InputField` (`numberOnly`, `allowDecimals`) and `DebouncedInput`, which commits
   only on blur (no timer) — that's what live-workout set inputs use. The create
-  exercise form's `handleSelectionChange` closes over render-time `values` /
-  `muscleGroupWeight`, so rapid successive selection changes can lose default weights.
-- `PageContainer` renders duplicate navbars: an `invisible` placeholder plus a
-  `fixed` `z-50` `backdrop-blur` copy (`max-w-5xl`) for both `topNavbar` and
-  `bottomNavbar`. Both copies mount fully (`visibility: hidden` does not unmount),
-  so effects/intervals/state run per copy: the live navbar gets two 1s duration
-  intervals and two `FinishButton` Drawers/`WorkoutForm`s with their own
-  mutations; `BottomNavbar` runs `activeWorkouts.current` twice (Convex dedupes
-  the query, but disclosures duplicate). `DrawerPageContainer` mounts each once.
+  exercise form's muscle-group handlers diff newly added groups against
+  synchronous ref mirrors (updated in the handler, not render-time state)
+  and apply removals and default weights through functional updaters, so
+  rapid successive selection changes compose against the latest state
+  instead of clobbering each other.
+- `PageContainer` mounts each navbar once, as a `fixed` `z-50`
+  `backdrop-blur` bar (`max-w-5xl`) for both `topNavbar` and `bottomNavbar`,
+  reserving its height with a measured spacer (a `ResizeObserver` on the nav
+  ref sets the spacer's px height; initial 0, corrected on first observation).
+  The bottom spacer replaces the old in-flow `iphone-safe-inset` wrapper, since
+  the measured nav height already includes the inset. `DrawerPageContainer`
+  also mounts each once.
 
 ## Overlays, inputs & small components
 

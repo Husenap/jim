@@ -5,6 +5,7 @@ import ExercisesDrawer from "@/components/exercise-list/exercises-drawer";
 import { useRoutineContext } from "@/components/routine/routine-context";
 import SupersetDrawer from "@/components/superset/superset-drawer";
 import { Doc } from "@/convex/_generated/dataModel";
+import { cleanupSupersetAfterRemoval } from "@/utils/workout/superset";
 import { Button, MenuItem, useOverlayState } from "@heroui/react";
 import { Ellipsis, Plus, Replace, X } from "lucide-react";
 
@@ -24,24 +25,6 @@ export default function RoutineExerciseMenu({
       exercises.map((props, index) =>
         index === exerciseIndex ? { ...props, exercise: e } : { ...props },
       ),
-    );
-  };
-
-  // Pure variant: returns a new array with the sole member of `superset`
-  // (if there is exactly one) cleared, instead of mutating `exercises`.
-  const removeSupersetIfSingle = (
-    list: typeof exercises,
-    superset?: number,
-  ) => {
-    const count = list.reduce(
-      (acc, e) => acc + (e.superset === superset ? 1 : 0),
-      0,
-    );
-    if (count !== 1) {
-      return list;
-    }
-    return list.map((e) =>
-      e.superset === superset ? { ...e, superset: undefined } : e,
     );
   };
 
@@ -70,9 +53,8 @@ export default function RoutineExerciseMenu({
         };
       }
     } else {
-      const superset = next[exerciseIndex].superset;
       next[exerciseIndex] = { ...next[exerciseIndex], superset: undefined };
-      next = removeSupersetIfSingle(next, superset);
+      next = cleanupSupersetAfterRemoval(next);
     }
     setExercises(next);
   };
@@ -137,11 +119,7 @@ export default function RoutineExerciseMenu({
               const next = exercises.filter(
                 (_, index) => index !== exerciseIndex,
               );
-              setExercises(
-                removedExercise.superset !== undefined
-                  ? removeSupersetIfSingle(next, removedExercise.superset)
-                  : next,
-              );
+              setExercises(cleanupSupersetAfterRemoval(next));
             }}
           >
             <X />

@@ -40,9 +40,9 @@ test("sickLeaves.remove deletes only the owner's leave", async () => {
   });
   const leaveId = (await collect(t, "sickLeaves"))[0]!._id;
 
-  // TODO: pinning current behaviour — remove silently returns for
-  // non-owners instead of throwing.
-  await asUser(t, "clerk-bob").mutation(api.sickLeaves.remove, { id: leaveId });
+  await expect(
+    asUser(t, "clerk-bob").mutation(api.sickLeaves.remove, { id: leaveId }),
+  ).rejects.toThrow("You're not the owner of this sick leave!");
   expect(await collect(t, "sickLeaves")).toHaveLength(1);
 
   await alice.mutation(api.sickLeaves.remove, { id: leaveId });

@@ -30,41 +30,38 @@ export function usePost({
   ).withOptimisticUpdate((localStore, { workoutId }) => {
     if (!currentUser) return;
 
-    if (queriedWorkoutDetails) {
-      // Optimistic update for detailed workout view
-      const result = localStore.getQuery(api.workouts.details, { workoutId });
-      if (!result) return;
-      const sizeBefore = result.workout.likers.length;
-      result.workout.likers = result.workout.likers.filter(
-        (l) => l._id !== currentUser._id,
+    const toggleLikers = (likers: (typeof currentUser)[]) => {
+      const sizeBefore = likers.length;
+      likers.splice(
+        0,
+        likers.length,
+        ...likers.filter((l) => l._id !== currentUser._id),
       );
-      if (result.workout.likers.length === sizeBefore) {
-        result.workout.likers.push(currentUser);
+      if (likers.length === sizeBefore) {
+        likers.push(currentUser);
       }
-      localStore.setQuery(api.workouts.details, { workoutId }, result);
-    } else {
-      // Optimistic update for workout list view
-      for (const query of localStore.getAllQueries(
-        api.workouts.paginatedWorkouts,
-      )) {
-        const result = query.value?.page.find(
-          (r) => r.workout._id === workoutId,
-        );
+    };
 
-        if (result) {
-          const sizeBefore = result.workout.likers.length;
-          result.workout.likers = result.workout.likers.filter(
-            (l) => l._id !== currentUser._id,
-          );
-          if (result.workout.likers.length === sizeBefore) {
-            result.workout.likers.push(currentUser);
-          }
-          localStore.setQuery(
-            api.workouts.paginatedWorkouts,
-            query.args,
-            query.value,
-          );
-        }
+    // Details cache (detail view). Skip when pending (undefined) or
+    // missing (null), or when the cached workout is a different one.
+    const details = localStore.getQuery(api.workouts.details, { workoutId });
+    if (details?.workout._id === workoutId) {
+      toggleLikers(details.workout.likers);
+      localStore.setQuery(api.workouts.details, { workoutId }, details);
+    }
+
+    // Paginated feed caches, independently of the details leg above.
+    for (const query of localStore.getAllQueries(
+      api.workouts.paginatedWorkouts,
+    )) {
+      const result = query.value?.page.find((r) => r.workout._id === workoutId);
+      if (result) {
+        toggleLikers(result.workout.likers);
+        localStore.setQuery(
+          api.workouts.paginatedWorkouts,
+          query.args,
+          query.value,
+        );
       }
     }
   });

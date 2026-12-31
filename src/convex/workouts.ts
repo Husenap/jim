@@ -179,13 +179,14 @@ export const remove = mutation({
   handler: async (ctx, { workoutId }) => {
     const user = await getCurrentUserOrThrow(ctx);
     const workout = await ctx.table("workouts").getX(workoutId);
-    if (user._id == workout.userId) {
-      // Sequential, for the same refCount reason as activeWorkouts.remove.
-      for (const e of workout.exercises) {
-        await removeOrReturn(ctx, e.exercise);
-      }
-      await workout.delete();
+    if (user._id !== workout.userId) {
+      throw new Error("You're not the owner of this workout!");
     }
+    // Sequential, for the same refCount reason as activeWorkouts.remove.
+    for (const e of workout.exercises) {
+      await removeOrReturn(ctx, e.exercise);
+    }
+    await workout.delete();
   },
 });
 

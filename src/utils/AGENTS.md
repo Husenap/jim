@@ -9,7 +9,9 @@ are covered by `docs/agent/dates-charts.md`.
   imported by both the frontend hook and the Convex `activeWorkouts.updateSet` —
   shared mutation logic across the boundary. `countSets` counts _all_ sets by
   default (only `calculateVolume` filters to `done` sets); `calculateVolume` gives
-  `bw = 0` when `bodyweight` is `undefined`, zeroing bodyweight-type sets.
+  `bw = 0` when `bodyweight` is `undefined`, so `bodyweight reps`/`assisted
+bodyweight` sets contribute 0 while `weighted bodyweight` still counts the
+  added weight.
   In `updateSetData`, a defined-but-non-finite `reps`/`weight` is dropped from
   the patch, preserving the stored value; a `null` `reps`/`weight` explicitly
   clears the stored field (and wins over the `done` backfill); an omitted

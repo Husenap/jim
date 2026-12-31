@@ -43,6 +43,7 @@ export default function MultiYear() {
                 <TypographyH1 className="text-center">{year}</TypographyH1>
                 <div className="aspect-[6/1]">
                   <ResponsiveTimeRange
+                    {...theme.timeRange}
                     theme={nivoTheme}
                     colors={[colors[1], colors[0]]}
                     data={cd}
@@ -57,7 +58,6 @@ export default function MultiYear() {
                     isInteractive={false}
                     minValue={0}
                     maxValue={1}
-                    {...theme.timeRange}
                   />
                 </div>
               </div>

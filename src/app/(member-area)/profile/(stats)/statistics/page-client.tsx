@@ -124,7 +124,9 @@ export default function PageClient() {
 
   const muscleDistribution = useMemo(() => {
     const maxSets = _(setsPerMuscle).max();
-    const setsDenom = Math.min(maxSets, 10.0);
+    // Guard the empty/zero case: denominator 1 keeps every ratio at 0
+    // instead of producing NaN/Infinity via 0/0.
+    const setsDenom = Math.max(1, Math.min(maxSets ?? 0, 10));
     return _(setsPerMuscle).mapObject((sets) =>
       Math.min(sets / setsDenom, 1.0),
     );
@@ -154,7 +156,7 @@ export default function PageClient() {
       },
       {
         value: _(setsPerMuscle)
-          .filter((sets, mg) => mg === "lower back" || mg === "abdominals")
+          .filter((sets, mg) => mg === "abdominals")
           .reduce((a, b) => a + b, 0),
         muscleGroup: "core",
       },

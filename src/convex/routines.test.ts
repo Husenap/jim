@@ -136,9 +136,9 @@ test("routines.remove deletes only the owner's routine", async () => {
     { name: "Push Day", exercises: [bench], exercisesData: [{}] },
   );
 
-  // TODO: pinning current behaviour — remove silently returns for
-  // non-owners instead of throwing.
-  await asUser(t, "clerk-bob").mutation(api.routines.remove, { id: routineId });
+  await expect(
+    asUser(t, "clerk-bob").mutation(api.routines.remove, { id: routineId }),
+  ).rejects.toThrow("You're not the owner of this routine!");
   expect(await collect(t, "routines")).toHaveLength(1);
 
   await asUser(t, "clerk-alice").mutation(api.routines.remove, {

@@ -1,6 +1,8 @@
 import { api } from "@/convex/_generated/api";
 import { ExerciseFieldsType, SetDataType } from "@/convex/schema";
 
+// `onlyCompleted` defaults to false: by default every set counts,
+// including not-done ones (only `calculateVolume` filters to done sets).
 export default function countSets(
   exercises?: {
     exercise: ExerciseFieldsType;

@@ -117,6 +117,7 @@ const ownerTestMatch = [
   /live-workout\.spec\.ts/,
   /stats-with-data\.spec\.ts/,
   /measures-bodyweight-dedupe\.spec\.ts/,
+  /page-container-height\.spec\.ts/,
 ];
 const spectatorTestMatch = [/signed-in\.spec\.ts/, /spectator-flow\.spec\.ts/];
 const commonProjects = [

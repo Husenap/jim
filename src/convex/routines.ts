@@ -124,9 +124,10 @@ export const remove = mutation({
   handler: async (ctx, { id }) => {
     const user = await getCurrentUserOrThrow(ctx);
     const routine = await ctx.table("routines").getX(id);
-    if (routine.ownerId === user._id) {
-      await routine.delete();
+    if (routine.ownerId !== user._id) {
+      throw new Error("You're not the owner of this routine!");
     }
+    await routine.delete();
   },
 });
 

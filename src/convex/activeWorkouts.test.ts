@@ -696,6 +696,40 @@ test("activeWorkouts.updateSuperset clears a superset when it drops to a single 
   expect(workout?.exercises[1]?.superset).toBeUndefined();
 });
 
+test("activeWorkouts.removeExercise clears the superset of a sole survivor", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const squat = await seedExercise(t, {
+    name: "Squat",
+    muscleGroups: [{ muscleGroup: "quadriceps", weight: 1 }],
+  });
+  const workoutId = await startWorkout(t, "clerk-alice");
+  const alice = asUser(t, "clerk-alice");
+
+  await alice.mutation(api.activeWorkouts.addExercise, {
+    workoutId,
+    exerciseId: bench,
+  });
+  await alice.mutation(api.activeWorkouts.addExercise, {
+    workoutId,
+    exerciseId: squat,
+  });
+  await alice.mutation(api.activeWorkouts.updateSuperset, {
+    id: workoutId,
+    exerciseIndex: 0,
+    withIndex: 1,
+  });
+  await alice.mutation(api.activeWorkouts.removeExercise, {
+    workoutId,
+    exerciseIndex: 0,
+  });
+
+  const workout = await getDoc(t, "activeWorkouts", workoutId);
+  expect(workout?.exercises).toHaveLength(1);
+  expect(workout?.exercises[0]?.superset).toBeUndefined();
+});
+
 test("joining another superset group when already supersetted is a no-op", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });
