@@ -2,6 +2,7 @@ import Post from "@/components/post/post";
 import WorkoutPost from "@/components/workout/workout-post";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
+import { useQueryWithStatus } from "@/utils/use-query-with-status";
 import { Spinner } from "@heroui/react";
 import { usePaginatedQuery } from "convex/react";
 import { InView } from "react-intersection-observer";
@@ -13,6 +14,12 @@ export default function WorkoutFeed({
   userId?: Id<"users">;
   discovery?: boolean;
 }) {
+  // paginatedWorkouts returns a terminal empty page (isDone: true) while
+  // the Clerk token/user row is not ready yet, which usePaginatedQuery
+  // reports as Exhausted with zero results. Gate the empty state on the
+  // current user actually resolving so that cold-start page does not
+  // flash "No workouts yet" before the real first page arrives.
+  const { data: currentUser } = useQueryWithStatus(api.users.current);
   const itemsPerPage = 5;
 
   const { results, status, loadMore, isLoading } = usePaginatedQuery(
@@ -27,7 +34,7 @@ export default function WorkoutFeed({
     <>
       {/* Callers wrap the feed in -mx-2 so post cards bleed to the
           edges; keep the empty-state text inside the gutter. */}
-      {results.length === 0 && status === "Exhausted" && (
+      {currentUser && results.length === 0 && status === "Exhausted" && (
         <p className="text-foreground/60 px-2 text-sm">
           No workouts yet. Follow someone to see their finished workouts here.
         </p>
