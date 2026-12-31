@@ -201,7 +201,8 @@ const schema = defineEntSchema({
       field: "likersId",
       table: "users_to_workouts_likers",
     })
-    .index("by_start_time", ["startTime"]),
+    .index("by_start_time", ["startTime"])
+    .index("by_user_start_time", ["userId", "startTime"]),
 
   activeWorkouts: defineEnt({
     title: v.string(),

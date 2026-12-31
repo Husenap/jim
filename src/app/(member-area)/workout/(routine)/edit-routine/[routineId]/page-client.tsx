@@ -72,7 +72,7 @@ export default function PageClient({
   };
 
   if (isError) {
-    return <span>Failed to load routine!</span>;
+    return <span role="alert">Failed to load routine!</span>;
   }
 
   if (isPending) {

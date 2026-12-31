@@ -7,7 +7,8 @@ import type { ReactNode } from "react";
 // with a measured spacer in flow. The previous invisible placeholder
 // mounted a second copy of the navbar (duplicate intervals, drawers,
 // and queries); measuring instead keeps a single instance. The spacer
-// starts at 0 and is corrected on the first ResizeObserver callback.
+// is measured in the effect on mount and kept correct by a
+// ResizeObserver for later resizes.
 function FixedNavbar({
   navbar,
   variant,
@@ -20,7 +21,14 @@ function FixedNavbar({
 
   useEffect(() => {
     const nav = navRef.current;
-    if (!nav || typeof ResizeObserver === "undefined") return;
+    if (!nav) return;
+    // Measure immediately rather than waiting for the observer's first
+    // async callback, so the spacer reserves the nav height on the
+    // first effect flush instead of after a ResizeObserver dispatch
+    // (the initial height-0 spacer may still paint once, since passive
+    // effects run after paint).
+    setHeight(nav.getBoundingClientRect().height);
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (entry) setHeight(entry.contentRect.height);

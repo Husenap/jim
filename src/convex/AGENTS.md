@@ -106,9 +106,12 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   comparison throwing before it dereferences `user._id` — fragile, don't reorder.
 - Only `workouts.paginatedWorkouts` is paginated. Bounded queries: `users.search`
   (`.take(15)` in every branch, including the empty-query followees branch),
-  `measurements.*` (slices to `MAX_MEASUREMENT_WORKOUTS` (1000) after sorting by
-  `startTime` descending in the handler; edge `.order()` is not relied on;
-  `setsPerMuscle` counts `sets.length` with no `done` filter and skips exercises
+  `measurements.*` (bounded server-side read via the `by_user_start_time`
+  composite index — `ctx.table("workouts", "by_user_start_time", q.eq("userId"))`
+  ordered `startTime` descending, `.take(MAX_MEASUREMENT_WORKOUTS)` (1000);
+  the edge read cannot bound this, since edge `.order()` sorts by edge
+  `_creationTime` and `.order("desc", "by_start_time")` drops the userId
+  index range; `setsPerMuscle` counts `sets.length` with no `done` filter and skips exercises
   whose `immutableExercises` doc is missing via a non-throwing `get`), and
   `users.followers`/`users.followees` (drawer list capped at 50 via `.take(50)`;
   the exact `total` is computed from edge `.ids()` only, so header counts stay
@@ -164,13 +167,15 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   from an unsupersetted mover and a 2-member group is never left single by a
   move.
 - `measurements` has no table: three queries in `measurements.ts`, all
-  `getCurrentUserOrThrow` on the caller's own finished workouts via
-  `edgeX("workouts")` only. `dates` → `startTime`s for the calendar; `bodyweight`
-  → `{ date, bodyweight }` for the Measures chart (`undefined` filtered
-  client-side); `setsPerMuscle` → per exercise, `muscleGroups` via a non-throwing
-  `get` on `immutableExercises` (missing doc skips the exercise) plus
-  `numSets = sets.length` (no `done` filter in the query) for Statistics. All
-  three sort by `startTime` descending and cap at `MAX_MEASUREMENT_WORKOUTS`.
+  `getCurrentUserOrThrow` on the caller's own finished workouts via the shared
+  `recentWorkouts` helper, which reads `ctx.table("workouts")` on the
+  `by_user_start_time` index, ordered `startTime` descending and capped at
+  `MAX_MEASUREMENT_WORKOUTS` (1000) server-side. `dates` → `startTime`s for the
+  calendar; `bodyweight` → `{ date, bodyweight }` for the Measures chart
+  (`undefined` filtered client-side); `setsPerMuscle` → per exercise,
+  `muscleGroups` via a non-throwing `get` on `immutableExercises` (missing doc
+  skips the exercise) plus `numSets = sets.length` (no `done` filter in the
+  query) for Statistics.
   Dates and statistics windows are covered by `docs/agent/dates-charts.md`.
 
 ## Migrations

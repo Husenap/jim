@@ -57,6 +57,11 @@ export function useProfile({ username }: { username?: Id<"users"> }) {
       workouts,
       followers,
       followees,
+      // Read from these queries directly (numFollowers/numFollowees), so
+      // they must be deps even though the list memos above also key off
+      // them: a total-only change must still bust this memo.
+      followersQuery,
+      followeesQuery,
     ],
   );
 

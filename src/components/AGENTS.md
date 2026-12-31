@@ -118,8 +118,11 @@ does the server (see `src/convex/AGENTS.md`).
   instead of clobbering each other.
 - `PageContainer` mounts each navbar once, as a `fixed` `z-50`
   `backdrop-blur` bar (`max-w-5xl`) for both `topNavbar` and `bottomNavbar`,
-  reserving its height with a measured spacer (a `ResizeObserver` on the nav
-  ref sets the spacer's px height; initial 0, corrected on first observation).
+  reserving its height with a measured spacer (measured in an effect on
+  mount via `getBoundingClientRect` — on the first effect flush, not
+  waiting for the observer's first async callback, though the initial
+  height-0 spacer may still paint once — then kept correct by a
+  `ResizeObserver` on the nav ref for later resizes).
   The bottom spacer replaces the old in-flow `iphone-safe-inset` wrapper, since
   the measured nav height already includes the inset. `DrawerPageContainer`
   also mounts each once.
@@ -142,10 +145,26 @@ does the server (see `src/convex/AGENTS.md`).
   `BackButton` calls `router.back()` then hard-navigates to `fallbackUrl` (default
   `"/"`) after 500ms if the URL didn't change. `zap()` from `@/utils/vibration`
   gives haptic feedback on press handlers.
-- `DebouncedInput` overwrites in-progress typing when the parent's `value` changes;
-  its `autoSelect` prop selects all text on focus (only it, not `InputField`,
-  has such a prop), and `InputField`'s number sanitizer keeps the _first
-  separator_ and drops every later one when multiple separators are present.
+- `DebouncedInput` defers a parent's `value` change that arrives while focused
+  and applies it on blur, instead of overwriting in-progress typing — except
+  that typing after the deferred prop arrived makes the local value win on
+  blur (committed via `onValueChange`). Its `autoSelect` prop selects all text
+  on focus (only it, not `InputField`, has such a prop), and `InputField`'s
+  number sanitizer keeps the _first separator_ and drops every later one when
+  multiple separators are present.
+- `Pressable` + inner `<div role="button">` is the established pattern, not a
+  nested-interactive bug: `Pressable` provides press handling only, while the
+  inner div carries `role="button"`, `aria-label`, and the `focus-visible`
+  outline styles. Seen in `workout-post.tsx`, `workout-comments-preview.tsx`,
+  `workout-set-indicator.tsx`, the `live.tsx` previous-set cell, and the
+  profile drawers. Do not move the role/aria onto `Pressable` or drop the
+  inner `role` without first verifying `Pressable` forwards those props.
+- Floating labels in `create-exercise-form.tsx` are `pointer-events-none`
+  absolute overlays (`top-1.5 left-3`, over the input's `pt-6` padding), so
+  clicks pass through to the input/trigger beneath and focus still works;
+  label association relies on HeroUI's internal wiring. Do not remove
+  `pointer-events-none` — the overlay would intercept clicks on the padded
+  input area.
   `TextareaWithMentions` only fires `api.users.search` while an `@`
   mention is being typed (skips otherwise). Form guards are largely presentational: `InputField` defaults to
   `type="text"` (the searchbox role appears only when a caller passes
