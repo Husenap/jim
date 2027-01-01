@@ -86,7 +86,7 @@ Auth rules: no route is explicitly public; `/home`, `/workout`, `/profile`,
 - [x] Unknown paths do not require sign-in and do not crash. — E2E:
       `e2e/unauthenticated.spec.ts` (stays on the path signed out; 404 page
       expected, no auth redirect)
-- [ ] Invalid `/post/<garbage-id>` and `/user/<nonexistent>` show a — E2E: pinned #157/#129 (`e2e/signed-in.spec.ts` — desired not-found state not yet implemented)
+- [ ] Invalid `/post/<garbage-id>` and `/user/<nonexistent>` show a — E2E: #157 fixed (`e2e/signed-in.spec.ts` asserts the failure state + "Back to feed"); `/user/<nonexistent>` still pinned #129
       not-found / empty state, not an infinite spinner or a crash.
 
 ## 2. Global chrome — P1
@@ -287,7 +287,7 @@ Highest-risk area for the hooks fixes. Use Account A; B watches in §9.
 - [ ] **P0** Spectator has no editing controls: no set inputs, no Finish — E2E: partial (`e2e/live.spec.ts` — inputs disabled/readonly and no Finish; exercise menus unasserted)
       button, no exercise menus. Attempting to edit is impossible, not
       just hidden-but-callable via obvious UI.
-- [ ] Non-follower C opening A's live URL directly: blocked/empty (record — E2E: pinned #110 (`e2e/live.spec.ts` — read-only spectate view asserted; blocking policy undecided)
+- [ ] Non-follower C opening A's live URL directly: blocked/empty — E2E: covered (#110 closed; `e2e/live.spec.ts` asserts the access-denied view for a non-follower)
       expected policy; a crash or full edit access is FAIL).
 - [ ] Spectator's view updates when A finishes (§10): strip disappears,
       workout becomes a normal post. — E2E: partial (`e2e/live.spec.ts` —
@@ -553,8 +553,8 @@ environment-bound, needs a third account, or cannot be asserted
 deterministically in `next dev`.
 
 31 items are now fully covered (ticked above, `— E2E:`); the rest are
-partial (`— E2E: partial …`) or pinned known-bad behaviour (#157 + #129
-on one checkbox, #110). Remaining gaps:
+partial (`— E2E: partial …`) or pinned known-bad behaviour (#129 on one
+checkbox). Remaining gaps:
 
 **Covered by the expansion**
 
@@ -618,9 +618,6 @@ on one checkbox, #110). Remaining gaps:
   regression is filed.
 - Slow-network 3G (§13): timing-based assertions are flaky under
   `workers: 1` + shared backend; verify by hand with throttling.
-- Non-follower live visibility (§3/§9, #110): needs a third throwaway
-  account pair and a policy decision first (#110); automating against
-  an undecided policy would pin the wrong behaviour.
 - Hook-order / hydration timing races (§14): covered as well as
   deterministically possible by `e2e/signed-in.spec.ts`; repeated
   drawer open/close cycles remain manual.
