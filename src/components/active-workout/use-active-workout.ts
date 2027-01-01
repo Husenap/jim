@@ -96,9 +96,18 @@ export function useActiveWorkout({
       // A stale optimistic cache may no longer hold these indices; the
       // mutation re-validates server-side, so skip rather than throw.
       if (exercises && isSetIndexInRange(exercises, exerciseIndex, setIndex)) {
-        updateSetData(exercises[exerciseIndex].sets, setIndex, setData);
+        // Never mutate the cached result in place: `getQuery` returns
+        // the client's stored object, and Convex replays still-pending
+        // optimistic updates over it when one completes, so mutating it
+        // corrupts the base and drops/duplicates sets. Patch a copy.
+        const next = exercises.map((exercise, i) =>
+          i === exerciseIndex
+            ? { ...exercise, sets: [...exercise.sets] }
+            : exercise,
+        );
+        updateSetData(next[exerciseIndex]!.sets, setIndex, setData);
 
-        localStore.setQuery(api.activeWorkouts.exercises, { id }, exercises);
+        localStore.setQuery(api.activeWorkouts.exercises, { id }, next);
       }
     },
   );
@@ -109,11 +118,19 @@ export function useActiveWorkout({
       });
       // Stale optimistic cache: skip rather than throw on bad indices.
       if (exercises && isExerciseIndexInRange(exercises, exerciseIndex)) {
-        exercises[exerciseIndex]!.sets.push({
-          type: "normal",
-          done: false,
-        });
-        localStore.setQuery(api.activeWorkouts.exercises, { id }, exercises);
+        // Copy before mutating — see updateSet above.
+        const next = exercises.map((exercise, i) =>
+          i === exerciseIndex
+            ? {
+                ...exercise,
+                sets: [
+                  ...exercise.sets,
+                  { type: "normal" as const, done: false },
+                ],
+              }
+            : exercise,
+        );
+        localStore.setQuery(api.activeWorkouts.exercises, { id }, next);
       } else if (process.env.NODE_ENV === "development") {
         console.warn(
           "addSet optimistic update skipped: stale cache for workout",
@@ -127,8 +144,16 @@ export function useActiveWorkout({
   ).withOptimisticUpdate((localStore, { id, exerciseIndex, setIndex }) => {
     const exercises = localStore.getQuery(api.activeWorkouts.exercises, { id });
     if (exercises && isSetIndexInRange(exercises, exerciseIndex, setIndex)) {
-      exercises[exerciseIndex]!.sets.splice(setIndex, 1);
-      localStore.setQuery(api.activeWorkouts.exercises, { id }, exercises);
+      // Copy before mutating — see updateSet above.
+      const next = exercises.map((exercise, i) =>
+        i === exerciseIndex
+          ? {
+              ...exercise,
+              sets: exercise.sets.filter((_, setIdx) => setIdx !== setIndex),
+            }
+          : exercise,
+      );
+      localStore.setQuery(api.activeWorkouts.exercises, { id }, next);
     } else if (process.env.NODE_ENV === "development") {
       console.warn(
         "removeSet optimistic update skipped: stale cache for workout",
@@ -145,11 +170,14 @@ export function useActiveWorkout({
       id: workoutId,
     });
     if (exercises && isExerciseIndexInRange(exercises, exerciseIndex)) {
-      exercises.splice(exerciseIndex, 1);
+      // `cleanupSupersetAfterRemoval` is pure (returns a new array);
+      // filter rather than splice the cached array first.
       localStore.setQuery(
         api.activeWorkouts.exercises,
         { id: workoutId },
-        cleanupSupersetAfterRemoval(exercises),
+        cleanupSupersetAfterRemoval(
+          exercises.filter((_, i) => i !== exerciseIndex),
+        ),
       );
     } else if (process.env.NODE_ENV === "development") {
       console.warn(
@@ -165,11 +193,13 @@ export function useActiveWorkout({
       id: workoutId,
     });
     if (activeWorkout) {
-      activeWorkout.bodyweight = bodyweight;
       localStore.setQuery(
         api.activeWorkouts.get,
         { id: workoutId },
-        activeWorkout,
+        {
+          ...activeWorkout,
+          bodyweight,
+        },
       );
     } else if (process.env.NODE_ENV === "development") {
       console.warn(

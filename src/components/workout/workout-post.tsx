@@ -41,14 +41,12 @@ export default function WorkoutPost() {
         api.workouts.paginatedWorkouts,
       )) {
         if (query.value) {
-          query.value.page = query.value.page.filter(
-            (r) => r.workout._id !== workoutId,
-          );
-          localStore.setQuery(
-            api.workouts.paginatedWorkouts,
-            query.args,
-            query.value,
-          );
+          // Copy before filtering: never mutate the cached result
+          // in place (see updateSet in use-active-workout.ts).
+          localStore.setQuery(api.workouts.paginatedWorkouts, query.args, {
+            ...query.value,
+            page: query.value.page.filter((r) => r.workout._id !== workoutId),
+          });
         }
       }
 

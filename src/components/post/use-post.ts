@@ -30,38 +30,51 @@ export function usePost({
   ).withOptimisticUpdate((localStore, { workoutId }) => {
     if (!currentUser) return;
 
+    // Pure: never mutate the cached `likers` array in place (see
+    // updateSet in use-active-workout.ts).
     const toggleLikers = (likers: (typeof currentUser)[]) => {
-      const sizeBefore = likers.length;
-      likers.splice(
-        0,
-        likers.length,
-        ...likers.filter((l) => l._id !== currentUser._id),
-      );
-      if (likers.length === sizeBefore) {
-        likers.push(currentUser);
-      }
+      const filtered = likers.filter((l) => l._id !== currentUser._id);
+      return filtered.length === likers.length
+        ? [...filtered, currentUser]
+        : filtered;
     };
 
     // Details cache (detail view). Skip when pending (undefined) or
     // missing (null), or when the cached workout is a different one.
     const details = localStore.getQuery(api.workouts.details, { workoutId });
     if (details?.workout._id === workoutId) {
-      toggleLikers(details.workout.likers);
-      localStore.setQuery(api.workouts.details, { workoutId }, details);
+      localStore.setQuery(
+        api.workouts.details,
+        { workoutId },
+        {
+          ...details,
+          workout: {
+            ...details.workout,
+            likers: toggleLikers(details.workout.likers),
+          },
+        },
+      );
     }
 
     // Paginated feed caches, independently of the details leg above.
     for (const query of localStore.getAllQueries(
       api.workouts.paginatedWorkouts,
     )) {
-      const result = query.value?.page.find((r) => r.workout._id === workoutId);
-      if (result) {
-        toggleLikers(result.workout.likers);
-        localStore.setQuery(
-          api.workouts.paginatedWorkouts,
-          query.args,
-          query.value,
-        );
+      if (query.value?.page.some((r) => r.workout._id === workoutId)) {
+        localStore.setQuery(api.workouts.paginatedWorkouts, query.args, {
+          ...query.value,
+          page: query.value.page.map((r) =>
+            r.workout._id === workoutId
+              ? {
+                  ...r,
+                  workout: {
+                    ...r.workout,
+                    likers: toggleLikers(r.workout.likers),
+                  },
+                }
+              : r,
+          ),
+        });
       }
     }
   });
