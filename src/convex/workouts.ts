@@ -118,7 +118,7 @@ export const create = mutation({
     const activeWorkout = await ctx
       .table("activeWorkouts")
       .getX(activeWorkoutId);
-    if (user?._id !== activeWorkout.userId)
+    if (user._id !== activeWorkout.userId)
       throw new Error("You're not the owner of the active workout!");
 
     const cleanExercises = activeWorkout.exercises
