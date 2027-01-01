@@ -12,21 +12,34 @@ import {
 } from "convex/server";
 import { v } from "convex/values";
 
+// Non-throwing lookups throughout: a finished workout whose
+// `immutableExercises` doc or comment author is gone (refcount drift,
+// a purge) still renders — the orphaned exercise/comment is skipped
+// instead of failing the whole `details` query or feed page. This is
+// read-only output, so skipping cannot shift indices used by writes
+// (unlike `activeWorkouts.exercises`, which stays throwing).
 async function extractWorkoutData(ctx: QueryCtx, workout: Ent<"workouts">) {
   return {
     ...workout.doc(),
-    exercises: await Promise.all(
-      workout.exercises.map(async (e) => ({
-        ...e,
-        exercise: (await ctx.table("immutableExercises").getX(e.exercise))
-          .exercise,
-      })),
-    ),
+    exercises: (
+      await Promise.all(
+        workout.exercises.map(async (e) => {
+          const immutable = await ctx
+            .table("immutableExercises")
+            .get(e.exercise);
+          if (!immutable) return null;
+          return { ...e, exercise: immutable.exercise };
+        }),
+      )
+    ).filter((e) => e !== null),
     likers: await workout.edgeX("likers").docs(),
-    comments: await workout.edgeX("comments").map(async (comment) => ({
-      ...comment,
-      author: await ctx.table("users").getX(comment.authorId).doc(),
-    })),
+    comments: (
+      await workout.edgeX("comments").map(async (comment) => {
+        const author = await ctx.table("users").get(comment.authorId);
+        if (!author) return null;
+        return { ...comment, author: author.doc() };
+      })
+    ).filter((c) => c !== null),
   };
 }
 
@@ -49,11 +62,12 @@ export const details = query({
     const workout = await ctx.table("workouts").get(workoutId);
     if (!workout) return null;
 
-    const user = await ctx.table("users").getX(workout.userId).doc();
+    const user = await ctx.table("users").get(workout.userId);
+    if (!user) return null;
 
     return {
       workout: await extractWorkoutData(ctx, workout),
-      user,
+      user: user.doc(),
     };
   },
 });
@@ -73,9 +87,9 @@ export const create = mutation({
     ctx,
     { activeWorkoutId, title, description, startTime, endTime },
   ) => {
-    // Pure parameter validation before any DB read. The auth/ownership
-    // ordering below is left as-is: getCurrentUser is non-throwing and
-    // the ownership comparison throws before `user` is dereferenced.
+    // Pure parameter validation before any DB read. Then resolve the
+    // caller explicitly: a missing identity/user row throws here
+    // instead of falling through to the ownership check.
     if (title.trim() === "") {
       throw new Error("Workout title must not be empty");
     }
@@ -100,7 +114,7 @@ export const create = mutation({
     if (endTime > Date.now() + graceWindowMs) {
       throw new Error("endTime must not be in the future");
     }
-    const user = await getCurrentUser(ctx);
+    const user = await getCurrentUserOrThrow(ctx);
     const activeWorkout = await ctx
       .table("activeWorkouts")
       .getX(activeWorkoutId);
@@ -200,8 +214,8 @@ export const paginatedWorkouts = query({
   // user row not yet synced) returns a terminal empty page: throwing
   // surfaces as a console error on every feed mount, and an
   // `isDone: false` empty page made `usePaginatedQuery` retry forever.
-  // Paginate/extract errors propagate (`getCurrentUser` itself swallows
-  // user-lookup errors into the empty page above).
+  // Paginate/extract errors propagate; a workout whose owner row is
+  // gone is skipped below instead of failing the page.
   handler: async (ctx, { userId, paginationOpts, discovery }) => {
     const user = await getCurrentUser(ctx);
     if (!user) {
@@ -243,12 +257,18 @@ export const paginatedWorkouts = query({
 
     return {
       ...results,
-      page: await Promise.all(
-        results.page.map(async (workout) => ({
-          workout: await extractWorkoutData(ctx, workout),
-          user: await ctx.table("users").getX(workout.userId).doc(),
-        })),
-      ),
+      page: (
+        await Promise.all(
+          results.page.map(async (workout) => {
+            const owner = await ctx.table("users").get(workout.userId);
+            if (!owner) return null;
+            return {
+              workout: await extractWorkoutData(ctx, workout),
+              user: owner.doc(),
+            };
+          }),
+        )
+      ).filter((entry) => entry !== null),
     };
   },
 });

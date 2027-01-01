@@ -68,9 +68,11 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   copy that pattern blindly (see `docs/agent/external-docs.md`).
 - Auth comes from `ctx.auth.getUserIdentity()`, resolved via `getCurrentUser` /
   `getCurrentUserOrThrow` in `users.ts` (identity `subject` → `users.externalId`).
-  `getCurrentUser` swallows _all_ errors and returns `null`; `getCurrentUserOrThrow`
-  is typed against `QueryCtx` only yet is called from mutations. `userByUsername`
-  swallows misses to `null`; `userByExternalId` is private and uses throwing `getX`.
+  `getCurrentUser` returns `null` only for no identity / no `users` row for the
+  subject (non-throwing `get` by `externalId`); real lookup errors propagate.
+  Both helpers are typed `QueryCtx | MutationCtx`. `userByUsername`
+  swallows misses to `null`; `userByExternalIdMaybe` is private and uses
+  the non-throwing `get` by `externalId`.
   `internalQuery` and `EntWriter` are exported but unused. Most mutations throw
   via `getCurrentUserOrThrow`;
   null-tolerant callers (`users.current`, `users.search`, `isFollower`/`isFollowee`,
@@ -102,8 +104,8 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   `routines.create`/`update` verify every exercise exists and is usable, and
   that `exercisesData` length matches `exercises`. `createOrTake` stays
   existence-only (refcount choke point); callers assert usability first.
-  `workouts.create` uses non-throwing `getCurrentUser` and relies on the ownership
-  comparison throwing before it dereferences `user._id` — fragile, don't reorder.
+  `workouts.create` resolves the caller explicitly with `getCurrentUserOrThrow`
+  before the ownership comparison.
 - Only `workouts.paginatedWorkouts` is paginated. Bounded queries: `users.search`
   (`.take(15)` in every branch, including the empty-query followees branch),
   `measurements.*` (bounded server-side read via the `by_user_start_time`
@@ -129,9 +131,13 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   wins over `discovery`; the default feed is followees _plus the requester_
   (`followees.push(user._id)`), while `discovery` is unfiltered — _all_ users'
   workouts, not followees-plus-discovery.
-- `workouts.extractWorkoutData` is all-or-nothing: any missing `immutableExercises`
-  doc or comment author makes `getX` throw and fails the whole `details` query or
-  `paginatedWorkouts` page.
+- `workouts.extractWorkoutData` tolerates missing docs: a missing `immutableExercises`
+  doc skips that exercise and a missing comment author skips that comment (non-throwing
+  `get`), instead of failing the whole `details` query or `paginatedWorkouts` page.
+  `details` returns `null` and `paginatedWorkouts` skips the entry when the workout
+  owner's `users` row is missing. `activeWorkouts.exercises` deliberately still
+  throws on a missing immutable doc — it is index-addressed by live mutations, so
+  skipping would shift indices (its error surfaces via `loadError`).
 - Read shapes are inconsistent: `routines.get` returns `.doc()`ed exercises while
   `routines.custom` returns raw `Ent` spreads with an un-awaited thenable
   `PromiseArray`; `exercises.builtin`/`custom` return raw query/edge thenables, not

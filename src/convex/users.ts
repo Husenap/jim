@@ -184,12 +184,13 @@ export const updateBodyweight = mutation({
   },
   handler: async (ctx, { bodyweight }) => {
     assertValidBodyweight(bodyweight);
-    // Intentionally non-throwing: the bodyweight-only counterpart of
-    // `updateProfile`, for surfaces (Measures navbar, live workout)
-    // with no bio/link in hand. Both callers sit behind
-    // `auth.protect()`, but the user row may not have synced yet on a
-    // cold start — silently no-op instead of failing a best-effort
-    // set (pinned by users.test.ts).
+    // Intentionally non-throwing for a missing user row: the
+    // bodyweight-only counterpart of `updateProfile`, for surfaces
+    // (Measures navbar, live workout) with no bio/link in hand. Both
+    // callers sit behind `auth.protect()`, but the user row may not
+    // have synced yet on a cold start — silently no-op instead of
+    // failing a best-effort set (pinned by users.test.ts). Real
+    // lookup errors from `getCurrentUser` still propagate.
     const user = await getCurrentUser(ctx);
     if (user) {
       await ctx.table("users").getX(user._id).patch({ bodyweight });
@@ -524,29 +525,43 @@ export const resetTestUserData = internalMutation({
   },
 });
 
-export async function getCurrentUserOrThrow(ctx: QueryCtx) {
+export async function getCurrentUserOrThrow(ctx: QueryCtx | MutationCtx) {
   const userRecord = await getCurrentUser(ctx);
   if (!userRecord) throw new Error("Can't get current user");
   return await userRecord;
 }
 
-export async function getCurrentUser(ctx: QueryCtx) {
+// `null` only for the expected "no current user" cases — no identity, or
+// no `users` row for the identity's subject. Real lookup errors
+// propagate instead of being masked as "not signed in".
+export async function getCurrentUser(ctx: QueryCtx | MutationCtx) {
   const identity = await ctx.auth.getUserIdentity();
   if (identity === null) {
     return null;
   }
-  try {
-    return await userByExternalId(ctx, identity.subject);
-  } catch {
-    return null;
-  }
+  return await userByExternalIdMaybe(ctx, identity.subject);
 }
 
-async function userByExternalId(ctx: QueryCtx, externalId: string) {
-  return await ctx.table("users").getX("externalId", externalId);
+// Overloaded so each ctx kind keeps its own `table` typing — a bare
+// `QueryCtx | MutationCtx` union makes the Ents `.get` overloads
+// uncallable. The implementation casts to `QueryCtx` (read-only, the
+// original return type); `get` is identical on both ctx kinds.
+async function userByExternalIdMaybe(
+  ctx: QueryCtx,
+  externalId: string,
+): Promise<Awaited<ReturnType<typeof lookupByExternalId>>>;
+async function userByExternalIdMaybe(
+  ctx: MutationCtx,
+  externalId: string,
+): Promise<Awaited<ReturnType<typeof lookupByExternalId>>>;
+async function userByExternalIdMaybe(
+  ctx: QueryCtx | MutationCtx,
+  externalId: string,
+) {
+  return lookupByExternalId(ctx as QueryCtx, externalId);
 }
 
-async function userByExternalIdMaybe(ctx: QueryCtx, externalId: string) {
+async function lookupByExternalId(ctx: QueryCtx, externalId: string) {
   return await ctx.table("users").get("externalId", externalId);
 }
 

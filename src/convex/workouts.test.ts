@@ -343,6 +343,38 @@ test("workouts.create throws when finishing another user's active workout", asyn
   ).rejects.toThrow("You're not the owner of the active workout!");
 });
 
+test("workouts.create throws for an unauthenticated caller", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const activeWorkoutId = await startWithExercise(t, "clerk-alice", bench);
+
+  await expect(
+    t.mutation(api.workouts.create, {
+      activeWorkoutId,
+      title: "Workout",
+      startTime: BASE_TIME,
+      endTime: BASE_TIME + 1_000,
+    }),
+  ).rejects.toThrow("Can't get current user");
+});
+
+test("workouts.create throws for an authenticated caller with no users row", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const activeWorkoutId = await startWithExercise(t, "clerk-alice", bench);
+
+  await expect(
+    asUser(t, "clerk-ghost").mutation(api.workouts.create, {
+      activeWorkoutId,
+      title: "Workout",
+      startTime: BASE_TIME,
+      endTime: BASE_TIME + 1_000,
+    }),
+  ).rejects.toThrow("Can't get current user");
+});
+
 test("workouts.remove throws for a non-owner", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });
@@ -537,7 +569,7 @@ test("paginatedWorkouts returns a terminal empty page when the user row is missi
   expect(page).toEqual({ page: [], isDone: true, continueCursor: "" });
 });
 
-test("paginatedWorkouts propagates a missing immutableExercises document instead of returning an empty page", async () => {
+test("paginatedWorkouts skips an exercise whose immutableExercises document is missing", async () => {
   const t = convexTest(schema, modules);
   await seedUser(t, { externalId: "clerk-alice" });
   const bench = await seedExercise(t, { name: "Bench Press" });
@@ -548,11 +580,146 @@ test("paginatedWorkouts propagates a missing immutableExercises document instead
     await ctx.db.delete("immutableExercises", immutable._id);
   });
 
-  await expect(
-    asUser(t, "clerk-alice").query(api.workouts.paginatedWorkouts, {
-      paginationOpts: { numItems: 5, cursor: null },
-    }),
-  ).rejects.toThrow();
+  const page = await asUser(t, "clerk-alice").query(
+    api.workouts.paginatedWorkouts,
+    { paginationOpts: { numItems: 5, cursor: null } },
+  );
+  expect(page.page).toHaveLength(1);
+  expect(page.page[0]?.workout.exercises).toEqual([]);
+});
+
+test("details skips an exercise whose immutableExercises document is missing", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const finished = await finishWorkout(t, "clerk-alice", {
+    exerciseId: bench,
+  });
+
+  const immutable = (await collect(t, "immutableExercises"))[0]!;
+  await t.run(async (ctx) => {
+    await ctx.db.delete("immutableExercises", immutable._id);
+  });
+
+  const details = await t.query(api.workouts.details, {
+    workoutId: finished._id,
+  });
+  expect(details?.workout.exercises).toEqual([]);
+});
+
+test("details skips a comment whose author row is missing", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  const bobId = await seedUser(t, {
+    externalId: "clerk-bob",
+    username: "bob",
+    name: "Bob",
+  });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const finished = await finishWorkout(t, "clerk-alice", {
+    exerciseId: bench,
+  });
+  await asUser(t, "clerk-bob").mutation(api.comments.addComment, {
+    text: "Nice work",
+    workoutId: finished._id,
+  });
+
+  await t.run(async (ctx) => {
+    await ctx.db.delete("users", bobId);
+  });
+
+  const details = await t.query(api.workouts.details, {
+    workoutId: finished._id,
+  });
+  expect(details?.user._id).toBe(aliceId);
+  expect(details?.workout.comments).toEqual([]);
+});
+
+test("details returns null when the workout owner row is missing", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const finished = await finishWorkout(t, "clerk-alice", {
+    exerciseId: bench,
+  });
+
+  await t.run(async (ctx) => {
+    await ctx.db.delete("users", aliceId);
+  });
+
+  expect(
+    await t.query(api.workouts.details, { workoutId: finished._id }),
+  ).toBeNull();
+});
+
+test("paginatedWorkouts skips a workout whose owner row is missing", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bobId = await seedUser(t, {
+    externalId: "clerk-bob",
+    username: "bob",
+    name: "Bob",
+  });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  await finishWorkout(t, "clerk-alice", { exerciseId: bench, title: "Mine" });
+  await finishWorkout(t, "clerk-bob", {
+    exerciseId: bench,
+    title: "Bob's",
+    startTime: BASE_TIME + 1_000,
+    endTime: BASE_TIME + 2_000,
+  });
+
+  await t.run(async (ctx) => {
+    await ctx.db.delete("users", bobId);
+  });
+
+  const page = await asUser(t, "clerk-alice").query(
+    api.workouts.paginatedWorkouts,
+    { discovery: true, paginationOpts: { numItems: 5, cursor: null } },
+  );
+  expect(page.page.map((p) => p.workout.title)).toEqual(["Mine"]);
+});
+
+test("paginatedWorkouts continues past a page fully filtered by missing owners", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice" });
+  const bobId = await seedUser(t, {
+    externalId: "clerk-bob",
+    username: "bob",
+    name: "Bob",
+  });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  await finishWorkout(t, "clerk-alice", { exerciseId: bench, title: "Mine" });
+  await finishWorkout(t, "clerk-bob", {
+    exerciseId: bench,
+    title: "Bob's",
+    startTime: BASE_TIME + 1_000,
+    endTime: BASE_TIME + 2_000,
+  });
+
+  await t.run(async (ctx) => {
+    await ctx.db.delete("users", bobId);
+  });
+
+  // Descending by startTime, Bob's (newer) workout is the first
+  // underlying page and is filtered out entirely.
+  const first = await asUser(t, "clerk-alice").query(
+    api.workouts.paginatedWorkouts,
+    { discovery: true, paginationOpts: { numItems: 1, cursor: null } },
+  );
+  expect(first.page).toEqual([]);
+  expect(first.isDone).toBe(false);
+  expect(first.continueCursor).not.toBe("");
+
+  const second = await asUser(t, "clerk-alice").query(
+    api.workouts.paginatedWorkouts,
+    {
+      discovery: true,
+      paginationOpts: { numItems: 1, cursor: first.continueCursor },
+    },
+  );
+  expect(second.page.map((p) => p.workout.title)).toEqual(["Mine"]);
+  expect(second.isDone).toBe(true);
 });
 
 test("workouts.remove keeps the pastExerciseSets history row when the refCount reaches zero", async () => {
