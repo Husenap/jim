@@ -14,14 +14,14 @@ import WorkoutUser from "@/components/workout/workout-user";
 import { Separator } from "@heroui/react";
 
 export default function PostDetails() {
-  const { workout, user } = usePostContext();
+  const { workout, user, isPending } = usePostContext();
 
-  if (workout === undefined || user === undefined) {
+  if (isPending) {
     return <FullscreenSpinner />;
   }
 
-  if (!workout && !user) {
-    return <span>Failed to get workout details!</span>;
+  if (!workout || !user) {
+    return <p role="alert">Failed to get workout details. Please try again.</p>;
   }
 
   return (

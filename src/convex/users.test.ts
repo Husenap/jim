@@ -48,6 +48,19 @@ test("users.current returns null for an unknown identity subject", async () => {
   ).toBeNull();
 });
 
+test("users.current propagates a real lookup error instead of returning null", async () => {
+  const t = convexTest(schema, modules);
+  // Duplicate `externalId` rows are schema-legal (non-unique index), but
+  // the index `.get` goes through `.unique()` and throws — that error
+  // must surface, not be masked as "not signed in".
+  await seedUser(t, { externalId: "clerk-dup" });
+  await seedUser(t, { externalId: "clerk-dup", username: "dup2" });
+
+  await expect(
+    asUser(t, "clerk-dup").query(api.users.current, {}),
+  ).rejects.toThrow(/unique\(\) query returned more than one result/);
+});
+
 test("users.byUsername returns the user, or null for an unknown username", async () => {
   const t = convexTest(schema, modules);
   const userId = await seedUser(t, { username: "alice", name: "Alice" });
@@ -249,6 +262,15 @@ test("users.updateBodyweight patches only bodyweight and validates it", async ()
 
   await expect(
     t.mutation(api.users.updateBodyweight, { bodyweight: 90 }),
+  ).resolves.toBeNull();
+  expect((await getDoc(t, "users", userId))?.bodyweight).toBeUndefined();
+
+  // Authenticated but no `users` row yet (unsynced): also a silent
+  // no-op, distinct from the unauthenticated case above.
+  await expect(
+    asUser(t, "clerk-ghost").mutation(api.users.updateBodyweight, {
+      bodyweight: 90,
+    }),
   ).resolves.toBeNull();
   expect((await getDoc(t, "users", userId))?.bodyweight).toBeUndefined();
 });

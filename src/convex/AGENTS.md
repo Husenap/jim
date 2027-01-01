@@ -132,8 +132,10 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   (`followees.push(user._id)`), while `discovery` is unfiltered — _all_ users'
   workouts, not followees-plus-discovery.
 - `workouts.extractWorkoutData` tolerates missing docs: a missing `immutableExercises`
-  doc skips that exercise and a missing comment author skips that comment (non-throwing
-  `get`), instead of failing the whole `details` query or `paginatedWorkouts` page.
+  doc skips that exercise, a missing comment author skips that comment, and a
+  missing liker is skipped too (likers resolved via edge `ids()` + non-throwing
+  `get`, not `edgeX().docs()`, which throws on a dangling edge), instead of
+  failing the whole `details` query or `paginatedWorkouts` page.
   `details` returns `null` and `paginatedWorkouts` skips the entry when the workout
   owner's `users` row is missing. `activeWorkouts.exercises` deliberately still
   throws on a missing immutable doc — it is index-addressed by live mutations, so

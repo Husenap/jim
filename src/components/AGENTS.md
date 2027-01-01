@@ -42,7 +42,10 @@ does the server (see `src/convex/AGENTS.md`).
   with `react-intersection-observer` `InView` + `loadMore`.
 - Context hooks collapse raw `useQuery` results into a `useMemo`'d object, so no
   `isPending`/`isError` survives into the context — except `use-active-workout.ts`,
-  which exposes a `loadError` string (see the exception above). `use-profile.ts` coerces loading
+  which exposes a `loadError` string (see the exception above), and `use-post.ts`,
+  which exposes an `isPending` flag (`workoutId` set but `details` still
+  `undefined`) so `post-details.tsx` can tell loading apart from a resolved
+  `null` (missing workout/owner) instead of spinning forever. `use-profile.ts` coerces loading
   with `?? false` (follow flags) and `?? []` / `?? 0` (the capped
   `followers`/`followees` `list`/`total` pair), and
   `workouts.get` returns `[]` for a missing user too — "no workouts" and "unknown

@@ -13,11 +13,12 @@ import {
 import { v } from "convex/values";
 
 // Non-throwing lookups throughout: a finished workout whose
-// `immutableExercises` doc or comment author is gone (refcount drift,
-// a purge) still renders — the orphaned exercise/comment is skipped
-// instead of failing the whole `details` query or feed page. This is
-// read-only output, so skipping cannot shift indices used by writes
-// (unlike `activeWorkouts.exercises`, which stays throwing).
+// `immutableExercises` doc, comment author, or liker is gone (refcount
+// drift, a purge) still renders — the orphaned exercise/comment/liker
+// is skipped instead of failing the whole `details` query or feed
+// page. This is read-only output, so skipping cannot shift indices
+// used by writes (unlike `activeWorkouts.exercises`, which stays
+// throwing).
 async function extractWorkoutData(ctx: QueryCtx, workout: Ent<"workouts">) {
   return {
     ...workout.doc(),
@@ -32,7 +33,16 @@ async function extractWorkoutData(ctx: QueryCtx, workout: Ent<"workouts">) {
         }),
       )
     ).filter((e) => e !== null),
-    likers: await workout.edgeX("likers").docs(),
+    // Resolve likers by id with a non-throwing `get`: `edgeX().docs()`
+    // throws on a dangling liker edge, unlike the legs above.
+    likers: (
+      await Promise.all(
+        (await workout.edge("likers").ids()).map(async (id) => {
+          const liker = await ctx.table("users").get(id);
+          return liker?.doc() ?? null;
+        }),
+      )
+    ).filter((l) => l !== null),
     comments: (
       await workout.edgeX("comments").map(async (comment) => {
         const author = await ctx.table("users").get(comment.authorId);

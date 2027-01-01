@@ -635,6 +635,33 @@ test("details skips a comment whose author row is missing", async () => {
   expect(details?.workout.comments).toEqual([]);
 });
 
+test("details skips a liker whose user row is missing", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+  const bobId = await seedUser(t, {
+    externalId: "clerk-bob",
+    username: "bob",
+    name: "Bob",
+  });
+  const bench = await seedExercise(t, { name: "Bench Press" });
+  const finished = await finishWorkout(t, "clerk-alice", {
+    exerciseId: bench,
+  });
+  await asUser(t, "clerk-bob").mutation(api.workouts.toggleLike, {
+    workoutId: finished._id,
+  });
+
+  await t.run(async (ctx) => {
+    await ctx.db.delete("users", bobId);
+  });
+
+  const details = await t.query(api.workouts.details, {
+    workoutId: finished._id,
+  });
+  expect(details?.user._id).toBe(aliceId);
+  expect(details?.workout.likers).toEqual([]);
+});
+
 test("details returns null when the workout owner row is missing", async () => {
   const t = convexTest(schema, modules);
   const aliceId = await seedUser(t, { externalId: "clerk-alice" });

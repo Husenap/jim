@@ -544,8 +544,15 @@ export async function getCurrentUser(ctx: QueryCtx | MutationCtx) {
 
 // Overloaded so each ctx kind keeps its own `table` typing — a bare
 // `QueryCtx | MutationCtx` union makes the Ents `.get` overloads
-// uncallable. The implementation casts to `QueryCtx` (read-only, the
-// original return type); `get` is identical on both ctx kinds.
+// uncallable. Both overloads derive their return type from
+// `lookupByExternalId`, i.e. the `QueryCtx` ent type: for a
+// `MutationCtx` the runtime object is actually an `EntWriter` (a
+// superset for the read surface callers use — `._id`, `.doc()`,
+// `.edge*`), so the declared type is an approximation, not the exact
+// writer type. One read-only cast lookup suffices because `get` is
+// identical on both ctx kinds; `entsTableFactory` already picked the
+// writer impl from the original `ctx.db` before `functions.ts` blanked
+// `db` on the custom ctx.
 async function userByExternalIdMaybe(
   ctx: QueryCtx,
   externalId: string,

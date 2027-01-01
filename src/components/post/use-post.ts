@@ -101,17 +101,30 @@ export function usePost({
     [addCommentMutation, workoutData],
   );
 
+  // `undefined` from `useQuery` means loading, while `null` means the
+  // query resolved with no workout (e.g. a missing owner row). Surface
+  // the distinction so consumers don't spin forever on `null`.
+  const isPending = workoutId !== undefined && workoutData === undefined;
+
   // Create context object
   const context = useMemo(
     () => ({
       workout: workoutData?.workout,
       user: workoutData?.user,
+      isPending,
       toggleLike: workoutData ? toggleLike : undefined,
       addComment: workoutData ? addComment : undefined,
       currentUser,
       commentsDisclosure,
     }),
-    [workoutData, toggleLike, addComment, currentUser, commentsDisclosure],
+    [
+      workoutData,
+      isPending,
+      toggleLike,
+      addComment,
+      currentUser,
+      commentsDisclosure,
+    ],
   );
 
   return context;
