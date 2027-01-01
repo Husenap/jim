@@ -1,13 +1,15 @@
 import { WorkoutDetailsType } from "@/convex/workouts";
 import { cn, Pressable } from "@heroui/react";
 
-// Light-theme variants are darkened to ≥4.5:1 on light backgrounds. The
-// `dark:` variants are lightened to ≥4.5:1 on the darkest done-row
-// completion bands (55% `--completion` over dark `--surface`); the letters
-// render at 18px bold, which is below the large-text threshold.
-export const colorWarmup = "text-[#8a5a00] dark:text-[#ffecab]";
-export const colorDrop = "text-[#0369a1] dark:text-[#d6f2ff]";
-export const colorFailure = "text-[#b91c1c] dark:text-[#ffe8e1]";
+// Set-type colors: one distinct, saturated hue per type in both themes
+// (amber = warm up, red = failure, sky = drop). Light uses the darker
+// 700 shade (5.0–6.5:1 on white); dark uses the brighter 400 shade
+// (6.4–10.6:1 on dark surfaces). A saturated red/sky cannot reach 4.5:1
+// on the teal done-row band without going pastel, so done rows in dark
+// mode trade band contrast for vividness.
+export const colorWarmup = "text-[#b45309] dark:text-[#fbbf24]";
+export const colorDrop = "text-[#0369a1] dark:text-[#38bdf8]";
+export const colorFailure = "text-[#b91c1c] dark:text-[#f87171]";
 
 export default function WorkoutSetIndicator({
   index,

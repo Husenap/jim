@@ -3,17 +3,14 @@ import { SetRowType } from "@/components/active-workout/active-workout-types";
 import DrawerMenu from "@/components/drawer-menu/drawer-menu";
 import DrawerMenuContent from "@/components/drawer-menu/drawer-menu-content";
 import DrawerMenuTrigger from "@/components/drawer-menu/drawer-menu-trigger";
+import {
+  colorDrop,
+  colorFailure,
+  colorWarmup,
+} from "@/components/workout/workout-set-indicator";
 import { SetType } from "@/convex/schema";
 import { cn, MenuItem, Pressable } from "@heroui/react";
 import { X } from "lucide-react";
-
-// Light-theme variants are darkened to ≥4.5:1 on light backgrounds. The
-// `dark:` variants are lightened to ≥4.5:1 on the darkest done-row
-// completion bands (55% `--completion` over dark `--surface`); the letters
-// render at 18px bold, which is below the large-text threshold.
-const colorWarmup = "text-[#8a5a00] dark:text-[#ffecab]";
-const colorDrop = "text-[#0369a1] dark:text-[#d6f2ff]";
-const colorFailure = "text-[#b91c1c] dark:text-[#ffe8e1]";
 
 const setTypeButtons: {
   color: string;
