@@ -141,10 +141,9 @@ change, in order.
 
 ## dev → main promotion review loop
 
-Standard for every `dev` → `main` promotion PR. The loop runs until the
-promotion diff is reviewed clean with **no blockers, no should-fix
-items, and no nits** — then it is handed to a human to merge (see the
-guardrails below). Each round is a fresh, independent review: never
+Standard for every `dev` → `main` promotion PR. The loop runs until
+no blocking or in-scope findings remain after the triage in step 3 —
+then it is handed to a human to merge (see the guardrails below). Each round is a fresh, independent review: never
 reuse a prior reviewer session, and never let the agent that wrote the
 change review its own work.
 
@@ -174,19 +173,26 @@ change review its own work.
    on memory of earlier rounds.
    Update the promotion PR description with the verdict (and the
    staging result from step 5 of this loop) before acting on the findings.
-3. **Fix everything the reviewer reported, including nits.** Work on
-   a new `feature/<fix>` branch cut from fast-forwarded `dev`. Never
-   push fixes straight to `dev` or `main`, and never cherry-pick them
-   onto `main`. Re-verify before pushing: `pnpm exec convex dev` if
-   backend code changed, then `pnpm verify` and `pnpm build`.
+3. **Triage the findings critically — fix blockers and in-scope
+   should-fixes; defer the rest.** Fix blockers always, should-fixes
+   when they are in the cumulative diff and within the goal, and
+   nits only when trivial and in the changed code. Record what was
+   deferred and why in the promotion PR description. Guideline/audit
+   findings in untouched code are out of scope — do not churn code
+   the change did not touch. Work on a new `feature/<fix>` branch cut
+   from fast-forwarded `dev`. Never push fixes straight to `dev` or
+   `main`, and never cherry-pick them onto `main`. Re-verify before
+   pushing: `pnpm exec convex dev` if backend code changed, then
+   `pnpm verify` and `pnpm build`.
 4. **Fix PR to `dev`.** Open a PR with `base: dev` describing each
    finding and its fix (opening rules, including before/after
    screenshots for UI fixes, follow the main list's step 4 above).
    Give the fix PR
    its own fresh independent review, to the same standard as step 2.
-   "Clean" means **zero findings of any severity**: if the review
-   reports anything, amend the fix branch and get another fresh
-   review — repeat until clean. Then merge it to `dev` one PR at a
+   "Ready" means no blocking or in-scope findings remain after the
+   triage in step 3: if the review reports any, amend the fix branch
+   and get another fresh review — repeat until ready. Then merge it
+   to `dev` one PR at a
    time, squash-merged via the API (`{"Do": "squash"}`), after
    verifying state and mergeability before _and_ after, and only with
    the user's explicit instruction for that merge (see guardrails).
@@ -203,11 +209,12 @@ change review its own work.
    Once step 8 is done (or not applicable), have a fresh
    independent reviewer review the
    promotion PR's current diff from scratch. Repeat steps 3–5 until
-   the promotion review reports zero findings of any severity.
+   the promotion review has no blocking or in-scope findings
+   remaining.
 6. **Hand off for the human merge.** When the promotion review is
-   clean **and** step 8 is done on the current `dev` head (deploy
+   ready **and** step 8 is done on the current `dev` head (deploy
    `READY`, plus a staging E2E pass if the user asked for one),
-   report the PR URL, head SHA, and the clean verdict, and stop. The
+   report the PR URL, head SHA, and the ready verdict, and stop. The
    human merges it in the hosting interface, fast-forward-only. Then
    fast-forward local `dev`/`main` and run post-merge staging
    (step 8) if applicable.
@@ -223,5 +230,7 @@ Guardrails this loop does **not** change:
   user explicitly authorized the entire loop run up front). Never
   force-push `dev` or `main`, and never delete `dev` or `main`
   branches.
-- A review round that finds nothing is the only exit from the loop:
-  do not merge the promotion early "because it looked clean before".
+- A review round with no blocking or in-scope findings remaining
+  (deferred findings recorded per step 3) is the only exit from the
+  loop: do not merge the promotion early "because it looked ready
+  before".
