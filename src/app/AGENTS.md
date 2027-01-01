@@ -18,9 +18,10 @@ repo root.
   for `authorizedParties` and a cheap early redirect: signed-in users hitting a
   non-member route are redirected to `/profile` (only `pathname` is overwritten,
   so the query string survives), so `/` is effectively signed-out-only. The
-  matcher always runs for `/api|trpc`, so a signed-in `fetch` to `/api/*`
-  receives a redirect to `/profile`, not JSON; `.json` files are _not_ excluded
-  from the matcher (`js(?!on)` lookahead).
+  matcher always runs for `/api|trpc` (only `clerkMiddleware` context
+  there — no signed-in redirect, so a signed-in `fetch` to `/api/*` or
+  `/trpc/*` is not 307-redirected to `/profile`), and `.json` files are
+  excluded from the matcher (`json` alternative before `js(?!on)`).
 - Provider order in `src/app/providers.tsx` — preserve it: `ThemeProvider`
   (next-themes, `attribute="class"`, system, `scriptProps={{ "data-cfasync": "false" }}`)
   → `ColorThemeProvider` (identity picker; sets `data-color-theme` on `<html>`,
@@ -29,9 +30,10 @@ repo root.
   loose `==`) → a plain `h-full min-h-full` div (no `HeroUIProvider` in v3;
   `Toast.Provider` is its first child, outside auth/Convex) →
   `ClerkProvider` (`@clerk/react`) → `ConvexProviderWithClerk` (Clerk
-  `useAuth`). The `ConvexReactClient` is a module-level singleton built from
-  `NEXT_PUBLIC_CONVEX_URL as string` with no fallback — a missing env var crashes at
-  import time. No `SignedIn`/`SignedOut` components anywhere — gating is
+  `useAuth`). The `ConvexReactClient` is a module-level singleton built after
+  import-time checks that throw named errors for a missing
+  `NEXT_PUBLIC_CONVEX_URL` or `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (see
+  `docs/agent/env.md`). No `SignedIn`/`SignedOut` components anywhere — gating is
   `auth.protect()` in each member-area page wrapper.
 - Clerk SDK split: client uses `@clerk/react` (Core 3; the old
   `@clerk/clerk-react` is deprecated); server uses `@clerk/nextjs/server`
@@ -40,7 +42,8 @@ repo root.
   by the Playwright tooling; `@clerk/ui/themes` provides the dark `theme` in
   `providers.tsx`.
   The Convex auth config has a single provider with `applicationID: "convex"` and
-  `domain` from `process.env.CLERK_JWT_ISSUER_DOMAIN` with no fallback.
+  `domain` from `process.env.CLERK_JWT_ISSUER_DOMAIN`, throwing a named error at
+  deployment time when it is unset.
 - Dynamic routes use the Next 16 pattern: `params: Promise<{ …: Id<"…"> }>` +
   `use(params)`. Note `user/[username]` types `username` as `Id<"users">` despite
   it being a username string — hrefs always use the username string, mutations/queries
@@ -97,7 +100,11 @@ repo root.
   `event.data.json()` (try/catch) and requires an object payload with a
   string `title`; its click handler accepts only single-slash
   root-relative `data.path` values, falling back to `/`.
-- `global-error.tsx` renders a bare `<html><body>` with no providers or theme.
+- `global-error.tsx` restates the required `<html lang="en"><body>` (the root
+  layout is not rendered for a global error) with `suppressHydrationWarning`
+  on `<html>` (the `ThemeProvider` script mutates the class, as in the root
+  layout) and wraps `NextError` in a bare `ThemeProvider` (`attribute="class"`,
+  system) so it follows the system theme; no other providers.
 
 ## Design skills
 

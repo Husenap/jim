@@ -404,6 +404,20 @@ test("workouts.get returns only the requested user's workouts", async () => {
   expect(await t.query(api.workouts.get, {})).toEqual([]);
 });
 
+test("workouts.get returns null for an explicit-but-missing user", async () => {
+  const t = convexTest(schema, modules);
+  const aliceId = await seedUser(t, { externalId: "clerk-alice" });
+
+  await t.run(async (ctx) => {
+    await ctx.db.delete("users", aliceId);
+  });
+
+  // `null` distinguishes "unknown user" from "user with no workouts"
+  // (`[]`), which is what an omitted userId still returns.
+  expect(await t.query(api.workouts.get, { userId: aliceId })).toBeNull();
+  expect(await t.query(api.workouts.get, {})).toEqual([]);
+});
+
 test("workouts.details returns the workout with resolved exercises and the owner", async () => {
   const t = convexTest(schema, modules);
   const aliceId = await seedUser(t, {

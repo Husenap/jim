@@ -35,7 +35,15 @@ export default clerkMiddleware(
     );
 
     const { userId } = await auth();
-    if (userId && !isMemberRoute) {
+    // `/api` and `/trpc` are in the matcher so `clerkMiddleware` sets the
+    // auth context, but they are not pages: a signed-in `fetch` to one
+    // must get its response, not a 307 redirect to `/profile`.
+    const isApiRoute =
+      pathname === "/api" ||
+      pathname.startsWith("/api/") ||
+      pathname === "/trpc" ||
+      pathname.startsWith("/trpc/");
+    if (userId && !isMemberRoute && !isApiRoute) {
       const url = req.nextUrl.clone();
       url.pathname = "/profile";
       return NextResponse.redirect(url);
@@ -49,7 +57,7 @@ export default clerkMiddleware(
 export const config = {
   matcher: [
     // Skip Next.js internals and all static files, unless found in search params
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
+    "/((?!_next|[^?]*\\.(?:html?|css|json|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
     // Always run for API routes
     "/(api|trpc)(.*)",
   ],

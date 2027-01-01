@@ -19,9 +19,12 @@ does the server (see `src/convex/AGENTS.md`).
   Most context hooks use raw `useQuery`, so consumers must distinguish
   `undefined` (loading) from `null` (not found) themselves — only
   `live.tsx` and `post-details.tsx` do (the hooks behind them read via
-  `useQuery_experimental` instead; see below). `isOwner` is `false` while loading, so `isVisitor` /
-  `isSpectate` read `true` (a pending `users.current` renders `live.tsx`
-  read-only); the server still throws on non-owners. `live.tsx` shows a
+  `useQuery_experimental` instead; see below). `isOwner`/`isSpectate` and
+  `isVisitor` are tri-state (`boolean | undefined`): `undefined` while
+  `users.current` or the profile/workout is unresolved, so a pending
+  `users.current` no longer renders `live.tsx` read-only (it shows a
+  `FullscreenSpinner` until ownership resolves); the server still throws
+  on non-owners. `live.tsx` shows a
   `FullscreenSpinner` while `activeWorkout` is `undefined` (loading) and a
   "Workout is finished!" modal when it is `null`. `isError` is handled
   explicitly in `edit-routine/[routineId]/page-client.tsx` and via
@@ -49,11 +52,19 @@ does the server (see `src/convex/AGENTS.md`).
   (`throwOnError: false`) and exposes an `isPending` flag plus a
   `loadError` boolean so `post-details.tsx` can tell loading apart from a
   resolved `null` (missing workout/owner) or a query error instead of
-  spinning forever. `use-profile.ts` coerces loading
-  with `?? false` (follow flags) and `?? []` / `?? 0` (the capped
-  `followers`/`followees` `list`/`total` pair), and
-  `workouts.get` returns `[]` for a missing user too — "no workouts" and "unknown
-  user" are indistinguishable. `home/search/page-client.tsx` is the exception: it
+  spinning forever. `use-profile.ts` reads every query via `useQuery_experimental`
+  (`throwOnError: false`) and exposes `isError` plus a per-query
+  `workoutsError` (so `profile-workouts.tsx` distinguishes a failed
+  `workouts.get` from loading) and an `isUsernameLookup` discriminator
+  (a resolved `null` profile user is a not-found only in `username`
+  mode; own-profile mode mirrors `users.current`, whose `null` is
+  transient); its flags (`isOwner`/`isVisitor`/`isFollowee`/`isFollower`)
+  are tri-state and its `followers`/`followees` lists and
+  `numFollowers`/`numFollowees` totals stay `undefined` while loading
+  (no `?? false`/`?? []`/`?? 0` coercion).
+  `workouts.get` returns `null` for an explicit-but-missing user and `[]`
+  only when `userId` is omitted, so "no workouts" and "unknown user" are
+  distinguishable. `home/search/page-client.tsx` is the exception: it
   renders its raw `useQuery` result directly, showing a `FullscreenSpinner`
   whenever `users === undefined` (so the spinner reappears on every search).
 - Mutations: `useMutation` from `convex/react`, usually fire-and-forget with no
@@ -79,7 +90,7 @@ does the server (see `src/convex/AGENTS.md`).
   `workout-post.tsx`, `workout-muscle-split.tsx`, and `workout-stats.tsx` all
   follow their hooks, as in the safe examples (`live.tsx`, `profile-page.tsx`).
   Conditional hooks: `use-post.ts` (`workoutId ? { workoutId } : "skip"`
-  arg), `use-profile.ts` (`username ? useQuery(...) : currentUser` — both
+  arg), `use-profile.ts` (`username ? byUsername : current` — both
   stable only because each mount has a fixed mode; toggling the arg between
   renders breaks hook order). `use-drawer-menu.ts` / `exercises-drawer.tsx`
   call `useOverlayState()` unconditionally and only prefer a caller-supplied
@@ -181,8 +192,9 @@ does the server (see `src/convex/AGENTS.md`).
   `parseInt`/`parseFloat` without `NaN` checks are rescued only by
   `updateSetData`'s `isFinite` guard, and `profile/edit`'s Save-disabled check
   compares a number to a string (`80 !== "80"`). `user.link` is stored verbatim
-  and rendered with an unconditional `https://` prefix, so a correctly entered
-  `https://example.com` becomes `https://https://example.com`; exercise
+  and rendered with an `https://` prefix only when it has no whitespace/`@`/`\`
+  or `://` (so a correctly entered `https://example.com` is not double-prefixed);
+  exercise
   `imageURL` is never writable (`exercises.create` takes no such arg), so
   `ExerciseAvatar` (`src/components/exercise-avatar.tsx`) renders a
   two-letter monogram from the exercise name via `exerciseInitials`

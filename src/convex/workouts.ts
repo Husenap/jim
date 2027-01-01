@@ -58,7 +58,9 @@ export const get = query({
   handler: async (ctx, { userId }) => {
     if (!userId) return [];
     const user = await ctx.table("users").get(userId);
-    if (!user) return [];
+    // `null` for an explicit-but-missing user, so consumers can tell
+    // "unknown user" apart from "user with no workouts" (`[]`).
+    if (!user) return null;
     const workouts = await user.edge("workouts").order("desc").docs();
     return workouts;
   },

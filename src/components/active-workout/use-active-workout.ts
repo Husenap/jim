@@ -17,7 +17,6 @@ import calculateVolume from "@/utils/workout/volume";
 import {
   useConvexAuth,
   useMutation,
-  useQuery,
   useQuery_experimental,
 } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
@@ -27,7 +26,12 @@ export function useActiveWorkout({
 }: {
   workoutId: Id<"activeWorkouts">;
 }) {
-  const user = useQuery(api.users.current);
+  const userQuery = useQuery_experimental({
+    query: api.users.current,
+    args: {},
+    throwOnError: false,
+  });
+  const user = userQuery.status === "success" ? userQuery.data : undefined;
   const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
   // `get`/`exercises` throw for callers who are neither the owner nor a
   // follower (#110). `useQuery` would re-throw during render and crash
@@ -209,11 +213,20 @@ export function useActiveWorkout({
     }
   });
 
-  const isOwner = !!(
-    user &&
-    activeWorkout &&
-    user._id === activeWorkout.userId
-  );
+  // Tri-state ownership (#129): `undefined` while `users.current`
+  // or the workout is unresolved, so `isSpectate` never reads `true`
+  // just because the current user has not landed yet (which flashed
+  // the read-only spectate view at the owner). A resolved `null`
+  // workout (finished) is a definite non-owner; a resolved `null`
+  // `user` (unsynced row) is also treated as a definite non-owner —
+  // a transient spectate flash is possible, but the server gate
+  // (`assertCanViewActiveWorkout`) makes a false owner impossible.
+  const isOwner =
+    userQuery.status === "success" && activeWorkout !== undefined
+      ? activeWorkout && user
+        ? user._id === activeWorkout.userId
+        : false
+      : undefined;
 
   const volume = calculateVolume(exercises, activeWorkout?.bodyweight);
   const finishedSets = countSets(exercises, true);
@@ -225,7 +238,7 @@ export function useActiveWorkout({
       loadError,
       user,
       isOwner,
-      isSpectate: !isOwner,
+      isSpectate: isOwner === undefined ? undefined : !isOwner,
       exercises,
       updateNote,
       updateSuperset,

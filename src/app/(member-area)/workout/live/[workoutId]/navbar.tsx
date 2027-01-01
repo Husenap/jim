@@ -80,7 +80,11 @@ export default function Navbar() {
         {activeWorkout && (
           <>
             <span className="col-span-2 text-center">
-              {isOwner ? "Log Workout" : "Spectate Workout"}
+              {isOwner === undefined
+                ? "Workout"
+                : isOwner
+                  ? "Log Workout"
+                  : "Spectate Workout"}
             </span>
             {isOwner && <FinishButton />}
           </>

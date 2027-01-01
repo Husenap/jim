@@ -97,8 +97,8 @@ export default function ActiveWorkoutSetMenu({
   const { activeWorkout, isOwner, updateSet, removeSet } =
     useActiveWorkoutContext();
 
-  if (!isOwner) {
-    return <SetIndicator item={item} rows={rows} isOwner={isOwner} />;
+  if (isOwner !== true) {
+    return <SetIndicator item={item} rows={rows} isOwner={false} />;
   }
 
   return (

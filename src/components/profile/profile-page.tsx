@@ -18,8 +18,15 @@ export default function ProfilePage({
   showDashboard?: boolean;
   showRoutines?: boolean;
 }) {
-  const { profileUser, currentUser, isVisitor, isFollowee, isFollower } =
-    useProfileContext();
+  const {
+    profileUser,
+    currentUser,
+    isVisitor,
+    isFollowee,
+    isFollower,
+    isError,
+    isUsernameLookup,
+  } = useProfileContext();
   const toggleFollowMutation = useMutation(api.users.toggleFollow);
   const [isTogglingFollow, setIsTogglingFollow] = useState(false);
   const toggleFollow = async () => {
@@ -35,7 +42,27 @@ export default function ProfilePage({
   };
 
   if (profileUser === undefined) {
-    return <FullscreenSpinner />;
+    // `undefined` means loading or an errored lookup; don't spin
+    // forever on the latter (#129).
+    return isError ? (
+      <p className="text-center" role="alert">
+        Couldn&apos;t load this profile. Please try again.
+      </p>
+    ) : (
+      <FullscreenSpinner />
+    );
+  }
+
+  if (profileUser === null) {
+    // `null` is only a not-found in `username` mode: own-profile mode
+    // mirrors `users.current`, which is `null` transiently before the
+    // user row syncs (#129), so spin instead of claiming the user
+    // does not exist.
+    return isUsernameLookup ? (
+      <p className="text-center">User not found.</p>
+    ) : (
+      <FullscreenSpinner />
+    );
   }
 
   return (

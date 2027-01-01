@@ -50,7 +50,8 @@ export default function WorkoutPost() {
         }
       }
 
-      // `workouts.get` caches hold raw workout docs (`_id` directly).
+      // `workouts.get` caches hold raw workout docs (`_id` directly),
+      // or `null` for an explicit-but-missing user (#129).
       for (const query of localStore.getAllQueries(api.workouts.get)) {
         if (query.value) {
           localStore.setQuery(

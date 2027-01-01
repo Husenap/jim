@@ -132,6 +132,13 @@ export default function Live() {
     );
   }
 
+  // Ownership is tri-state (#129): don't render owner/spectate UI
+  // until `users.current` has resolved, or the owner would flash
+  // the read-only spectate view.
+  if (isOwner === undefined) {
+    return <FullscreenSpinner />;
+  }
+
   return (
     <div className="flex flex-col gap-8 pb-32">
       <ActiveWorkoutBodyweightModal disclosure={bodyweightDisclosure} />

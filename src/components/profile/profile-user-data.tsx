@@ -50,7 +50,7 @@ export default function ProfileUserData() {
             <div className="grid w-full grid-cols-3">
               <div className="flex flex-col">
                 <TypographyH4>Workouts</TypographyH4>
-                <span>{workouts?.length ?? 0}</span>
+                <span>{workouts ? workouts.length : "—"}</span>
               </div>
               <div className="flex flex-col">
                 <FollowerDrawer
@@ -86,8 +86,8 @@ function FollowerDrawer({
   followers,
 }: {
   title: string;
-  numFollowers: number;
-  followers: Doc<"users">[];
+  numFollowers: number | undefined;
+  followers: Doc<"users">[] | undefined;
 }) {
   const disclosure = useOverlayState();
 
@@ -96,11 +96,15 @@ function FollowerDrawer({
       <Pressable onPress={disclosure.open}>
         <div
           role="button"
-          aria-label={`${title}: ${numFollowers}. View ${title.toLowerCase()} list.`}
+          aria-label={
+            numFollowers === undefined
+              ? `${title}. View ${title.toLowerCase()} list.`
+              : `${title}: ${numFollowers}. View ${title.toLowerCase()} list.`
+          }
           className="focus-visible:outline-foreground focus-visible:outline-2 focus-visible:outline-offset-2"
         >
           <TypographyH4>{title}</TypographyH4>
-          <span>{numFollowers}</span>
+          <span>{numFollowers ?? "—"}</span>
         </div>
       </Pressable>
       <Drawer state={disclosure}>
@@ -118,7 +122,7 @@ function FollowerDrawer({
                 }
               >
                 <div className="-mx-2 flex flex-col justify-start">
-                  {followers.map((u, i) => (
+                  {followers?.map((u, i) => (
                     <Link
                       key={u._id + i}
                       href={`/user/${u.username}`}
