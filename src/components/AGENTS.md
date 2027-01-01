@@ -16,16 +16,18 @@ does the server (see `src/convex/AGENTS.md`).
   with the idiom `{isPending && <FullscreenSpinner/>}` + `{isSuccess && …}`.
   Plain `useQuery` appears only inside feature hooks (and `home/search/page-client.tsx`);
   hooks are called unconditionally with possibly-`undefined` args — don't guard them.
-  Context hooks use raw `useQuery`, so consumers must distinguish `undefined`
-  (loading) from `null` (not found) themselves — only `live.tsx` and
-  `post-details.tsx` do. `isOwner` is `false` while loading, so `isVisitor` /
+  Most context hooks use raw `useQuery`, so consumers must distinguish
+  `undefined` (loading) from `null` (not found) themselves — only
+  `live.tsx` and `post-details.tsx` do (the hooks behind them read via
+  `useQuery_experimental` instead; see below). `isOwner` is `false` while loading, so `isVisitor` /
   `isSpectate` read `true` (a pending `users.current` renders `live.tsx`
   read-only); the server still throws on non-owners. `live.tsx` shows a
   `FullscreenSpinner` while `activeWorkout` is `undefined` (loading) and a
-  "Workout is finished!" modal when it is `null`. `isError` is handled in
-  exactly one place (`edit-routine/[routineId]/page-client.tsx`); most
-  consumers render blank on error — `live.tsx` is the exception, via
-  `use-active-workout.ts`'s `loadError` (see below).
+  "Workout is finished!" modal when it is `null`. `isError` is handled
+  explicitly in `edit-routine/[routineId]/page-client.tsx` and via
+  `loadError` flags in `live.tsx` (`use-active-workout.ts`) and
+  `post-details.tsx` (`use-post.ts`); most other consumers render blank
+  on error.
   Exception: `use-active-workout.ts` reads `activeWorkouts.get`/`exercises`
   via `useQuery_experimental` (`throwOnError: false`) and exposes a
   `loadError` error-message string (null for up to 10s after navigating to a workout until
@@ -40,12 +42,14 @@ does the server (see `src/convex/AGENTS.md`).
   disabled with inline feedback) so `createWorkout` does not throw silently.
   The only pagination is `usePaginatedQuery` in `workout-feed.tsx` (`initialNumItems: 5`)
   with `react-intersection-observer` `InView` + `loadMore`.
-- Context hooks collapse raw `useQuery` results into a `useMemo`'d object, so no
+- Context hooks collapse their query results into a `useMemo`'d object, so no
   `isPending`/`isError` survives into the context — except `use-active-workout.ts`,
   which exposes a `loadError` string (see the exception above), and `use-post.ts`,
-  which exposes an `isPending` flag (`workoutId` set but `details` still
-  `undefined`) so `post-details.tsx` can tell loading apart from a resolved
-  `null` (missing workout/owner) instead of spinning forever. `use-profile.ts` coerces loading
+  which reads `workouts.details` via `useQuery_experimental`
+  (`throwOnError: false`) and exposes an `isPending` flag plus a
+  `loadError` boolean so `post-details.tsx` can tell loading apart from a
+  resolved `null` (missing workout/owner) or a query error instead of
+  spinning forever. `use-profile.ts` coerces loading
   with `?? false` (follow flags) and `?? []` / `?? 0` (the capped
   `followers`/`followees` `list`/`total` pair), and
   `workouts.get` returns `[]` for a missing user too — "no workouts" and "unknown

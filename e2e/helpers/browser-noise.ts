@@ -150,10 +150,10 @@ export async function installConsoleNoiseFilter(
       );
       intercept(console, "error", (args) => matches(argText(args)));
 
-      // Belt and braces: uncaught exceptions (e.g. the pinned
-      // /post/abc123 crash) are handled by the capture-phase
-      // addEventListener below; intercept window.onerror too in case
-      // a handler is assigned directly.
+      // Belt and braces: uncaught exceptions from pinned negative
+      // paths are handled by the capture-phase addEventListener
+      // below; intercept window.onerror too in case a handler is
+      // assigned directly.
       type ErrorHandler = (
         message: unknown,
         ...rest: unknown[]
