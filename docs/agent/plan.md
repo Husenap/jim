@@ -6,16 +6,15 @@ in Dec 2026; update this file when a phase lands or a decision changes. The
 branching/PR rules, verification order, and Forgejo procedure live in the root
 `AGENTS.md` and `docs/agent/forgejo.md` — this file does not duplicate them.
 
-## Status snapshot (Dec 2026)
+## Status snapshot (Jan 2027)
 
-- **45 open Forgejo issues** (after closing Phase 5 umbrella #263 on the
-  #231 promotion): 15 in Phase 6 (P1 frontend fixes — the code landed on
-  `dev` via PR #271, but the issues remain open pending promotion via PR
-  #273 — #108 and #115 are the two already closed), 29 in Phase 7 (P2/P3 features + U6 minor-pin sweep, including
-  the 11 old feature requests: #5, #9, #25, #28, #35, #65, #71, #73, #83,
-  #91, #93), plus #157 (post-promotion bug, unmilestoned). Cross-linked
-  both ways where related-but-distinct; see the issues themselves for
-  the link notes.
+- **30 open Forgejo issues**: 27 in Phase 7 (milestone 9) and 3
+  unmilestoned — #157 (post-promotion bug) and #270/#272 (larger new
+  feature surfaces filed 2026-12-31). #270/#272 stay unmilestoned pending
+  scoping and #157 is a bug fix, not Phase 7 feature work. Issue lists,
+  priorities, and gating live in Forgejo (milestones + issue bodies),
+  not here. Phase 6 is fully closed (milestone 8, verified against the
+  promotion diff `0b45e50..704335d`).
 - **Test suite**: 328 tests (27 files, via `convex-test` + Vitest;
   `pnpm verify` includes `vitest run`).
 - **Current installed versions** (registry "latest" re-verified 2026-12-26 —
@@ -53,60 +52,25 @@ and the full gate (tests, `pnpm verify`, `convex dev --once` with a reviewed
 | **1** | **U1: Convex stack** (one umbrella issue)            | ✅ Done (Dec 2026, PR #177; umbrella #176). `convex` → 1.52.0, `convex-ents` → 0.21.0, `convex-helpers` → 0.1.140, `convex-test` → 0.0.76. Stage it: ents-only probe first (`convex-ents@0.21.0` peers `convex ^1.31.3`), then convex+helpers+convex-test together. Forcing chains: `convex-test@0.0.76` needs `convex ^1.46.0`; `convex-helpers@0.1.140` needs `convex ^1.49.0`. Watch codegen, `"use node"` actions, Clerk auth config.                                                                                |
 | **2** | **U2: Test toolchain**                               | ✅ Done (Dec 2026, PR #180; umbrella #179). `vitest` → 5.1.2, `vite` → 8.4.6, `@edge-runtime/vm` → 5.0.0, coverage → 5.1.2. After U1 to isolate variables. #126 re-checked: the nested `ctx.runQuery` now inherits test identity under `convex-test@0.0.76`, so the duplicate-workout guard fires and its test pins that message.                                                                                                                                                                                        |
 | **3** | **U4 then U5: Frontend platform**                    | ✅ Done (Dec 2026; umbrella #189, U4 #190, U5a Clerk #191, U5b Sentry #192; follow-up #193 for the `createRouteMatcher` → per-resource `auth.protect()` migration). Three upgrade commits, one per stage, full gate after each. Clerk Core 3 dropped `@clerk/clerk-react` for `@clerk/react` + `@clerk/ui/themes` (`baseTheme` → `theme`); Sentry 11 added the v10-baseline `dataCollection` to all three configs, then Sentry was removed entirely in PR #199 (no Sentry references remain in code or config). PR #194. |
-| **4** | **P0 backend fixes** (on the new stack)              | ✅ Done (Dec 2026). #109, #110, #106, #112, #114, #119, #120, #121, #122 — all nine closed.                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **4** | **P0 backend fixes** (on the new stack)              | ✅ Done (Dec 2026); all issues closed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | **5** | **U3: HeroUI v2 → v3**                               | ✅ Done (Dec 2026, PR #229; `feature/heroui-v3` → `dev`). `@heroui/react` ^3.2.9 + `@heroui/styles`, `framer-motion` removed, compound components throughout, `useOverlayState`/`toast()`/`Separator`, local `createContext`. Promoted to `main` 2026-12-31 via PR #231 (fast-forward-only, human merge, head `0b45e50`); umbrella #263 closed.                                                                                                                                                                          |
-| **6** | **P1 frontend fixes** (on HeroUI v3)                 | ✅ Done on `dev` (Dec 2026, PR #271; promotion to `main` via PR #273 pending human merge). #113, #128, #130, #131, #132, #133–#136, #138, #148, #149, plus #108/#115/#123/#124/#125.                                                                                                                                                                                                                                                                                                                                     |
-| **7** | **P2/P3 features + U6 minor-pin sweep**              | #5, #9, #35, #65, #71, #91, #93, #73, #25, #28, #83, rest of P2. U6 last: `postcss`, Tailwind, TypeScript/tsgo, ESLint 10 probe. (The `*-in-the-middle` pins were removed as orphaned direct dependencies — no dependents in the lockfile after Sentry's removal.)                                                                                                                                                                                                                                                       |
+| **6** | **P1 frontend fixes** (on HeroUI v3)                 | ✅ Done and promoted to `main` (Dec 2026; PR #271 → `dev`, promotion PR #273 human-merged fast-forward-only at `704335d`; staging E2E 17/17). Promotion-review fixes in PRs #274–#276, plus W/F/D colors #277 and optimistic-update immutability #278. All issues closed; milestone 8 closed.                                                                                                                                                                                                                            |
+| **7** | **P2/P3 features + U6 minor-pin sweep**              | Open (milestone 9); contents in Forgejo. U6 last: `postcss`, Tailwind, TypeScript/tsgo, ESLint 10 probe. (The `*-in-the-middle` pins were removed as orphaned direct dependencies — no dependents in the lockfile after Sentry's removal.)                                                                                                                                                                                                                                                                               |
 
 ## #106 decision: bounds-first
 
-#106 (no `returns:` validators or range/length checks on function args) is done
-**bounds-first in P0**: audit every handler that indexes an array with
-caller-supplied indices (and checks array lengths), add explicit bounds/range
-checks, throw a clear error, and replace the pinned unhandled-`TypeError`
-tests (e.g. `activeWorkouts.test.ts:205`, `exerciseIndex: 99`) with regression
-tests. The full `returns:`-validator policy is a follow-up once #117
-(inconsistent read shapes — raw thenables vs `.doc()`) is tackled, since
-declaring `returns:` forces normalizing those shapes first.
+#106 (no `returns:` validators or range/length checks on function args) was
+done **bounds-first in P0**: bounds/range checks in handlers that index arrays
+with caller-supplied indices, replacing the pinned unhandled-`TypeError`
+tests with regression tests. The full `returns:`-validator policy is a
+follow-up once #117 (read shapes) is tackled, since declaring `returns:`
+forces normalizing those shapes first.
 
 ## Tiers
 
-### P0 — privacy, data loss/corruption, broken core flows
-
-#106 (bounds-first), #109 (write-side ownership chain), #110 (spectating
-leaks), #112 (`updateSetData` overwrites on non-finite input), #114
-(`paginatedWorkouts` silent empty page), #119 (immutable refcount),
-#120 (webhook wipes `pushSubscriptions`), #121 (webhook construction/
-idempotency), #122 (`deleteFromClerk` throws/orphans).
-
-### P1 — core-flow correctness
-
-#108 (ownership guard consistency), #113 (superset cleanup), #115
-(unbounded queries), #116 (all-or-nothing reads), #123 (push subscription
-dedup/crash), #124 (runAfter rollback), #125 (self-follow), #128 (hook order),
-#130 (fire-and-forget mutations), #131 (optimistic updates), #132 (duplicate
-navbars), #133 (sick-leave UTC), #134 (statistics window), #135 (`endTime`
-dead/corrupt finish form), #136 (`calculateVolume` bodyweight zeroing), #138
-(input fields), #148 (edit-routine refetch), #149 (chart rendering).
-
-### P2 — robustness, polish, gated features
-
-#5 (edit/delete custom exercises — gated on #119/#116/#109), #9 (edit
-completed workouts), #35 (reorder stub), #65 (sets per exercise — gated on
-#118), #71 (rolling-average stats — gated on #134/#116/#149), #91 (exercise
-history — gated on #136/#134), #93 (other users' routines stub), #73
-(left/right reps — build on fixed #138), #107 (error swallowing), #117
-(read shapes), #118 (schema hygiene), #126 (test harness identity),
-#127 (migrations), #129 (context `isPending`/`isError`), #137 (`time-diff`
-seconds), #139 (mentions textarea), #140 (link double-prefix), #141
-(overlays), #142 (theme), #143 (service worker),
-#145 (proxy `/api` redirect), #146 (import-time env crashes), #147 (dead code).
-
-### P3 — enhancements & deferred
-
-#25 (rest timer — needs design decision: local-only vs synced), #28 (swipe
-to reveal buttons), #83 (notify commenters — gated on #123/#124), #150
-(reformat — Phase 0 above), all package upgrades U1–U6 (Phases 1–3, 5, 7).
+Priority tiers (P0–P3) and per-issue gating live in Forgejo — milestones and
+issue bodies — not duplicated here. This file only records phase order and
+decisions that are not derivable from an issue.
 
 ## Maintaining this plan
 
