@@ -98,11 +98,12 @@ Permanent, local-only capture specs in the `shots` project
 self-skips unless `SHOTS=1` and `E2E_STAGING` is unset):
 
 | Spec                                 | Captures                                                                                                                                                                                                                              |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- |
 | `e2e/shots.spec.ts`                  | 15 captures: 12 pages (welcome + 11 member-area), plus live, live-add-exercise, and a spectator user-profile; 390×844 only (mobile), minimally seeded (one published workout)                                                         |
 | `e2e/rich-shots.spec.ts`             | 390×844 only, richly seeded: all three calendar ranges, measures bodyweight chart, saved routine card, create-routine with superset, search results, rich live workout, create-exercise form, filled finish/discard/comments overlays |
 | `e2e/menu-shots.spec.ts`             | 390×844 only, bottom-sheet menus: live set-type and exercise, routine-editor exercise, routine hub                                                                                                                                    |
 | `e2e/bodyweight-modal-shots.spec.ts` | 390×844 only, no-bodyweight live workout: warning triangle, Set Bodyweight modal via triangle and via exercise menu                                                                                                                   |
+| `e2e/swipe-shots.spec.ts`            | 390×844 only, live workout: set table closed, mid-drag, Delete revealed, after delete (#28 swipe-to-delete)                                                                                                                           |     |
 
 ```sh
 pnpm test:shots                       # light, all four specs

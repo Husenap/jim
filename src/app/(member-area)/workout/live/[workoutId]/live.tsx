@@ -4,6 +4,7 @@ import { useActiveWorkoutContext } from "@/components/active-workout/active-work
 import ActiveWorkoutBodyweightModal from "@/components/active-workout/active-workout-bodyweight-modal";
 import ExerciseMenu from "@/components/active-workout/active-workout-exercise-menu";
 import ActiveWorkoutSetMenu from "@/components/active-workout/active-workout-set-menu";
+import SwipeableSetRow from "@/components/active-workout/swipeable-set-row";
 import {
   SetRowColumnKey,
   SetRowType,
@@ -28,7 +29,6 @@ import {
   cn,
   Modal,
   Pressable,
-  Table,
   Tooltip,
   useOverlayState,
 } from "@heroui/react";
@@ -265,7 +265,8 @@ function ExerciseSet({
   exerciseIndex: number;
   previousSets: ExerciseSetType["sets"] | undefined;
 }) {
-  const { activeWorkout, updateSet, addSet } = useActiveWorkoutContext();
+  const { activeWorkout, updateSet, addSet, removeSet } =
+    useActiveWorkoutContext();
 
   const columns: Array<{ key: SetRowColumnKey; label: ReactNode }> = [];
   columns.push({ key: "type", label: "SET" });
@@ -436,89 +437,87 @@ function ExerciseSet({
     [isMutable, rows, activeWorkout, exerciseIndex, previousSets, updateSet],
   );
 
+  // CSS-grid replacement for the HeroUI `Table` (a real <table> whose
+  // rows can't translate): same grid/row/columnheader roles and cell
+  // order, so the E2E helpers keep working, but rows can swipe.
+  // Fixed 40px/96px first columns; weight/reps share the remainder.
+  const flexibleColumns = columns.filter(
+    (column) => column.key === "weight" || column.key === "reps",
+  ).length;
+  const gridTemplateColumns = [
+    "2.5rem",
+    "6rem",
+    ...(flexibleColumns > 0
+      ? [`repeat(${flexibleColumns}, minmax(0, 1fr))`]
+      : []),
+    ...(isMutable ? ["2.5rem"] : []),
+  ].join(" ");
+
   return (
     <>
       {/* Cancel PageContainer's px-2 (v2 used `-mx-2 w-auto` here):
           w-full alone stays 374px under the flex parent's negative
           margins, so widen explicitly to span edge to edge. */}
-      <Table variant="secondary" className="-mx-2 w-[calc(100%+1rem)]">
-        <Table.ScrollContainer>
-          <Table.Content
-            className="w-full table-fixed"
-            aria-label={`Sets for ${exercise.name}`}
-          >
-            <Table.Header>
-              {columns.map((column, index) => (
-                <Table.Column
+      <div
+        role="grid"
+        aria-label={`Sets for ${exercise.name}`}
+        className="-mx-2 w-[calc(100%+1rem)]"
+      >
+        <div role="row" className="grid" style={{ gridTemplateColumns }}>
+          {columns.map((column) => (
+            <div
+              key={column.key}
+              role="columnheader"
+              className="border-separator bg-surface-secondary text-foreground/70 border-b px-2 py-2.5 text-start text-xs font-medium"
+            >
+              {column.label}
+            </div>
+          ))}
+        </div>
+        <div role="rowgroup">
+          {rows.map((item) => (
+            <SwipeableSetRow
+              key={item.index}
+              isSwipeable={isMutable}
+              gridTemplateColumns={gridTemplateColumns}
+              done={item.set.done}
+              rowIndex={item.index}
+              deleteLabel={`Delete set ${item.index + 1}`}
+              onDelete={() => {
+                zap();
+                removeSet({
+                  id: activeWorkout!._id,
+                  exerciseIndex,
+                  setIndex: item.index,
+                });
+              }}
+            >
+              {columns.map((column) => (
+                // Zebra striping lives on the cells, layered over the
+                // row background — done rows included. v3's --default
+                // (94% light / 27.4% dark) is too close to the page
+                // background to read at 40%, so non-done rows use a
+                // calibrated zinc overlay instead; done rows keep
+                // bg-default/40, which layered over the green matched v2.
+                <div
                   key={column.key}
-                  id={column.key}
-                  isRowHeader={index === 0}
-                  className={
+                  role="gridcell"
+                  className={cn(
+                    "border-separator-tertiary/50 border-b px-2 py-2",
                     {
-                      type: "w-10 px-2",
-                      // Fixed: in a fixed-layout table a width-less column
-                      // absorbs all leftover space, leaving a huge gap
-                      // before KG (worse on desktop, where it pushed the
-                      // inputs to the far right). 96px fits "102.5kg x 12"
-                      // and the PREVIOUS header.
-                      previous: "w-24 px-2",
-                      // No width: weight/reps share the remaining space
-                      // equally, so the inputs stretch like v2 at any
-                      // viewport instead of leaving slack in `previous`.
-                      weight: "px-2",
-                      reps: "px-2",
-                      done: "w-10 px-2",
-                    }[column.key] +
-                    // v2 header: transparent, muted, bottom border only.
-                    " border-separator text-foreground/70 rounded-s-none rounded-e-none border-b bg-transparent"
-                  }
+                      "bg-default/40": item.index % 2 === 1 && item.set.done,
+                      "bg-zinc-300/50 dark:bg-zinc-800/60":
+                        item.index % 2 === 1 && !item.set.done,
+                    },
+                  )}
                 >
-                  {column.label}
-                </Table.Column>
+                  {renderCell(item, column.key)}
+                </div>
               ))}
-            </Table.Header>
-            <Table.Body items={rows}>
-              {(item) => (
-                <Table.Row
-                  key={item.index}
-                  id={item.index}
-                  className={cn({
-                    // v2: done rows are success at 40% over white.
-                    // --completion is a per-theme green (hue pulled
-                    // toward the theme accent, muted in dark) so the
-                    // band fits warm/purple backgrounds; dark needs a
-                    // stronger mix over the dark surface.
-                    "bg-completion/40 dark:bg-completion/55": item.set.done,
-                  })}
-                >
-                  {columns.map((column) => (
-                    // v2 zebra striping lives on the cells
-                    // (group-data-[odd=true]/tr:bg-default/40), layered
-                    // over the row background — done rows included.
-                    // Cells are transparent in the secondary variant, so
-                    // the row background shows through on non-zebra rows.
-                    // v3's --default (94% light / 27.4% dark) is too close
-                    // to the page background to read at 40%, so non-done
-                    // rows use a calibrated zinc overlay instead; done
-                    // rows keep bg-default/40, which layered over the
-                    // green matched v2.
-                    <Table.Cell
-                      key={column.key}
-                      className={cn("px-2 py-2", {
-                        "bg-default/40": item.index % 2 === 1 && item.set.done,
-                        "bg-zinc-300/50 dark:bg-zinc-800/60":
-                          item.index % 2 === 1 && !item.set.done,
-                      })}
-                    >
-                      {renderCell(item, column.key)}
-                    </Table.Cell>
-                  ))}
-                </Table.Row>
-              )}
-            </Table.Body>
-          </Table.Content>
-        </Table.ScrollContainer>
-      </Table>
+            </SwipeableSetRow>
+          ))}
+        </div>
+      </div>
       {isMutable && (
         <Button
           size="sm"
