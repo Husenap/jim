@@ -29,8 +29,8 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   `users.sickLeaves` (plural).
 - Indexes are mostly sparse and non-unique and declared in `schema.ts`
   (read it rather than relying on a copy here). Two fields are unique via
-  `.field(..., { unique: true })` (which creates the plain index Convex
-  indexes; Convex has no unique indexes — uniqueness is enforced by the
+  `.field(..., { unique: true })` (which creates the plain index; Convex
+  has no unique indexes — uniqueness is enforced by the
   `convex-ents` writer check on `ctx.table(...)` writes, bypassable via
   `ctx.db.*`): `users.externalId`
   (always present, upsert looks the row up by it first) and
@@ -60,8 +60,10 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   `MuscleGroupValidator` end in `"other"`; `ExerciseTypeValidator` and
   `SetTypeValidator` have no `"other"`.
 - `schema.ts` ↔ `types.ts` ↔ `functions.ts` form a circular import that is type-only
-  in practice: `schema.ts` and `types.ts` now use `import type` throughout, so
-  the only runtime edge is `functions.ts` → `schema.ts` (`entDefinitions`).
+  in practice: the imports between `schema.ts` and `types.ts` are `import type`
+  throughout (`schema.ts` imports only `PushSubscription` from `types.ts`;
+  `types.ts` imports only `entDefinitions` from `schema.ts`), so the only
+  runtime edge is `functions.ts` → `schema.ts` (`entDefinitions`).
 
 ## Functions & auth
 

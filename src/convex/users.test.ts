@@ -58,6 +58,26 @@ test("users.externalId is unique: a duplicate insert is rejected", async () => {
   expect(await collect(t, "users")).toHaveLength(1);
 });
 
+test("users.current throws on a legacy duplicate externalId (raw-db bypass)", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-legacy-dup", username: "first" });
+  // A pre-uniqueness duplicate reachable only by bypassing the ents
+  // writer check via ctx.db. The non-throwing .get must surface the
+  // ambiguity as an error, not silently resolve to null or one row.
+  await t.run(async (ctx) => {
+    await ctx.db.insert("users", {
+      name: "Second",
+      username: "second",
+      externalId: "clerk-legacy-dup",
+      pushSubscriptions: [],
+    });
+  });
+
+  await expect(
+    asUser(t, "clerk-legacy-dup").query(api.users.current, {}),
+  ).rejects.toThrow(/unique\(\) query returned more than one result/);
+});
+
 test("users.byUsername returns the user, or null for an unknown username", async () => {
   const t = convexTest(schema, modules);
   const userId = await seedUser(t, { username: "alice", name: "Alice" });
