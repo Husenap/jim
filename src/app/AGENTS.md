@@ -38,7 +38,7 @@ repo root.
   `auth.protect()` in each member-area page wrapper.
 - Clerk SDK split: client uses `@clerk/react` (Core 3; the old
   `@clerk/clerk-react` is deprecated); server uses `@clerk/nextjs/server`
-  (`proxy.ts`, `utils/auth.ts`); the settings page uses `@clerk/nextjs`
+  (`proxy.ts`); the settings page uses `@clerk/nextjs`
   (`useClerk`/`UserProfile`); `@clerk/backend` is type-only in Convex and used
   by the Playwright tooling; `@clerk/ui/themes` provides the dark `theme` in
   `providers.tsx`.
@@ -97,8 +97,8 @@ repo root.
   static `theme_color: "#f4f4f5"` (the light value; the client meta sync
   above handles dark). Icons are duplicated: `src/app/icon3.png` ≡
   `public/icon-192x192.png`, `src/app/icon4.png` ≡ `public/icon-512x512.png`,
-  `opengraph-image.png` ≡ `twitter-image.png` (regenerate both copies);
-  `public/exercise-icon.webp` is orphaned. `public/sw.js` is push-only (no fetch
+  `opengraph-image.png` ≡ `twitter-image.png` (regenerate both copies).
+  `public/sw.js` is push-only (no fetch
   caching/offline, no `install`/`activate`/`skipWaiting`), registered app-wide by
   `ServiceWorker` in `providers.tsx` (`use-service-worker.ts` awaits
   `register()`, scans `getRegistrations()`, pre-checks `Notification.permission`,

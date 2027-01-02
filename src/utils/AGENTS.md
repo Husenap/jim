@@ -26,7 +26,5 @@ bodyweight` sets contribute 0 while `weighted bodyweight` still counts the
 - Relative durations live in `src/utils/time-diff.ts`.
 - `use-query-with-status.ts` is a React hook factory (`makeUseQueryWithStatus`),
   not a plain utility — see `src/components/AGENTS.md` for the fetching idiom.
-- `src/utils/auth.ts` (`getAuthToken`, requesting a `convex` token template)
-  is dead code with no importers — auth actually flows through
-  `ConvexProviderWithClerk`, which configures no such template. Don't build
-  new patterns on it.
+- Auth flows through `ConvexProviderWithClerk` (no token template); there
+  is no `src/utils/auth.ts`.

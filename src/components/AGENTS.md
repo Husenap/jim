@@ -114,12 +114,10 @@ does the server (see `src/convex/AGENTS.md`).
   `"*Context"`); `calendar` is the only context hook using
   `useQueryWithStatus`; `use-post` exposes `toggleLike`/`addComment` as
   `undefined` when there's no workout data; `workout/` has no hook/context pair
-  (it only consumes `Post` context). `RoutineEditor` imports its navbar from the
-  app route (`@/app/(member-area)/workout/(routine)/navbar`), so it isn't
-  reusable outside the `Routine` provider tree; `create-exercise-drawer.tsx`
-  wraps the `Drawer` in `<Exercises>` but the form never calls `useExercisesContext`.
-- `immer`/`use-immer` are installed but unused — plain `useState` + `underscore`
-  (`_`) chaining for data shaping. Only persistence is `use-local-storage` in
+  (it only consumes `Post` context). `RoutineEditor` uses the navbar from
+  `src/components/routine/navbar.tsx` (its only dependency is `RoutineContext`).
+- Plain `useState` + `underscore` (`_`) chaining for data shaping (no
+  `immer`/`use-immer`). Only persistence is `use-local-storage` in
   `create-routine/page-client.tsx` (`jim-create-routine-*` keys); `edit-routine` uses plain
   `useState` plus a render-phase adjustment syncing from the query (same
   pattern as `BodyweightModal`/`DebouncedInput`), gated by a dirty flag set

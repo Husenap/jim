@@ -38,8 +38,9 @@ pnpm verify
   `test:e2e*` (Playwright)) — don't restate them here; check there first.
   The ignore lists for `tsconfig.json`, `eslint.config.mjs`, and
   `.prettierignore` are likewise each file's own and they differ — edit
-  the file you mean, don't assume the others match. ESLint is pinned to 9
-  (ESLint 10 trips peer warnings).
+  the file you mean, don't assume the others match. ESLint 10
+  (`eslint-plugin-*` peers still cap at `^9`, so `pnpm peers check`
+  warns, but lint runs clean).
 - pnpm only — `npm`/`yarn` break the lockfile. Don't hand-edit
   `pnpm-lock.yaml`. No `engines` pin; the only Node pin is Convex's
   `nodeVersion`. `pnpm-workspace.yaml` has no `packages:` field (single

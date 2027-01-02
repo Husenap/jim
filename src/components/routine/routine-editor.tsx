@@ -1,4 +1,4 @@
-import Navbar from "@/app/(member-area)/workout/(routine)/navbar";
+import Navbar from "@/components/routine/navbar";
 import PageContainer from "@/components/page-container";
 import RoutineAddExerciseButton from "@/components/routine/routine-add-exercise-button";
 import { useRoutineContext } from "@/components/routine/routine-context";

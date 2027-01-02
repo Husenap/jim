@@ -20,8 +20,12 @@ and verification order live in the root `AGENTS.md`.
   `*-in-the-middle` pins were removed — orphaned direct dependencies left
   behind by Sentry's removal, with no dependents.)
 - Don't remove dependencies based on a plain import grep: HeroUI/Nivo pull in
-  `@radix-ui/*`, `@react-types/*`, `@nivo/core`, `clsx`, `tailwind-merge` etc. as
+  `@radix-ui/*`, `@react-types/*`, `@nivo/core`, `clsx` etc. as
   peers/transitives, and `convex-helpers` is used via subpaths
-  (`/server/customFunctions`, `/react`, `/migrations`). Zero-import suspects to verify
-  with a dependency checker before touching: `immer`, `use-immer`, `autoprefixer`,
-  `class-variance-authority`, `tailwindcss-animate`, the direct `@radix-ui/*` packages.
+  (`/server/customFunctions`, `/react`, `/migrations`). Phase 11 verified
+  with `pnpm why` that `immer`, `use-immer`, `autoprefixer`,
+  `class-variance-authority`, `tailwindcss-animate`, the direct
+  `@radix-ui/*` packages, `tailwind-merge`, and direct `clsx` had no
+  importers (or only transitive dependents) and removed them as direct
+  deps; `@react-stately/utils` and `@react-types/*` are still direct deps
+  because they are imported (type-only or otherwise).
