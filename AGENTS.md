@@ -38,9 +38,14 @@ pnpm verify
   `test:e2e*` (Playwright)) — don't restate them here; check there first.
   The ignore lists for `tsconfig.json`, `eslint.config.mjs`, and
   `.prettierignore` are likewise each file's own and they differ — edit
-  the file you mean, don't assume the others match. ESLint 10
-  (`eslint-plugin-*` peers still cap at `^9`, so `pnpm peers check`
-  warns, but lint runs clean).
+  the file you mean, don't assume the others match. ESLint 10 is current;
+  three transitive plugins bundled by `eslint-config-next@16.5.3`
+  (`eslint-plugin-react@7.37.5`, `eslint-plugin-import@2.32.0`,
+  `eslint-plugin-jsx-a11y@6.10.2`) still cap their `eslint` peer at `^9`, so
+  `pnpm peers check` warns but lint runs clean. As of 2027-01-02 those are
+  the latest stable releases and still cap at `^9` — there is no direct
+  dependency to upgrade; don't downgrade ESLint or force a `pnpm`
+  override until Next publishes a config with updated plugins.
 - pnpm only — `npm`/`yarn` break the lockfile. Don't hand-edit
   `pnpm-lock.yaml`. No `engines` pin; the only Node pin is Convex's
   `nodeVersion`. `pnpm-workspace.yaml` has no `packages:` field (single
