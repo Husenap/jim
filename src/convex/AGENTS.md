@@ -27,11 +27,21 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   as `.edge("followees")` in code). Only `exercises.user` is `optional: true`; singular vs plural
   `.edge`/`.edges` tracks cardinality except `users.activeWorkout` (singular) vs
   `users.sickLeaves` (plural).
-- Indexes are sparse and non-unique and declared in `schema.ts` (read it
-  rather than relying on a copy here). No _declared_ indexes exist on owner
-  edges, `routines`, `exercises`, `activeWorkouts`, `comments`, or
-  `sickLeaves`; duplicate usernames are schema-legal; search indexes exist
-  only on `users`; the only field default is `pushSubscriptions: []`.
+- Indexes are mostly sparse and non-unique and declared in `schema.ts`
+  (read it rather than relying on a copy here). Two fields are unique via
+  `.field(..., { unique: true })` (which creates the plain index Convex
+  indexes; Convex has no unique indexes — uniqueness is enforced by the
+  `convex-ents` writer check on `ctx.table(...)` writes, bypassable via
+  `ctx.db.*`): `users.externalId`
+  (always present, upsert looks the row up by it first) and
+  `immutableExercises.exercise` (the `createOrTake` dedup choke point).
+  `users.username` deliberately stays non-unique — Clerk usernames are
+  optional and `upsertFromClerk` defaults a missing one to `""`, so a
+  unique constraint would collide on the second username-less user. No
+  _declared_ indexes exist on owner edges, `routines`, `exercises`,
+  `activeWorkouts`, `comments`, or `sickLeaves` (`.edge()` auto-creates
+  the foreign-key index); search indexes exist only on `users`; the only
+  field default is `pushSubscriptions: []`.
 - Two parallel exercise systems: `routines.exercises` is `v.array(v.id("exercises"))`,
   while `ExerciseSetValidator.exercise` is `v.id("immutableExercises")` (reused by
   `workouts`, `activeWorkouts`, `pastExerciseSets`). `immutableExercises.exercise`
@@ -50,7 +60,8 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   `MuscleGroupValidator` end in `"other"`; `ExerciseTypeValidator` and
   `SetTypeValidator` have no `"other"`.
 - `schema.ts` ↔ `types.ts` ↔ `functions.ts` form a circular import that is type-only
-  in practice; none of the imports is marked `import type`.
+  in practice: `schema.ts` and `types.ts` now use `import type` throughout, so
+  the only runtime edge is `functions.ts` → `schema.ts` (`entDefinitions`).
 
 ## Functions & auth
 
@@ -140,10 +151,11 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   owner's `users` row is missing. `activeWorkouts.exercises` deliberately still
   throws on a missing immutable doc — it is index-addressed by live mutations, so
   skipping would shift indices (its error surfaces via `loadError`).
-- Read shapes are inconsistent: `routines.get` returns `.doc()`ed exercises while
-  `routines.custom` returns raw `Ent` spreads with an un-awaited thenable
-  `PromiseArray`; `exercises.builtin`/`custom` return raw query/edge thenables, not
-  `.docs()`. Don't assume `Doc` shapes or awaited arrays from these.
+- Read shapes are normalized: `routines.get` returns a single plain
+  Doc and `routines.custom`, `exercises.builtin`/`custom` return
+  plain-Doc arrays via `.doc()`/`.docs()` (the `exercises` handlers
+  return the `.docs()` promise from an `async` handler), never raw
+  `Ent` thenables.
 - `activeWorkouts.*` handlers validate caller-supplied indices
   (`requireIndex`: integer, in range) before indexing `exercises` / `.sets`,
   and `updateSetData` does the same for `setIndex`; there are still no
@@ -189,7 +201,8 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
 ## Migrations
 
 - Migrations live in `migrations.ts` via `makeMigration` (one live:
-  `addEndTimeToWorkouts`, which unconditionally sets `endTime` to `_creationTime`;
-  two muscle-group migrations are commented out and reference removed fields — don't
-  resurrect without checking the schema). Nothing executes them on deploy; run
-  manually. `migrations` is the only plain table.
+  `addEndTimeToWorkouts`, which backfills `endTime` from `_creationTime`
+  only for workouts still missing one — the guard makes re-runs safe).
+  Nothing executes them on deploy; run manually with a dry run first
+  (commands are documented at the top of `migrations.ts`). `migrations`
+  is the only plain table.

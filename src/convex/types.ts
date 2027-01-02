@@ -1,8 +1,8 @@
-import { GenericEnt, GenericEntWriter } from "convex-ents";
-import { CustomCtx } from "convex-helpers/server/customFunctions";
-import { TableNames } from "./_generated/dataModel";
-import { mutation, query } from "./functions";
-import { entDefinitions } from "./schema";
+import type { GenericEnt, GenericEntWriter } from "convex-ents";
+import type { CustomCtx } from "convex-helpers/server/customFunctions";
+import type { TableNames } from "./_generated/dataModel";
+import type { mutation, query } from "./functions";
+import type { entDefinitions } from "./schema";
 
 export type QueryCtx = CustomCtx<typeof query>;
 export type MutationCtx = CustomCtx<typeof mutation>;

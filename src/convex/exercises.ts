@@ -10,7 +10,9 @@ import { v } from "convex/values";
 export const builtin = query({
   args: {},
   handler: async (ctx) => {
-    return ctx.table("exercises", "ownerId", (q) => q.eq("ownerId", undefined));
+    return ctx
+      .table("exercises", "ownerId", (q) => q.eq("ownerId", undefined))
+      .docs();
   },
 });
 
@@ -20,7 +22,7 @@ export const custom = query({
     const user = await getCurrentUser(ctx);
     if (!user) return [];
 
-    return user.edge("exercises");
+    return user.edge("exercises").docs();
   },
 });
 

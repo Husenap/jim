@@ -48,17 +48,14 @@ test("users.current returns null for an unknown identity subject", async () => {
   ).toBeNull();
 });
 
-test("users.current propagates a real lookup error instead of returning null", async () => {
+test("users.externalId is unique: a duplicate insert is rejected", async () => {
   const t = convexTest(schema, modules);
-  // Duplicate `externalId` rows are schema-legal (non-unique index), but
-  // the index `.get` goes through `.unique()` and throws — that error
-  // must surface, not be masked as "not signed in".
   await seedUser(t, { externalId: "clerk-dup" });
-  await seedUser(t, { externalId: "clerk-dup", username: "dup2" });
 
   await expect(
-    asUser(t, "clerk-dup").query(api.users.current, {}),
-  ).rejects.toThrow(/unique\(\) query returned more than one result/);
+    seedUser(t, { externalId: "clerk-dup", username: "dup2" }),
+  ).rejects.toThrow(/duplicate document with field "externalId"/);
+  expect(await collect(t, "users")).toHaveLength(1);
 });
 
 test("users.byUsername returns the user, or null for an unknown username", async () => {

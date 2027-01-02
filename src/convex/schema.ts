@@ -5,7 +5,7 @@ import {
   getEntDefinitions,
 } from "convex-ents";
 import { migrationsTable } from "convex-helpers/server/migrations";
-import { PushSubscription } from "@/convex/types";
+import type { PushSubscription } from "@/convex/types";
 import { Infer, v, Validator } from "convex/values";
 
 export const EquipmentValidator = v.union(
@@ -133,14 +133,19 @@ const schema = defineEntSchema({
   migrations: defineEntFromTable(migrationsTable),
 
   users: defineEnt({
-    username: v.string(),
     name: v.string(),
     imageURL: v.optional(v.string()),
-    externalId: v.string(),
     bio: v.optional(v.string()),
     link: v.optional(v.string()),
     bodyweight: v.optional(v.number()),
   })
+    // Clerk usernames are optional and `upsertFromClerk` defaults a
+    // missing one to "", so `username` must stay non-unique: a unique
+    // constraint would collide on the second username-less user.
+    .field("username", v.string())
+    // `externalId` is always present and the Clerk upsert looks the row
+    // up by it first, so duplicates here are never legitimate.
+    .field("externalId", v.string(), { unique: true })
     // Deliberately `v.any()`: legacy rows may hold malformed entries
     // predating the shape check, and a strict field validator would make
     // any patch to the user row (including the cleanup that removes
@@ -151,7 +156,7 @@ const schema = defineEntSchema({
       v.array(v.any() as Validator<PushSubscription>),
       { default: [] },
     )
-    .index("externalId", ["externalId"])
+    // The `externalId` index is created by the `unique` field above.
     .index("username", ["username"])
     .searchIndex("search_username", { searchField: "username" })
     .searchIndex("search_name", { searchField: "name" })
@@ -182,9 +187,12 @@ const schema = defineEntSchema({
   }),
 
   immutableExercises: defineEnt({
-    exercise: ExerciseFieldsValidator,
     refCount: v.number(),
-  }).index("exercise", ["exercise"]),
+  })
+    // One row per distinct exercise snapshot: `createOrTake` dedups on
+    // this, and the unique check makes a raced second insert fail
+    // instead of splitting the refcount across two rows.
+    .field("exercise", ExerciseFieldsValidator, { unique: true }),
 
   workouts: defineEnt({
     title: v.string(),

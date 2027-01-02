@@ -5,32 +5,21 @@ const migration = makeMigration(internalMutation, {
   migrationTable: "migrations",
 });
 
-/*
-export const addWeightedMuscleGroups = migration({
-  table: "exercises",
-  migrateOne: async (_, exercise) => ({
-    ...exercise,
-    muscleGroups: [
-      { muscleGroup: exercise.primaryMuscleGroup, weight: 1.0 },
-      ...exercise.secondaryMuscleGroups.map(mg => ({ muscleGroup: mg, weight: 0.5 }))
-    ],
-  }),
-});
-
-export const removeOldMuscleGroups = migration({
-  table: "exercises",
-  migrateOne: async (_, exercise) => ({
-    ...exercise,
-    primaryMuscleGroup: undefined,
-    secondaryMuscleGroups: undefined,
-  }),
-});
-*/
+// Nothing runs these on deploy: migrations are stateful and resumable,
+// so run them manually from the CLI or dashboard. Dry-run first, then
+// run for real (a completed migration no-ops on re-run):
+//   pnpm exec convex run migrations:addEndTimeToWorkouts '{fn: "migrations:addEndTimeToWorkouts", dryRun: true}'
+//   pnpm exec convex run migrations:addEndTimeToWorkouts '{fn: "migrations:addEndTimeToWorkouts"}'
 
 export const addEndTimeToWorkouts = migration({
   table: "workouts",
-  migrateOne: async (_, workout) => ({
-    ...workout,
-    endTime: workout._creationTime,
-  }),
+  // Backfills legacy workouts written before `endTime` existed. The
+  // real end time was never recorded for those, so `_creationTime`
+  // is the only available approximation; the guard makes re-runs
+  // (and dry runs over already-migrated rows) leave real end times
+  // untouched.
+  migrateOne: async (_, workout) => {
+    if (typeof workout.endTime === "number") return;
+    return { endTime: workout._creationTime };
+  },
 });

@@ -11,12 +11,15 @@ export const custom = query({
     const user = await getCurrentUser(ctx);
     if (!user) return [];
 
-    return user.edge("routines").map(async (routine) => ({
-      ...routine,
-      exercises: (
-        await ctx.table("exercises").getMany(routine.exercises)
-      ).filter((e) => e !== null),
-    }));
+    const routines = await user.edge("routines");
+    return Promise.all(
+      routines.map(async (routine) => ({
+        ...routine.doc(),
+        exercises: (await ctx.table("exercises").getMany(routine.exercises))
+          .filter((e) => e !== null)
+          .map((e) => e.doc()),
+      })),
+    );
   },
 });
 
@@ -142,7 +145,7 @@ export const get = query({
       throw new Error("You're not the owner of this routine!");
     }
     return {
-      ...routine,
+      ...routine.doc(),
       exercises: (await ctx.table("exercises").getMany(routine.exercises))
         .filter((e) => e !== null)
         .map((e) => e.doc()),

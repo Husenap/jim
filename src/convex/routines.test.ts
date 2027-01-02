@@ -163,6 +163,8 @@ test("routines.get resolves exercise documents and throws for non-owners", async
   });
   expect(routine.exercises).toHaveLength(1);
   expect(routine.exercises[0]).toMatchObject({ name: "Bench Press" });
+  expect(routine).not.toHaveProperty("doc");
+  expect(routine.exercises[0]).not.toHaveProperty("doc");
 
   await expect(
     asUser(t, "clerk-bob").query(api.routines.get, { routineId }),
@@ -190,6 +192,8 @@ test("routines.custom returns the caller's routines with resolved exercises", as
     name: "Push Day",
     exercises: [expect.objectContaining({ name: "Bench Press" })],
   });
+  expect(routines[0]).not.toHaveProperty("doc");
+  expect(routines[0].exercises[0]).not.toHaveProperty("doc");
   expect(userId).toBeTruthy();
 });
 
@@ -356,6 +360,8 @@ test("routines.get/custom drop exercise ids whose document no longer exists", as
   });
   expect(routine.exercises).toHaveLength(1);
   expect(routine.exercises[0]).toMatchObject({ name: "Bench Press" });
+  expect(routine).not.toHaveProperty("doc");
+  expect(routine.exercises[0]).not.toHaveProperty("doc");
 
   const routines = await asUser(t, "clerk-alice").query(
     api.routines.custom,

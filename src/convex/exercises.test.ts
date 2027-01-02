@@ -126,6 +126,9 @@ test("exercises.builtin returns only unowned exercises", async () => {
 
   expect(builtin).toHaveLength(1);
   expect(builtin[0]).toMatchObject({ name: "Builtin Pushup" });
+  // Plain docs, not raw Ents: no ent helper methods leak to clients.
+  expect(builtin[0]).not.toHaveProperty("doc");
+  expect(builtin[0]).not.toHaveProperty("edge");
 });
 
 test("exercises.custom returns only the caller's exercises and an empty array for guests", async () => {
@@ -142,6 +145,8 @@ test("exercises.custom returns only the caller's exercises and an empty array fo
   const custom = await asUser(t, "clerk-alice").query(api.exercises.custom, {});
   expect(custom).toHaveLength(1);
   expect(custom[0]).toMatchObject({ name: "Alice's Press" });
+  expect(custom[0]).not.toHaveProperty("doc");
+  expect(custom[0]).not.toHaveProperty("edge");
 
   expect(await t.query(api.exercises.custom, {})).toEqual([]);
 });
