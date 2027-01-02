@@ -95,6 +95,10 @@ pnpm verify
 - Local `dev`/`main` checkouts may be fetched and fast-forwarded (`git pull --ff-only`), but
   never merged into, rebased onto, or force-pushed.
 - After a PR is merged, delete its `feature/<feature>` branch — both the remote and local copies.
+- When the user says they have merged a PR to `main`, do the post-main-merge sync
+  (fast-forward local `dev`/`main`, verify the merge, then reconcile Forgejo
+  milestones/issues and `docs/agent/plan.md`) — see "Post-main-merge sync" in
+  `docs/agent/workflow.md`.
 
 ## Forgejo API
 

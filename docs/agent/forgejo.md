@@ -37,6 +37,12 @@ file"}`, a Go `FormFile` miss, not a storage error). Reliable form:
   must never delete `dev` or `main` on a promotion.
 - Issues may be created/closed via the API when tasked; close only issues
   that are actually resolved.
+- Milestones: closing is `PATCH .../milestones/{id}` with `{"state": "closed"}`.
+  Use it only for a milestone with zero open issues whose work is actually
+  landed (see "Post-main-merge sync" in `docs/agent/workflow.md`); verify the
+  milestone state after. Listing all milestones is
+  `GET .../milestones?state=all&limit=50` — the response's `open_issues` /
+  `closed_issues` counts are the audit signal.
 - Every issue must carry at least one label — never file an unlabelled
   issue. Pass `labels` as **label ids (integers), not names**, in the
   create request: name-based creates fail with HTTP 422

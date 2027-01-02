@@ -216,8 +216,9 @@ change review its own work.
    `READY`, plus a staging E2E pass if the user asked for one),
    report the PR URL, head SHA, and the ready verdict, and stop. The
    human merges it in the hosting interface, fast-forward-only. Then
-   fast-forward local `dev`/`main` and run post-merge staging
-   (step 8) if applicable.
+   run the Post-main-merge sync below (local fast-forward, merge
+   verification, Forgejo/plan.md reconciliation) and run post-merge
+   staging (step 8) if applicable.
 
 Guardrails this loop does **not** change:
 
@@ -234,3 +235,91 @@ Guardrails this loop does **not** change:
   (deferred findings recorded per step 3) is the only exit from the
   loop: do not merge the promotion early "because it looked ready
   before".
+
+## Post-main-merge sync
+
+Run this whenever the user says they have merged a PR to `main`
+(human merge, fast-forward-only — see the failsafe above). The agent
+never performs the merge itself; this is the verification and
+bookkeeping that follows it. Do not skip it because the promotion
+already passed review and staging — review and staging were checked
+on `dev`, and the merge itself still needs confirming.
+
+1. **Update the local repo.** `git fetch origin dev main`, then check
+   out each branch in turn and `git pull --ff-only` (never merge,
+   rebase, or force-push `dev`/`main`). Verify that `main` is an
+   ancestor of `dev` (`git merge-base dev origin/main` equals the
+   `origin/main` tip) and that the working tree is clean. A
+   `dev`-ahead-of-`main` gap is legitimate when follow-up PRs have
+   landed on `dev` after the promotion — verify against the
+   promotion's `merge_commit_sha` in step 2 instead. If the
+   histories have diverged, stop and report — do not paper over it
+   with a merge.
+2. **Verify the merge actually landed.** Fetch the promotion PR via
+   the Forgejo API (`GET .../pulls/{index}`): `state: closed`,
+   `merged: true`, and `merge_commit_sha` present and equal to the
+   `origin/main` tip (unless a later promotion has since moved
+   `main` — then report that). `merge_commit_sha` is authoritative:
+   the API's `head` field reflects the branch's _current_ tip, not
+   the merge-time snapshot, so do not check against it. The
+   `merge_commit_sha` is the `dev` head that was promoted, which may
+   already include follow-up PRs merged to `dev` after the feature
+   PR — it is not necessarily the feature PR's squash commit.
+   Spot-check the promotion's claims against the code at that tip —
+   e.g. installed versions (`package.json` holds only ranges;
+   installed versions live in `pnpm-lock.yaml` or `pnpm list
+--depth=0`), files that were deleted or moved, absence of
+   anything the PR says was removed. Base every claim on evidence
+   from the actual run, not on the PR body alone.
+3. **Audit Forgejo and reconcile.** Read `docs/agent/forgejo.md`
+   first. If the credential store is missing or an API call returns
+   401/403, stop and ask the user to refresh the token — do not
+   guess at partial state. Then fetch every milestone
+   (`GET .../milestones?state=all&limit=50`, paginating via
+   `page=`/`Link: rel="next"` if needed), every open issue
+   (`GET .../issues?state=open&limit=50`, same pagination — drop
+   `no_pr`: it does not filter PRs on this instance, so filter out
+   entries whose `pull_request` field is a non-null object; real
+   issues carry `pull_request: null`), and the recently closed
+   issues (`GET .../issues?state=closed&limit=50`, same filter).
+   Reconcile against the code at the `main` tip:
+   - Close a milestone (`PATCH .../milestones/{id}` with
+     `{"state": "closed"}`, then verify) only when it has zero open
+     issues and its work is landed. An open milestone with open
+     issues stays open; a closed milestone with open issues is an
+     error to report, not to silently fix.
+   - Close an issue only when the merged code actually resolves it
+     (a `Closes #…` link in a merged PR normally does this already —
+     verify rather than re-closing). Never close an issue whose
+     work remains, and never move or relabel an issue just because
+     its phase finished. Parked, unmilestoned issues stay open and
+     unmilestoned until the user decides otherwise.
+   - Scan open issue bodies for references to the landed phase
+     (phase number, closed issue numbers, milestone URL); update a
+     body only when it is now factually wrong, and only via the API
+     when tasked.
+4. **Update `docs/agent/plan.md`.** Bump the "Status snapshot"
+   re-verified date; mark the phase row `✅ Done and promoted to
+\`main\``with the promotion PR number and its`merge_commit_sha`(the`dev`head promoted to`main`, which may
+include follow-up PRs — not the feature PR's squash commit into
+`dev`, which is already recorded when it lands); refresh the
+   version table only if the promotion changed installed versions,
+   noting the new check date. Fix other stale notes found in the
+   audit (e.g. a milestone described as "closure pending") in the
+   same pass, and record anything deferred instead of leaving it
+   implicit.
+5. **Land the bookkeeping as a normal change.** Docs edits go on a
+   `feature/<feature>` branch cut from fast-forwarded `dev`, with
+   the full gate (`pnpm verify` — format/lint included — and
+   `pnpm build` if anything non-docs changed), pushed, opened as a
+   PR to `dev`, independently reviewed, and merged only on the
+   user's explicit instruction. Forgejo milestone/issue updates are
+   direct API actions and do not need a PR, but report them
+   alongside the PR so the two stay traceable. Do not fold the
+   post-merge bookkeeping into an unrelated feature branch.
+6. **Report.** State the local `main`/`dev` tips, the verified PR
+   state, which milestones were closed (or confirmed already
+   correct), which issues were verified closed/open, and what was
+   left untouched and why. No staging E2E run is implied by this
+   sync — that still requires the user's explicit request (step 8,
+   which also covers the deploy-`READY` check).
