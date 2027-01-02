@@ -182,10 +182,15 @@ export default function SwipeableSetRow({
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (!isSwipeable || event.button !== 0) return;
     const target = event.target as HTMLElement;
-    // Text editing and the done checkbox keep their own gestures; the
-    // swipe starts from the row surface and its pressable cells.
+    // Pressables (set indicator, previous-value copy, done checkbox)
+    // keep their own taps; inputs and plain surface start a swipe.
+    // A drag from an input only takes over past the horizontal
+    // threshold (see onPointerMove), so taps still focus it, typing
+    // is untouched, and vertical scrolls still cancel.
     if (
-      target.closest("input, textarea, select, label, [contenteditable='true']")
+      target.closest(
+        "button, [role='button'], [role='checkbox'], label, select, textarea",
+      )
     ) {
       return;
     }
@@ -221,6 +226,9 @@ export default function SwipeableSetRow({
       }
       activeRef.current = true;
       setIsDragging(true);
+      // Drop any text selection a drag starting on an input began
+      // before the threshold was crossed.
+      window.getSelection()?.removeAllRanges();
       try {
         wrapperRef.current?.setPointerCapture(event.pointerId);
       } catch {
@@ -263,6 +271,11 @@ export default function SwipeableSetRow({
       onPointerMove={onPointerMove}
       onPointerUp={endGesture}
       onPointerCancel={endGesture}
+      // Block HTML5 drag-and-drop of selected text: dragging from a
+      // focused input (whose contents autoSelect selects) would start
+      // a native text drag and swallow the pointermove events the
+      // swipe tracks.
+      onDragStart={(event) => event.preventDefault()}
       onClickCapture={onClickCapture}
     >
       {(isOpen || isDragging) && (

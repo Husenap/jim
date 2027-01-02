@@ -77,12 +77,14 @@ test("swipe a set to reveal Delete", async ({ browser }) => {
     await expect(table).toBeVisible({ timeout: 20_000 });
     await shot(page, "swipe-closed-390.png");
 
-    // Drag the second set's PREVIOUS cell (a swipe surface; the
-    // KG/REPS inputs and done checkbox keep their own gestures).
-    const row = table.getByRole("row").nth(2);
-    const surface = row.locator(":scope > *").nth(1);
-    const box = await surface.boundingBox();
-    if (!box) throw new Error("set row surface has no bounding box");
+    // Drag from inside the second set's Weight input: the input
+    // fills its column, so a swipe must start there, not only on
+    // empty row surface. Taps still focus the input; the drag only
+    // takes over past the horizontal threshold.
+    const weightInput = page.getByLabel("Weight for set 2");
+    await expect(weightInput).toBeVisible({ timeout: 10_000 });
+    const box = await weightInput.boundingBox();
+    if (!box) throw new Error("Weight input has no bounding box");
     const startX = box.x + box.width / 2;
     const startY = box.y + box.height / 2;
 

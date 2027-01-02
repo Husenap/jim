@@ -503,7 +503,9 @@ function ExerciseSet({
                   key={column.key}
                   role="gridcell"
                   className={cn(
-                    "border-separator-tertiary/50 border-b px-2 py-2",
+                    // Flex-centred: the v3 Table's <td> centred content
+                    // vertically; a plain block cell top-aligns it.
+                    "border-separator-tertiary/50 flex min-w-0 items-center border-b px-2 py-2",
                     {
                       "bg-default/40": item.index % 2 === 1 && item.set.done,
                       "bg-zinc-300/50 dark:bg-zinc-800/60":
