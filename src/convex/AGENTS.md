@@ -130,7 +130,10 @@ Shared set logic in `src/utils/workout/sets.ts` is covered by
   the exact `total` is computed from edge `.ids()` only, so header counts stay
   correct above the cap). `workouts.get`, `routines.custom`, `sickLeaves.get`,
   and `activeWorkouts.followees` remain deliberately unbounded — history/live
-  lists are the product; pagination is Phase 7. Don't add another unbounded
+  lists are the product; pagination is Phase 7. `comments.addComment` also
+  scans a workout's full comment edge on every new comment to find prior
+  commenters for notification — accepted as unbounded (no cap is enforced
+  on comment insertion or the scan). Don't add another unbounded
   `.docs()`/`edge()` query without a limit or pagination.
   `paginatedWorkouts` returns a terminal empty page
   (`{page: [], isDone: true, continueCursor: ""}`) when there is no current

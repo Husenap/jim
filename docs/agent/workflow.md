@@ -299,10 +299,11 @@ on `dev`, and the merge itself still needs confirming.
      body only when it is now factually wrong, and only via the API
      when tasked.
 4. **Update `docs/agent/plan.md`.** Bump the "Status snapshot"
-   re-verified date; mark the phase row `✅ Done and promoted to
-\`main\``with the promotion PR number and its`merge_commit_sha`(the`dev`head promoted to`main`, which may
-include follow-up PRs — not the feature PR's squash commit into
-`dev`, which is already recorded when it lands); refresh the
+   re-verified date; mark the phase row "✅ Done and promoted to
+   `main`" with the promotion PR number and its `merge_commit_sha` (the
+   `dev` head promoted to `main`, which may include follow-up PRs — not
+   the feature PR's squash commit into `dev`, which is already recorded
+   when it lands); refresh the
    version table only if the promotion changed installed versions,
    noting the new check date. Fix other stale notes found in the
    audit (e.g. a milestone described as "closure pending") in the
