@@ -104,8 +104,10 @@ does the server (see `src/convex/AGENTS.md`).
   replacement for the removed `@heroui/react-utils`) returning a `[Provider, useXContext]` tuple with
   `strict: true` (except `drawer-menu`, which passes `strict: false` explicitly, so its context hook
   returns `undefined` instead of throwing). Wrappers mount providers per-page,
-  never globally (sole exception: `ColorThemeProvider`, mounted globally
-  in `src/app/providers.tsx` so the stored theme applies before first paint).
+  never globally (exceptions: `ColorThemeProvider` and `ServiceWorker`,
+  both mounted globally in `src/app/providers.tsx` — the former so the
+  stored theme applies before first paint, the latter so `/sw.js`
+  registers on every page and the notification switch has one owner).
   Deviations: `routine/use-routine.ts` owns only `errors`
   (title/exercises state lives in the page); `drawer-menu`'s hook is the only
   non-`useMemo` one; `service-worker` uses `name: "ServiceWorker"` (not
@@ -148,21 +150,22 @@ does the server (see `src/convex/AGENTS.md`).
 ## Overlays, inputs & small components
 
 - Overlays use HeroUI `useOverlayState` (`{isOpen, open, close, toggle, setOpen}`):
-  `DrawerMenu` (`placement="bottom"`) expects
-  exactly 2 children (trigger, then content) — 1 child renders content with no
-  trigger, ≥3 silently drops the trigger and all middle children (only the last
-  renders); `SupersetDrawer` passes only content plus an externally-owned
-  disclosure (consumed by `DrawerMenuContent`, which closes it via the
-  `Menu` `onAction`). The render-prop
-  drawers (`ExercisesDrawer`/`CreateExerciseDrawer`, `children(onOpen)`) are
-  mutually incompatible with `DrawerMenu`'s positional children — a function
-  child is not invoked, an element child throws `children is not a function`.
-  Full-page right Drawers use `placement="right"` with
-  `className="h-full w-full max-w-none"` (v3 compound `Drawer`). `ConfirmationDialog` requires a `disclosure` prop and renders
-  no body/description (confirm is inert without `onConfirm`).
-  `BackButton` calls `router.back()` then hard-navigates to `fallbackUrl` (default
-  `"/"`) after 500ms if the URL didn't change. `zap()` from `@/utils/vibration`
-  gives haptic feedback on press handlers.
+  `DrawerMenu` (`placement="bottom"`) takes named props — `trigger?` (usually
+  `<DrawerMenuTrigger>`), required `content` (usually `<DrawerMenuContent>`),
+  and optional caller-owned `disclosure`. `SupersetDrawer` is the sole
+  trigger-less user (externally-owned disclosure, consumed by
+  `DrawerMenuContent`, which closes it via the `Menu` `onAction`). The
+  render-prop drawers (`ExercisesDrawer`/`CreateExerciseDrawer`,
+  `children(onOpen)`) are a separate, incompatible kind for full-page
+  right Drawers — do not mix them with `DrawerMenu`. Full-page right Drawers
+  use `placement="right"` with `className="h-full w-full max-w-none"` (v3
+  compound `Drawer`). `ConfirmationDialog` requires a `disclosure` and an
+  `onConfirm` prop; optional `children` render as a body/description above
+  the buttons. `BackButton` uses `router.back()` unless
+  `window.history.length <= 1` (pure helper `shouldUseFallback` in
+  `src/utils/back-button.ts`), in which case it `push`es `fallbackUrl`
+  (default `"/"`). `zap()` from `@/utils/vibration` gives haptic feedback
+  on press handlers.
 - `DebouncedInput` defers a parent's `value` change that arrives while focused
   and applies it on blur, instead of overwriting in-progress typing — except
   that typing after the deferred prop arrived makes the local value win on

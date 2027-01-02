@@ -270,6 +270,38 @@ test("pushNotifications subscribe/unsubscribe reject non-https endpoints and imp
   expect((await getDoc(t, "users", userId))?.pushSubscriptions).toEqual([]);
 });
 
+test("pushNotifications.mySubscriptions returns the caller's subscriptions only", async () => {
+  const t = convexTest(schema, modules);
+  await seedUser(t, { externalId: "clerk-alice", username: "alice" });
+  await seedUser(t, { externalId: "clerk-bob", username: "bob" });
+
+  await asUser(t, "clerk-alice").mutation(api.pushNotifications.subscribe, {
+    subscription,
+  });
+  await asUser(t, "clerk-bob").mutation(api.pushNotifications.subscribe, {
+    subscription: { ...subscription, endpoint: "https://push.example/2" },
+  });
+
+  await expect(
+    asUser(t, "clerk-alice").query(api.pushNotifications.mySubscriptions, {}),
+  ).resolves.toEqual([subscription]);
+  await expect(
+    asUser(t, "clerk-bob").query(api.pushNotifications.mySubscriptions, {}),
+  ).resolves.toEqual([{ ...subscription, endpoint: "https://push.example/2" }]);
+});
+
+test("pushNotifications.mySubscriptions returns [] when unauthenticated or unsynced", async () => {
+  const t = convexTest(schema, modules);
+
+  await expect(
+    t.query(api.pushNotifications.mySubscriptions, {}),
+  ).resolves.toEqual([]);
+  // Identity with no users row yet.
+  await expect(
+    asUser(t, "clerk-unknown").query(api.pushNotifications.mySubscriptions, {}),
+  ).resolves.toEqual([]);
+});
+
 test("pushNotifications.subscribe throws when unauthenticated", async () => {
   const t = convexTest(schema, modules);
 

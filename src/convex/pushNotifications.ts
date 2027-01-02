@@ -1,7 +1,7 @@
-import { internalMutation, mutation } from "@/convex/functions";
+import { internalMutation, mutation, query } from "@/convex/functions";
 import { PushSubscriptionValidator } from "@/convex/schema";
 import type { PushSubscription } from "@/convex/types";
-import { getCurrentUserOrThrow } from "@/convex/users";
+import { getCurrentUser, getCurrentUserOrThrow } from "@/convex/users";
 import { v, Validator } from "convex/values";
 
 /** Max subscriptions kept per user; subscribing a new endpoint beyond
@@ -77,6 +77,21 @@ function isSameSubscription(a: PushSubscription, b: PushSubscription): boolean {
     a?.keys?.p256dh === b?.keys?.p256dh
   );
 }
+
+/** The caller's own stored subscriptions only (endpoints + keys as
+ * recorded by `subscribe`). Returns `[]` when signed out or before the
+ * user row syncs, so a cold-start `useQuery` does not crash the
+ * Settings switch. The client reconciles its browser subscription
+ * against these endpoints: a browser subscription absent here was
+ * dropped server-side and must not show as enabled. */
+export const mySubscriptions = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await getCurrentUser(ctx);
+    if (!user) return [];
+    return user.pushSubscriptions ?? [];
+  },
+});
 
 export const subscribe = mutation({
   args: {

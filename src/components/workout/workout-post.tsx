@@ -81,31 +81,35 @@ export default function WorkoutPost() {
         <div className="flex w-full flex-row">
           <WorkoutUser />
           {workout.userId === currentUser?._id && (
-            <DrawerMenu>
-              <DrawerMenuTrigger>
-                <Button
-                  isIconOnly
-                  variant="ghost"
-                  size="md"
-                  aria-label="Post menu"
-                >
-                  <Ellipsis size={20} />
-                </Button>
-              </DrawerMenuTrigger>
-              <DrawerMenuContent ariaLabel="Workout Menu">
-                <MenuItem
-                  key="delete"
-                  id="delete"
-                  variant="danger"
-                  className="text-danger"
-                  textValue="Remove workout"
-                  onAction={removeDisclosure.open}
-                >
-                  <X />
-                  Remove workout
-                </MenuItem>
-              </DrawerMenuContent>
-            </DrawerMenu>
+            <DrawerMenu
+              trigger={
+                <DrawerMenuTrigger>
+                  <Button
+                    isIconOnly
+                    variant="ghost"
+                    size="md"
+                    aria-label="Post menu"
+                  >
+                    <Ellipsis size={20} />
+                  </Button>
+                </DrawerMenuTrigger>
+              }
+              content={
+                <DrawerMenuContent ariaLabel="Workout Menu">
+                  <MenuItem
+                    key="delete"
+                    id="delete"
+                    variant="danger"
+                    className="text-danger"
+                    textValue="Remove workout"
+                    onAction={removeDisclosure.open}
+                  >
+                    <X />
+                    Remove workout
+                  </MenuItem>
+                </DrawerMenuContent>
+              }
+            />
           )}
         </div>
         <WorkoutTitleDescription />

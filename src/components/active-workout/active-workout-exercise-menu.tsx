@@ -38,92 +38,96 @@ export default function ExerciseMenu({
 
   return (
     <>
-      <DrawerMenu>
-        <DrawerMenuTrigger>
-          <Button
-            isIconOnly
-            variant="ghost"
-            size="md"
-            aria-label="Exercise menu"
-          >
-            <Ellipsis size={20} />
-          </Button>
-        </DrawerMenuTrigger>
-        <DrawerMenuContent ariaLabel="Exercise Menu">
-          <MenuItem
-            key="reorder"
-            id="reorder"
-            textValue="Reorder Exercises"
-            className="under-construction"
-          >
-            <ArrowUpDown />
-            Reorder Exercises
-          </MenuItem>
-          <MenuItem
-            key="replace"
-            id="replace"
-            textValue="Replace Exercise"
-            onAction={exercisesDrawerDisclosure.open}
-          >
-            <Replace />
-            Replace Exercise
-          </MenuItem>
-          {isBodyweightExercise(exercise.exercise.exerciseType) && (
-            <MenuItem
-              key="update-bodyweight"
-              id="update-bodyweight"
-              textValue="Update Bodyweight"
-              onAction={onUpdateBodyweight}
+      <DrawerMenu
+        trigger={
+          <DrawerMenuTrigger>
+            <Button
+              isIconOnly
+              variant="ghost"
+              size="md"
+              aria-label="Exercise menu"
             >
-              <Scale />
-              Update Bodyweight
-            </MenuItem>
-          )}
-          {exercise.superset !== undefined ? (
+              <Ellipsis size={20} />
+            </Button>
+          </DrawerMenuTrigger>
+        }
+        content={
+          <DrawerMenuContent ariaLabel="Exercise Menu">
             <MenuItem
-              key="remove-superset"
-              id="remove-superset"
-              textValue="Remove from Superset"
+              key="reorder"
+              id="reorder"
+              textValue="Reorder Exercises"
+              className="under-construction"
+            >
+              <ArrowUpDown />
+              Reorder Exercises
+            </MenuItem>
+            <MenuItem
+              key="replace"
+              id="replace"
+              textValue="Replace Exercise"
+              onAction={exercisesDrawerDisclosure.open}
+            >
+              <Replace />
+              Replace Exercise
+            </MenuItem>
+            {isBodyweightExercise(exercise.exercise.exerciseType) && (
+              <MenuItem
+                key="update-bodyweight"
+                id="update-bodyweight"
+                textValue="Update Bodyweight"
+                onAction={onUpdateBodyweight}
+              >
+                <Scale />
+                Update Bodyweight
+              </MenuItem>
+            )}
+            {exercise.superset !== undefined ? (
+              <MenuItem
+                key="remove-superset"
+                id="remove-superset"
+                textValue="Remove from Superset"
+                onAction={() => {
+                  updateSuperset({
+                    id: activeWorkout!._id,
+                    exerciseIndex,
+                    withIndex: undefined,
+                  });
+                }}
+              >
+                <X />
+                Remove from Superset
+              </MenuItem>
+            ) : (
+              <MenuItem
+                key="add-superset"
+                id="add-superset"
+                textValue="Add to Superset"
+                onAction={supersetDisclosure.open}
+              >
+                <Plus />
+                Add to Superset
+              </MenuItem>
+            )}
+            <MenuItem
+              key="delete"
+              id="delete"
+              variant="danger"
+              className="text-danger"
+              textValue="Remove Exercise"
               onAction={() => {
-                updateSuperset({
-                  id: activeWorkout!._id,
+                removeExercise({
+                  workoutId: activeWorkout!._id,
                   exerciseIndex,
-                  withIndex: undefined,
                 });
               }}
             >
               <X />
-              Remove from Superset
+              Remove Exercise
             </MenuItem>
-          ) : (
-            <MenuItem
-              key="add-superset"
-              id="add-superset"
-              textValue="Add to Superset"
-              onAction={supersetDisclosure.open}
-            >
-              <Plus />
-              Add to Superset
-            </MenuItem>
-          )}
-          <MenuItem
-            key="delete"
-            id="delete"
-            variant="danger"
-            className="text-danger"
-            textValue="Remove Exercise"
-            onAction={() => {
-              removeExercise({
-                workoutId: activeWorkout!._id,
-                exerciseIndex,
-              });
-            }}
-          >
-            <X />
-            Remove Exercise
-          </MenuItem>
-        </DrawerMenuContent>
-      </DrawerMenu>
+          </DrawerMenuContent>
+        }
+      />
 
       <ExercisesDrawer
         onSelect={onReplaceExercise}

@@ -103,54 +103,58 @@ export default function ActiveWorkoutSetMenu({
 
   return (
     <>
-      <DrawerMenu>
-        <DrawerMenuTrigger>
-          <SetIndicator item={item} rows={rows} isOwner={isOwner} />
-        </DrawerMenuTrigger>
-        <DrawerMenuContent ariaLabel="Set Menu">
-          <>
-            {setTypeButtons.map(({ color, shortLabel, label, value }) => (
+      <DrawerMenu
+        trigger={
+          <DrawerMenuTrigger>
+            <SetIndicator item={item} rows={rows} isOwner={isOwner} />
+          </DrawerMenuTrigger>
+        }
+        content={
+          <DrawerMenuContent ariaLabel="Set Menu">
+            <>
+              {setTypeButtons.map(({ color, shortLabel, label, value }) => (
+                <MenuItem
+                  key={value}
+                  id={value}
+                  textValue={label}
+                  onAction={() =>
+                    updateSet({
+                      id: activeWorkout!._id,
+                      exerciseIndex,
+                      setIndex: item.index,
+                      setData: { type: value },
+                    })
+                  }
+                >
+                  <span
+                    className={cn("w-6 text-center text-lg font-bold", color)}
+                  >
+                    {shortLabel}
+                  </span>
+                  {label}
+                </MenuItem>
+              ))}
               <MenuItem
-                key={value}
-                id={value}
-                textValue={label}
+                key="delete"
+                id="delete"
+                variant="danger"
+                className="text-danger"
+                textValue="Remove Set"
                 onAction={() =>
-                  updateSet({
+                  removeSet({
                     id: activeWorkout!._id,
                     exerciseIndex,
                     setIndex: item.index,
-                    setData: { type: value },
                   })
                 }
               >
-                <span
-                  className={cn("w-6 text-center text-lg font-bold", color)}
-                >
-                  {shortLabel}
-                </span>
-                {label}
+                <X />
+                Remove Set
               </MenuItem>
-            ))}
-            <MenuItem
-              key="delete"
-              id="delete"
-              variant="danger"
-              className="text-danger"
-              textValue="Remove Set"
-              onAction={() =>
-                removeSet({
-                  id: activeWorkout!._id,
-                  exerciseIndex,
-                  setIndex: item.index,
-                })
-              }
-            >
-              <X />
-              Remove Set
-            </MenuItem>
-          </>
-        </DrawerMenuContent>
-      </DrawerMenu>
+            </>
+          </DrawerMenuContent>
+        }
+      />
     </>
   );
 }

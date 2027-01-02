@@ -26,11 +26,12 @@ repo root.
   (next-themes, `attribute="class"`, system, `scriptProps={{ "data-cfasync": "false" }}`)
   → `ColorThemeProvider` (identity picker; sets `data-color-theme` on `<html>`,
   independent of light/dark) → `ThemeWrappedProviders` (calls `useTheme()`, must sit inside `ThemeProvider`;
-  passes Clerk `appearance.theme: dark` (from `@clerk/ui/themes`) only when `resolvedTheme == "dark"`,
-  loose `==`) → a plain `h-full min-h-full` div (no `HeroUIProvider` in v3;
+  passes Clerk `appearance.theme: dark` (from `@clerk/ui/themes`) only when `resolvedTheme === "dark"`,
+  and syncs every media-qualified `theme-color` meta tag from `resolvedTheme` in an effect) → a plain `h-full min-h-full` div (no `HeroUIProvider` in v3;
   `Toast.Provider` is its first child, outside auth/Convex) →
   `ClerkProvider` (`@clerk/react`) → `ConvexProviderWithClerk` (Clerk
-  `useAuth`). The `ConvexReactClient` is a module-level singleton built after
+  `useAuth`) → `ServiceWorker` (app-wide `/sw.js` registration and
+  notification state; inside the Convex provider for its hooks). The `ConvexReactClient` is a module-level singleton built after
   import-time checks that throw named errors for a missing
   `NEXT_PUBLIC_CONVEX_URL` or `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (see
   `docs/agent/env.md`). No `SignedIn`/`SignedOut` components anywhere — gating is
@@ -76,12 +77,15 @@ repo root.
   those.
 
 - Theme: `next-themes` with `attribute="class"`, `defaultTheme="system"`,
-  `enableSystem`. The static `viewport.themeColor` media queries do not follow the
-  app theme. `ThemeSwitcher` gates on a `mounted` flag (Skeleton until mount) and
+  `enableSystem`. The static `viewport.themeColor` media queries only follow
+  the OS preference; `ThemeWrappedProviders` syncs every media-qualified
+  `theme-color` meta tag from `resolvedTheme` client-side so an explicit
+  app-theme choice is reflected. `ThemeSwitcher` gates on a `mounted` flag (Skeleton until mount) and
   changes theme only via the `Select` `value`/`onChange` handler (items
-  carry no `onAction`). `TypographyH3` uses `text-base`.
-  Clerk checks `resolvedTheme == "dark"` (loose) while `ChartWrapper` uses strict
-  `===` — switching either to raw `theme` breaks System mode; `suppressHydrationWarning`
+  carry no `onAction`; `onChange` is the correct prop on the installed
+  HeroUI/RAC `Select`). `TypographyH3` uses `text-base`.
+  Clerk and `ChartWrapper` both check `resolvedTheme === "dark"` (strict) —
+  switching either to raw `theme` breaks System mode; `suppressHydrationWarning`
   sits only on `<html>`; `ChartWrapper` gates on a mounted flag and, after hydration,
   reads computed `--accent`/`--secondary` so charts follow the
   selected color identity. `attribute="class"` is
@@ -89,13 +93,17 @@ repo root.
 - Mobile-first PWA: root `viewport` uses `viewportFit: "cover"` (pinch zoom
   left enabled), `metadataBase` switches on
   `process.env.VERCEL` (not a production check) else `localhost:3000`, and
-  `manifest.ts` is `display: "standalone"` with no
-  `theme_color`/`scope`. Icons are duplicated: `src/app/icon3.png` ≡
+  `manifest.ts` is `display: "standalone"` with `scope: "/"` and a single
+  static `theme_color: "#f4f4f5"` (the light value; the client meta sync
+  above handles dark). Icons are duplicated: `src/app/icon3.png` ≡
   `public/icon-192x192.png`, `src/app/icon4.png` ≡ `public/icon-512x512.png`,
   `opengraph-image.png` ≡ `twitter-image.png` (regenerate both copies);
   `public/exercise-icon.webp` is orphaned. `public/sw.js` is push-only (no fetch
-  caching/offline, no `install`/`activate`/`skipWaiting`), registered only on the
-  settings page (`use-service-worker.ts`), with `/sw.js` served `no-cache` in
+  caching/offline, no `install`/`activate`/`skipWaiting`), registered app-wide by
+  `ServiceWorker` in `providers.tsx` (`use-service-worker.ts` awaits
+  `register()`, scans `getRegistrations()`, pre-checks `Notification.permission`,
+  and reconciles the browser subscription against `pushNotifications.mySubscriptions`),
+  with `/sw.js` served `no-cache` in
   `next.config.ts` — don't regenerate it. Its push handler guards
   `event.data.json()` (try/catch) and requires an object payload with a
   string `title`; its click handler accepts only single-slash

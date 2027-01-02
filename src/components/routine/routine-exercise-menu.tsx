@@ -61,72 +61,76 @@ export default function RoutineExerciseMenu({
 
   return (
     <>
-      <DrawerMenu>
-        <DrawerMenuTrigger>
-          <Button
-            isIconOnly
-            variant="ghost"
-            size="md"
-            aria-label="Exercise menu"
-          >
-            <Ellipsis size={20} />
-          </Button>
-        </DrawerMenuTrigger>
-        <DrawerMenuContent ariaLabel="Exercise Menu">
-          <MenuItem
-            key="replace"
-            id="replace"
-            textValue="Replace Exercise"
-            onAction={replaceDisclosure.open}
-          >
-            <Replace />
-            Replace Exercise
-          </MenuItem>
-          {exercise.superset !== undefined ? (
+      <DrawerMenu
+        trigger={
+          <DrawerMenuTrigger>
+            <Button
+              isIconOnly
+              variant="ghost"
+              size="md"
+              aria-label="Exercise menu"
+            >
+              <Ellipsis size={20} />
+            </Button>
+          </DrawerMenuTrigger>
+        }
+        content={
+          <DrawerMenuContent ariaLabel="Exercise Menu">
             <MenuItem
-              key="remove-superset"
-              id="remove-superset"
-              textValue="Remove from Superset"
+              key="replace"
+              id="replace"
+              textValue="Replace Exercise"
+              onAction={replaceDisclosure.open}
+            >
+              <Replace />
+              Replace Exercise
+            </MenuItem>
+            {exercise.superset !== undefined ? (
+              <MenuItem
+                key="remove-superset"
+                id="remove-superset"
+                textValue="Remove from Superset"
+                onAction={() => {
+                  updateSuperset(exerciseIndex, undefined);
+                }}
+              >
+                <X />
+                Remove from Superset
+              </MenuItem>
+            ) : (
+              <MenuItem
+                key="add-superset"
+                id="add-superset"
+                textValue="Add to Superset"
+                onAction={supersetDisclosure.open}
+              >
+                <Plus />
+                Add to Superset
+              </MenuItem>
+            )}
+            <MenuItem
+              key="delete"
+              id="delete"
+              variant="danger"
+              className="text-danger"
+              textValue="Remove Exercise"
               onAction={() => {
-                updateSuperset(exerciseIndex, undefined);
+                const removedExercise = exercises[exerciseIndex];
+                if (!removedExercise) {
+                  return;
+                }
+                const next = exercises.filter(
+                  (_, index) => index !== exerciseIndex,
+                );
+                setExercises(cleanupSupersetAfterRemoval(next));
               }}
             >
               <X />
-              Remove from Superset
+              Remove Exercise
             </MenuItem>
-          ) : (
-            <MenuItem
-              key="add-superset"
-              id="add-superset"
-              textValue="Add to Superset"
-              onAction={supersetDisclosure.open}
-            >
-              <Plus />
-              Add to Superset
-            </MenuItem>
-          )}
-          <MenuItem
-            key="delete"
-            id="delete"
-            variant="danger"
-            className="text-danger"
-            textValue="Remove Exercise"
-            onAction={() => {
-              const removedExercise = exercises[exerciseIndex];
-              if (!removedExercise) {
-                return;
-              }
-              const next = exercises.filter(
-                (_, index) => index !== exerciseIndex,
-              );
-              setExercises(cleanupSupersetAfterRemoval(next));
-            }}
-          >
-            <X />
-            Remove Exercise
-          </MenuItem>
-        </DrawerMenuContent>
-      </DrawerMenu>
+          </DrawerMenuContent>
+        }
+      />
 
       <ExercisesDrawer
         title="Replace Exercise"

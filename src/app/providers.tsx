@@ -6,7 +6,9 @@ import { Toast } from "@heroui/react";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { ColorThemeProvider } from "@/components/color-theme-provider";
+import ServiceWorker from "@/components/service-worker/service-worker";
 import { ThemeProvider, useTheme } from "next-themes";
+import { useEffect } from "react";
 
 // Fail at import time with a named error instead of letting
 // `ConvexReactClient` crash cryptically on an `as string` cast of
@@ -31,17 +33,44 @@ const convex = new ConvexReactClient(convexUrl);
 function ThemeWrappedProviders({ children }: { children: React.ReactNode }) {
   const { resolvedTheme } = useTheme();
 
+  // The static `viewport.themeColor` media queries only follow the OS
+  // preference; sync the meta tags from the app theme so an explicit
+  // light/dark choice (including System resolution) is reflected. The
+  // viewport emits one media-qualified tag per entry, and the browser
+  // picks the tag matching the OS preference — so update every tag,
+  // not just the first, or the app/OS-divergent cases stay wrong.
+  useEffect(() => {
+    const color = resolvedTheme === "dark" ? "#27272a" : "#f4f4f5";
+    const metas = document.querySelectorAll<HTMLMetaElement>(
+      'meta[name="theme-color"]',
+    );
+    if (metas.length === 0) {
+      const meta = document.createElement("meta");
+      meta.name = "theme-color";
+      meta.content = color;
+      document.head.appendChild(meta);
+      return;
+    }
+    for (const meta of metas) {
+      meta.content = color;
+    }
+  }, [resolvedTheme]);
+
   return (
     <div className="h-full min-h-full">
       <Toast.Provider />
       <ClerkProvider
         publishableKey={clerkPublishableKey}
         appearance={{
-          theme: resolvedTheme == "dark" ? dark : undefined,
+          theme: resolvedTheme === "dark" ? dark : undefined,
         }}
       >
         <ConvexProviderWithClerk useAuth={useAuth} client={convex}>
-          {children}
+          {/* App-wide: registers /sw.js on every page (not just
+              Settings) and owns the notification switch state, so
+              sw.js updates reach all visitors. Must sit inside
+              ConvexProviderWithClerk for its mutations/queries. */}
+          <ServiceWorker>{children}</ServiceWorker>
         </ConvexProviderWithClerk>
       </ClerkProvider>
     </div>

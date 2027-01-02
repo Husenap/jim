@@ -9,12 +9,15 @@ export default function ConfirmationDialog({
   confirmText,
   cancelText,
   onConfirm,
+  children,
 }: {
   disclosure: UseOverlayStateReturn;
   titleText: string;
   confirmText: string;
   cancelText?: string;
-  onConfirm?: () => Promise<unknown> | void;
+  onConfirm: () => Promise<unknown> | void;
+  /** Optional body/description rendered above the buttons. */
+  children?: React.ReactNode;
 }) {
   const [isPending, setIsPending] = useState(false);
   return (
@@ -36,27 +39,24 @@ export default function ConfirmationDialog({
                 gap-3 and stretched buttons full-width). v3 buttons
                 also set w-fit, so stretch them explicitly. */}
             <Modal.Body className="flex flex-col gap-3 py-4">
+              {children}
               <Button
                 variant="danger"
                 className="w-full"
                 isPending={isPending}
                 isDisabled={isPending}
-                onPress={
-                  onConfirm
-                    ? async () => {
-                        if (isPending) return;
-                        setIsPending(true);
-                        try {
-                          await onConfirm();
-                          disclosure.close();
-                        } catch {
-                          toast.danger("Action failed — please try again");
-                        } finally {
-                          setIsPending(false);
-                        }
-                      }
-                    : undefined
-                }
+                onPress={async () => {
+                  if (isPending) return;
+                  setIsPending(true);
+                  try {
+                    await onConfirm();
+                    disclosure.close();
+                  } catch {
+                    toast.danger("Action failed — please try again");
+                  } finally {
+                    setIsPending(false);
+                  }
+                }}
               >
                 {confirmText}
               </Button>

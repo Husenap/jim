@@ -1,5 +1,6 @@
 "use client";
 
+import { shouldUseFallback } from "@/utils/back-button";
 import { zap } from "@/utils/vibration";
 import { Button } from "@heroui/react";
 import { ArrowLeft } from "lucide-react";
@@ -12,18 +13,14 @@ export default function BackButton({
   onPress?: () => void;
   fallbackUrl?: string;
 }) {
-  const { back } = useRouter();
+  const { back, push } = useRouter();
 
   const backHandler = () => {
-    const prevPage = window.location.href;
-
-    back();
-
-    setTimeout(function () {
-      if (window.location.href == prevPage) {
-        window.location.href = fallbackUrl;
-      }
-    }, 500);
+    if (shouldUseFallback(window.history.length)) {
+      push(fallbackUrl);
+    } else {
+      back();
+    }
   };
 
   return (

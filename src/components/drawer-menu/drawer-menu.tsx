@@ -2,19 +2,21 @@ import { DrawerMenuProvider } from "@/components/drawer-menu/drawer-menu-context
 import { useDrawerMenu } from "@/components/drawer-menu/use-drawer-menu";
 import { Drawer } from "@heroui/react";
 import type { UseOverlayStateReturn } from "@heroui/react";
-import React, { Children } from "react";
+import React from "react";
 
 export default function DrawerMenu({
-  children,
+  trigger,
+  content,
   disclosure,
 }: {
-  children: React.ReactNode;
+  /** Bottom-sheet trigger (usually `<DrawerMenuTrigger>`). Omit when the
+   * drawer is opened externally via a caller-owned `disclosure`. */
+  trigger?: React.ReactNode;
+  /** Bottom-sheet content (usually `<DrawerMenuContent>`). Required. */
+  content: React.ReactNode;
   disclosure?: UseOverlayStateReturn;
 }) {
   const context = useDrawerMenu(disclosure);
-  const childArray = Children.toArray(children);
-  const trigger = childArray.length === 2 ? childArray[0] : null;
-  const content = childArray[childArray.length - 1];
 
   return (
     <DrawerMenuProvider value={context}>

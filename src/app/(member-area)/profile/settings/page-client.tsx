@@ -3,7 +3,6 @@
 import Navbar from "@/app/(member-area)/profile/settings/navbar";
 import NotificationSwitch from "@/app/(member-area)/profile/settings/notification-switch";
 import PageContainer from "@/components/page-container";
-import ServiceWorker from "@/components/service-worker/service-worker";
 import { ColorThemeSwitcher } from "@/components/color-theme-switcher";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { TypographyH2 } from "@/components/typography";
@@ -16,9 +15,8 @@ export default function PageClient() {
   return (
     <PageContainer topNavbar={<Navbar />}>
       <TypographyH2>Notifications</TypographyH2>
-      <ServiceWorker>
-        <NotificationSwitch />
-      </ServiceWorker>
+      {/* <ServiceWorker> is mounted app-wide in providers.tsx. */}
+      <NotificationSwitch />
 
       <TypographyH2>Appearance</TypographyH2>
       <ThemeSwitcher />

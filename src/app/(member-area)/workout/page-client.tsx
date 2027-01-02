@@ -162,61 +162,65 @@ function RoutineMenu({ id }: { id: Id<"routines"> }) {
 
   return (
     <>
-      <DrawerMenu>
-        <DrawerMenuTrigger>
-          <Button
-            isIconOnly
-            variant="ghost"
-            size="md"
-            className="aspect-square size-10 shrink-0"
-            aria-label="Routine menu"
-          >
-            <Ellipsis size={20} />
-          </Button>
-        </DrawerMenuTrigger>
-        <DrawerMenuContent ariaLabel="Routine Menu">
-          <MenuItem
-            key="share"
-            id="share"
-            className="under-construction"
-            textValue="Share routine"
-          >
-            <Share />
-            Share routine
-          </MenuItem>
-          <MenuItem
-            key="duplicate"
-            id="duplicate"
-            className="under-construction"
-            textValue="Duplicate routine"
-          >
-            <Copy />
-            Duplicate routine
-          </MenuItem>
-          <MenuItem
-            key="edit"
-            id="edit"
-            textValue="Edit routine"
-            onAction={() => {
-              push(`/workout/edit-routine/${id}`);
-            }}
-          >
-            <Pen />
-            Edit routine
-          </MenuItem>
-          <MenuItem
-            key="delete"
-            id="delete"
-            variant="danger"
-            className="text-danger"
-            textValue="Remove routine"
-            onAction={removeDisclosure.open}
-          >
-            <X />
-            Remove routine
-          </MenuItem>
-        </DrawerMenuContent>
-      </DrawerMenu>
+      <DrawerMenu
+        trigger={
+          <DrawerMenuTrigger>
+            <Button
+              isIconOnly
+              variant="ghost"
+              size="md"
+              className="aspect-square size-10 shrink-0"
+              aria-label="Routine menu"
+            >
+              <Ellipsis size={20} />
+            </Button>
+          </DrawerMenuTrigger>
+        }
+        content={
+          <DrawerMenuContent ariaLabel="Routine Menu">
+            <MenuItem
+              key="share"
+              id="share"
+              className="under-construction"
+              textValue="Share routine"
+            >
+              <Share />
+              Share routine
+            </MenuItem>
+            <MenuItem
+              key="duplicate"
+              id="duplicate"
+              className="under-construction"
+              textValue="Duplicate routine"
+            >
+              <Copy />
+              Duplicate routine
+            </MenuItem>
+            <MenuItem
+              key="edit"
+              id="edit"
+              textValue="Edit routine"
+              onAction={() => {
+                push(`/workout/edit-routine/${id}`);
+              }}
+            >
+              <Pen />
+              Edit routine
+            </MenuItem>
+            <MenuItem
+              key="delete"
+              id="delete"
+              variant="danger"
+              className="text-danger"
+              textValue="Remove routine"
+              onAction={removeDisclosure.open}
+            >
+              <X />
+              Remove routine
+            </MenuItem>
+          </DrawerMenuContent>
+        }
+      />
       <ConfirmationDialog
         disclosure={removeDisclosure}
         titleText="Are you sure you want to remove this routine? This action cannot be undone."

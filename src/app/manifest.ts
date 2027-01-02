@@ -6,7 +6,9 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Jim",
     description: "The best and fastest way to track your gym progress!",
     start_url: "/",
+    scope: "/",
     display: "standalone",
+    theme_color: "#f4f4f5",
     background_color: "#90ccee",
     icons: [
       {
